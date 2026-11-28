@@ -318,7 +318,7 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261129015853">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261129022539">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
@@ -327,11 +327,11 @@
       <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">氷晶の地下迷宮</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261129015853">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261129015853">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap" data-href="select.html?v=20261129022539">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261129022539">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
       <button class="gb panel tap" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261129015853">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261129022539">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -526,8 +526,8 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261129015853"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261129015853"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261129022539"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261129022539"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
@@ -548,7 +548,7 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261129015853'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261129022539'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
@@ -1397,8 +1397,21 @@ const SHINO_VOICE = {
   '……ふふ。うん。いっしょに行こ。': ['banter_06', 1.41, .09],
 };
 if (PARTNER === 'shino') SFX.preload(Object.values(SHINO_VOICE).map(v => 'voice/shino/' + v[0]));
+// カレンの収録ボイス（パーティの掛け合いだけ。声1「Karen Cadenza」vMWo…・Eleven v4。tools/gen_karen_voice.py）
+const KAREN_VOICE = {
+  'あっ、しのじゃん！ やっほー！ 今日はあたしと組むの？': ['banter_01', 1.2, .01],
+  'えー、それは保証できないなあ。ショーは賑やかな方がいいでしょ？': ['banter_02', 1.2, .18],
+  'ほんと！？ じゃあ今日は最強コンビの初ステージだね！ さあさあ、いっくよー！': ['banter_03', 1.2, .01],
+  'ちょっと待って！ あたしがもう一人いるんだけど！？': ['banter_04', 1.2, .08],
+  'え、それこっちのセリフ！ どっちが本物か、勝負する？': ['banter_05', 1.2, .01],
+  'ふふん、天才が二人なら……ショーも二倍ってことじゃん！': ['banter_06', 1.2, .02],
+  'いいねいいね！ じゃあ今日はダブル主演で決まり！': ['banter_07', 1.2, .07],
+};
+// キャラ ch がこのセリフを言うときの収録ボイス：[ファイル, 音量, 頭の無音を飛ばす秒]。無ければ null
+function lineVoice(ch, text) { const v = ch === 'shino' ? SHINO_VOICE[text] : ch === 'karen' ? KAREN_VOICE[text] : null; return v ? ['voice/' + ch + '/' + v[0], v[1], v[2]] : null; }
 // 収録ボイスの長さ（秒）。読み込みがまだなら 0
-function shinoVoiceDur(text) { const v = SHINO_VOICE[text], b = v && SFX._s.buf['voice/shino/' + v[0]]; return b ? b.duration - v[2] : 0; }
+function voiceDur(ch, text) { const v = lineVoice(ch, text), b = v && SFX._s.buf[v[0]]; return b ? b.duration - v[2] : 0; }
+function shinoVoiceDur(text) { return voiceDur('shino', text); }
 function say(text, emo = 'happy') {
   [text, emo] = partnerLine(text, emo);
   clearTimeout(bubbleTimer);
@@ -1407,8 +1420,8 @@ function say(text, emo = 'happy') {
   const chars = [...text];
   speech = { chars, mora: toMora(text), i: 0, t: 0, shown: -1, utter: null, ttsDone: true, wait: 0 };
   // 収録ボイスがあるセリフはそれを鳴らす（効果音ONのとき）。口パクは声が終わるまで続ける
-  const rv = PARTNER === 'shino' && SHINO_VOICE[text];
-  if (rv) { const s = speech; SFX.voice('voice/shino/' + rv[0], rv[1], rv[2]).then(src => { if (!src || speech !== s) return; s.ttsDone = false; src.addEventListener('ended', () => { s.ttsDone = true; }); }); }
+  const rv = lineVoice(PARTNER, text);
+  if (rv) { const s = speech; SFX.voice(rv[0], rv[1], rv[2]).then(src => { if (!src || speech !== s) return; s.ttsDone = false; src.addEventListener('ended', () => { s.ttsDone = true; }); }); }
   bubble.textContent = ''; bubble.classList.add('show');
   setEmotion(emo, 2 + chars.length * 0.12);
   if (camMode === 'auto' && shot !== 'close' && !document.body.classList.contains('plobby')) cutTo('close');      // 喋るときは顔アップへ（パーティのロビーでは引きのまま）
@@ -2196,11 +2209,11 @@ function placeTagAt(e, p, up, keepIn) {
   e.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
 }
 function mateSay(M, text, emo) {
-  const rv = M.ch === 'shino' && SHINO_VOICE[text];      // 仲間のしのの収録ボイス
-  const vd = rv ? shinoVoiceDur(text) : 0;              // 声の長さ：そのあいだは口を動かし、セリフ枠も出しておく
+  const rv = lineVoice(M.ch, text);      // 仲間のしの・カレンの収録ボイス
+  const vd = rv ? voiceDur(M.ch, text) : 0;              // 声の長さ：そのあいだは口を動かし、セリフ枠も出しておく
   M.say = { chars: [...text], t: 0, shown: 0, emo, vd, dur: Math.max(1.2 + [...text].length * .11, vd + .6) };
   M.bub.textContent = ''; M.bub.classList.add('show');
-  if (rv) SFX.voice('voice/shino/' + rv[0], rv[1], rv[2]);
+  if (rv) SFX.voice(rv[0], rv[1], rv[2]);
   else if (voiceOn && jaVoice) { const u = new SpeechSynthesisUtterance(text.replace(/[♪〜～]/g, 'ー')); u.voice = jaVoice; u.lang = 'ja-JP'; u.rate = M.ch === 'karen' ? 1.25 : M.ch === 'fortuna' ? 1.05 : 1.15; u.pitch = M.ch === 'karen' ? 1.7 : 1.45; speechSynthesis.speak(u); }
 }
 
@@ -2240,7 +2253,8 @@ function checkBanter() {
 }
 function playBanter(sc, cast) {
   // しのの声を先に読み込んでから始める（長さが分かると、声が終わってから次のセリフへ進める）。待つのは最大4秒
-  const ready = cast.some(a => a.ch === 'shino') ? Promise.race([SFX.preload(sc.lines.map(L => SHINO_VOICE[L[1]]).filter(Boolean).map(v => 'voice/shino/' + v[0])), new Promise(r => setTimeout(r, 4000))]) : Promise.resolve();
+  const vs = sc.lines.map(L => lineVoice(cast[L[0]].ch, L[1])).filter(Boolean).map(v => v[0]);      // しの・カレンの声
+  const ready = vs.length ? Promise.race([SFX.preload(vs), new Promise(r => setTimeout(r, 4000))]) : Promise.resolve();
   banterOn = true; if (shot !== 'wide') cutTo('wide');
   let i = 0;
   const next = () => {
@@ -2250,7 +2264,7 @@ function playBanter(sc, cast) {
     for (const M of mates.values()) { M.say = null; M.bub.classList.remove('show'); }       // 話す人のセリフ枠だけ出す
     clearTimeout(bubbleTimer); bubble.classList.remove('show');
     if (who.pid === SOC.pid) say(text, emo); else { const M = mates.get(who.pid); if (!M) { banterOn = false; return; } mateSay(M, text, emo); }
-    banterTimer = setTimeout(next, Math.max(1.6 + [...text].length * .115, (who.ch === 'shino' ? shinoVoiceDur(text) : 0) + .7) * 1000);      // 声が最後まで聞こえてから次へ
+    banterTimer = setTimeout(next, Math.max(1.6 + [...text].length * .115, voiceDur(who.ch, text) + .7) * 1000);      // 声が最後まで聞こえてから次へ
   };
   ready.then(() => setTimeout(next, 900));
 }
