@@ -144,6 +144,15 @@
   .ic.inv .sil{color:rgba(255,215,122,.45)}
   .ic.inv .nm{color:#ffd77a}
   body.fortuna #decide{background:linear-gradient(120deg,rgba(201,154,59,.95),rgba(155,107,255,.95));color:#1a0d02}
+  .ic.ei{background:linear-gradient(160deg,#7a3cff,#14061f)}
+  .ic.inv.ei-lock .sil{color:rgba(190,140,255,.5)}
+  body.eila{--cy:#b27bff;--cy2:#7a3cff;--line:rgba(178,123,255,.45)}
+  body.eila #decide{background:linear-gradient(120deg,rgba(122,60,255,.95),rgba(255,216,74,.9));color:#12031f}
+  body.eila #info h1{text-shadow:0 0 18px rgba(178,123,255,.5)}
+  body.eila #cutin .band{background:linear-gradient(90deg,rgba(10,2,20,.96),rgba(60,14,110,.95) 45%,rgba(160,90,255,.9) 100%);box-shadow:0 0 0 3px #b27bff,0 0 40px rgba(160,90,255,.75)}
+  body.eila #cutin img{filter:drop-shadow(0 0 20px rgba(178,123,255,.85))}
+  body.eila #cutin .txt b{text-shadow:0 0 24px #b27bff,4px 4px 0 rgba(20,0,40,.85)}
+  body.eila #cutin .txt small{color:#ffd84a}
   #invBtn{height:40px;padding:0 12px;font-weight:700;font-size:12px;letter-spacing:.1em}
   #invite{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(340px,calc(100vw - 32px));padding:18px;text-align:center}
   #invite[hidden]{display:none}
@@ -258,8 +267,8 @@
 <div id="fblk" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:35"></div>
 <div id="invite" class="panel" hidden role="dialog" aria-label="招待コード">
   <b>招待コード</b>
-  <p>フォルトゥナ・レイズの招待コードを入力してください</p>
-  <input id="invCode" autocomplete="off" spellcheck="false" placeholder="FR-XXXX-XXXX" aria-label="招待コード">
+  <p>招待コードを入力してください（フォルトゥナ・レイズ／エイラ・ハヤセ）</p>
+  <input id="invCode" autocomplete="off" spellcheck="false" placeholder="FR-XXXX-XXXX / EH-XXXX-XXXX" aria-label="招待コード">
   <div class="row"><button id="invOk" class="panel tap">受け取る</button><button id="invNo" class="panel tap">閉じる</button></div>
   <small id="invMsg"></small>
 </div>
@@ -661,6 +670,7 @@ loader.load('./shino_lite.vrm', gltf => {
   buildRoster();
   loadKaren();
   loadFortuna();
+  loadEila();
   pbar.style.width = '100%'; lmsg.textContent = 'READY';
   setTimeout(() => document.getElementById('loading').classList.add('hide'), 300);
 }, e => { if (e.total) { const p = Math.round(e.loaded / e.total * 100); pbar.style.width = p + '%'; lmsg.textContent = `CHARACTER DATA … ${p}%`; } },
@@ -943,28 +953,34 @@ function updateCamera(t, dt) {
 /* =====================================================================
    キャラ選択・登場
    ===================================================================== */
-/* ---------- 招待コード（フォルトゥナ・レイズの使用権） ----------
+/* ---------- 招待コード（フォルトゥナ・レイズ／エイラ・ハヤセの使用権） ----------
    コードそのものは載せず、SHA-256 の値だけを照らし合わせる。受け取ると、この端末のブラウザに記録される */
 const INVITES = {"1362674e7ddd750293090aa677e29de270dc6ebd5cc6fdcf618d1ba8e96b845b": "レイブン", "e42a893134b8df414af91697d6a453dc5f3771ac3e567292d7ee471dbf04ba46": "レイたそ", "0394dee641660c0d7e33c254321e803589329d5bfb50c41dbe055cafeef31113": "はるさーめん"};
+const INVITES_EILA = {"7f907cf531d38b844c80ed61014b37653a76189e6e2f6782fcf62c8ac4f55c06": "レイブン", "7a0f17dfa65f328b322a9691d1de36639ae56b6cc921bf7a3d28dfa6825fb586": "レイたそ", "aff6fbd344c03a6500647bfeebd30811b467b6d47c4611a69deffebc65f432fc": "はるさーめん"};      // エイラ・ハヤセ（EH- で始まるコード）
+const INVITE_CH = { fortuna: 'フォルトゥナ・レイズ', eila: 'エイラ・ハヤセ' };
+// 当たれば { who: 受け取った人, ch: 'fortuna' | 'eila', name: キャラ名 } を返す
 async function redeemInvite(code) {
   const c = String(code || '').trim().toUpperCase(); if (!c) return null;
   try {
     const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map(b => b.toString(16).padStart(2, '0')).join('');
-    const who = INVITES[h]; if (who) { localStorage.setItem('unlock_fortuna', who); return who; }
+    for (const [ch, T] of [['fortuna', INVITES], ['eila', INVITES_EILA]]) {
+      const who = T[h]; if (who) { localStorage.setItem('unlock_' + ch, who); return { who, ch, name: INVITE_CH[ch] }; }
+    }
   } catch (e) {}
   return null;
 }
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
+const EILA_OK = (() => { try { return !!localStorage.getItem('unlock_eila'); } catch (e) { return false; } })();
 const ROSTER = [
   { id: 'shino', name: '雪代しの', el: '❄', stars: 5, own: true },
-  { id: 'karen', name: 'カレン', el: '♪', stars: 5, own: true }, { id: 'fortuna', name: 'フォルトゥナ', el: '♠', stars: 5, own: FORTUNA_OK, invite: true }, { name: '？？？', el: '🌿', stars: 4 },
+  { id: 'karen', name: 'カレン', el: '♪', stars: 5, own: true }, { id: 'fortuna', name: 'フォルトゥナ', el: '♠', stars: 5, own: FORTUNA_OK, invite: true }, { id: 'eila', name: 'エイラ', el: '⚔', stars: 5, own: EILA_OK, invite: true },
   { name: '？？？', el: '✦', stars: 5 }, { name: '？？？', el: '❄', stars: 3 }, { name: '？？？', el: '☾', stars: 4 }, { name: '？？？', el: '🔥', stars: 3 },
 ];
 const rosterEl = document.getElementById('roster');
 function cardHTML(c) {
   const icon = c.id === 'shino' ? iconURL : c.icon;
   if (c.own && icon) return `<img src="${icon}" alt=""><span class="st">${'★'.repeat(c.stars)}</span><span class="e">${c.el}</span><span class="nm">${c.name}</span>`;
-  if (c.invite && !c.own) return `<span class="sil">♠</span><span class="st">${'★'.repeat(c.stars)}</span><span class="lk">🔒</span><span class="nm">招待限定</span>`;
+  if (c.invite && !c.own) return `<span class="sil">${c.el}</span><span class="st">${'★'.repeat(c.stars)}</span><span class="lk">🔒</span><span class="nm">招待限定</span>`;
   if (c.own) return `<span class="sil">${c.el}</span><span class="st">${'★'.repeat(c.stars)}</span><span class="ld">0%</span><span class="nm">${c.name}</span>`;
   return `<span class="sil">?</span><span class="st">${'★'.repeat(c.stars)}</span><span class="e">${c.el}</span><span class="lk">🔒</span><span class="nm">未所持</span>`;
 }
@@ -972,16 +988,17 @@ function buildRoster() {
   ROSTER.forEach((c, i) => {
     const d = document.createElement('div'); c.card = d;
     const waiting = c.own && c.id !== 'shino' && !c.icon;
-    d.className = 'ic' + (c.own ? (c.id === 'karen' ? ' ka' : c.id === 'fortuna' ? ' fo' : ' ur') : c.invite ? ' inv' : ' lock') + (waiting ? ' lock wait' : '');
+    d.className = 'ic' + (c.own ? (c.id === 'karen' ? ' ka' : c.id === 'fortuna' ? ' fo' : c.id === 'eila' ? ' ei' : ' ur') : c.invite ? ' inv' + (c.id === 'eila' ? ' ei-lock' : '') : ' lock') + (waiting ? ' lock wait' : '');
     d.innerHTML = cardHTML(c);
-    d.addEventListener('click', () => !c.own ? (c.invite ? openInvite() : toast('未所持のキャラクターです')) : c.id === 'karen' ? selectKaren(d) : c.id === 'fortuna' ? selectFortuna(d) : selectShino(d));
+    d.addEventListener('click', () => !c.own ? (c.invite ? openInvite() : toast('未所持のキャラクターです')) : c.id === 'karen' ? selectKaren(d) : c.id === 'fortuna' ? selectFortuna(d) : c.id === 'eila' ? selectEila(d) : selectShino(d));
     rosterEl.appendChild(d);
   });
 }
 let selected = false, appearT = -1, skill = null;
 const info = document.getElementById('info');
 function selectShino(el) {
-  if (skill || kFin || fFin) return;
+  if (skill || kFin || fFin || eFin) return;
+  if (active === 'eila') leaveEila();
   if (active === 'karen') leaveKaren();
   if (active === 'fortuna') leaveFortuna();
   active = 'shino'; charH = shinoH; setInfo('shino');
@@ -1028,6 +1045,7 @@ let timeScale = 1;
 document.getElementById('decide').addEventListener('click', () => {
   if (active === 'karen') return karenDecide();
   if (active === 'fortuna') return fortunaDecide();
+  if (active === 'eila') return eilaDecide();
   if (!selected || skill) return;
   skill = { t: 0, stage: 0 };
   appearT = -1; pillar.material.opacity = 0;
@@ -1603,7 +1621,7 @@ muteBtn.addEventListener('click', () => setMute(SND.on));
 
 /* ---------- 舞台の切り替え（しの：氷の舞台／カレン：暗転してスポットライト） ---------- */
 const nameTexOf = (text, col) => canvasTex(1024, 256, (g, w, h) => { g.font = '700 220px "Rajdhani", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = col; g.lineWidth = 3; g.strokeText(text, w / 2, h / 2 + 10); });
-const NAME_TEX = { shino: env.userData.nameMesh.material.map, karen: nameTexOf('KAREN', 'rgba(255,90,216,.6)'), fortuna: nameTexOf('FORTUNA', 'rgba(255,200,90,.6)') };
+const NAME_TEX = { shino: env.userData.nameMesh.material.map, karen: nameTexOf('KAREN', 'rgba(255,90,216,.6)'), fortuna: nameTexOf('FORTUNA', 'rgba(255,200,90,.6)'), eila: nameTexOf('EILA', 'rgba(178,123,255,.65)') };
 const ringTexKaren = canvasTex(512, 512, g => {
   g.translate(256, 256); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 240, 0, Math.PI * 2); g.stroke();
   g.lineWidth = 2; for (const r of [214, 150, 110]) { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
@@ -1666,7 +1684,8 @@ function kStepAt(t) {
 const K_ARP = [69, 73, 76, 81, 85, 88];                                          // アルペジオ（上がっていく）
 const kAt = (x, y = .15) => new THREE.Vector3(x, y, 0);
 function selectKaren(el) {
-  if (skill || kFin || fFin) return;
+  if (skill || kFin || fFin || eFin) return;
+  if (active === 'eila') leaveEila();
   if (!karen) { toast('カレンを読み込み中です…'); return; }
   if (active === 'fortuna') leaveFortuna();
   document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
@@ -2131,13 +2150,13 @@ function modelIcon(model, root) {        // 顔アイコン（ほかのものを
   const em = model.expressionManager; em?.setValue('happy_mouth', .8); em?.setValue('brow_happy', .5); model.update(0);
   const cam = new THREE.PerspectiveCamera(20, renderer.domElement.width / renderer.domElement.height, .05, 50);
   cam.position.set(hp.x + .25, hp.y + .02, hp.z + 1.3); cam.lookAt(hp.x, hp.y - .02, hp.z);
-  const vis = [env, snow, magic, spotG, kRoot, vrm?.scene].filter(Boolean).map(o => [o, o.visible]);
+  const vis = [env, snow, magic, spotG, kRoot, fRoot, typeof eRoot !== 'undefined' ? eRoot : null, vrm?.scene].filter(Boolean).map(o => [o, o.visible]);
   vis.forEach(([o]) => o.visible = false); deco.forEach(d => d.visible = false); root.visible = true;
   const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null;
   renderer.setClearColor(0x000000, 0); renderer.render(scene, cam);
   const src = renderer.domElement, Hh = src.height, W = src.width, cv = document.createElement('canvas'); cv.width = cv.height = 320;
   const side = Hh * .9; cv.getContext('2d').drawImage(src, (W - side) / 2, (Hh - side) / 2, side, side, 0, 0, 320, 320);
-  scene.background = bg; scene.fog = fog; vis.forEach(([o, v]) => o.visible = v); deco.forEach(d => d.visible = true); root.visible = active === 'fortuna';
+  scene.background = bg; scene.fog = fog; vis.forEach(([o, v]) => o.visible = v); deco.forEach(d => d.visible = true); root.visible = (root === fRoot && active === 'fortuna') || (root === eRoot && active === 'eila');
   em?.setValue('happy_mouth', 0); em?.setValue('brow_happy', 0);
   return cv.toDataURL('image/png');
 }
@@ -2171,7 +2190,8 @@ function loadFortuna() {
   err => { console.error(err); if (c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = 'ERROR'; } });
 }
 function selectFortuna(el) {
-  if (skill || kFin || fFin) return;
+  if (skill || kFin || fFin || eFin) return;
+  if (active === 'eila') leaveEila();
   if (!fortuna) { toast('フォルトゥナを読み込み中です…'); return; }
   if (active === 'karen') leaveKaren();
   document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
@@ -2243,10 +2263,10 @@ function fortunaTick(dt, rdt, t) {
 const invEl = document.getElementById('invite'), invCode = document.getElementById('invCode'), invMsg = document.getElementById('invMsg');
 function openInvite() { invEl.hidden = false; invMsg.textContent = ''; invCode.value = ''; setTimeout(() => invCode.focus(), 50); }
 async function tryInvite(code) {
-  const who = await redeemInvite(code);
-  if (!who) { invMsg.textContent = 'コードが違うようです。もう一度確かめてください。'; return false; }
-  invMsg.textContent = `${who} さん、フォルトゥナ・レイズの使用権を受け取りました！`;
-  toast('フォルトゥナ・レイズ が解放されました');
+  const r = await redeemInvite(code);
+  if (!r) { invMsg.textContent = 'コードが違うようです。もう一度確かめてください。'; return false; }
+  invMsg.textContent = `${r.who} さん、${r.name}の使用権を受け取りました！`;
+  toast(`${r.name} が解放されました`);
   setTimeout(() => { location.href = location.pathname; }, 1400);
   return true;
 }
@@ -2255,7 +2275,183 @@ document.getElementById('invNo').addEventListener('click', () => invEl.hidden = 
 document.getElementById('invOk').addEventListener('click', () => tryInvite(invCode.value));
 invCode.addEventListener('keydown', e => { if (e.key === 'Enter') tryInvite(invCode.value); if (e.key === 'Escape') invEl.hidden = true; });
 { const q = new URLSearchParams(location.search).get('invite'); if (q) { openInvite(); invCode.value = q; tryInvite(q); } }   // 招待リンク（?invite=コード）
-if (FORTUNA_OK) document.getElementById('invBtn').textContent = '招待済み';
+if (FORTUNA_OK && EILA_OK) document.getElementById('invBtn').textContent = '招待済み';
+
+/* =====================================================================
+   エイラ・ハヤセ（招待コードで解放）：紫の光柱から現れ、短剣を構える。決定で「ZERO BREAK」
+   ・モデルは eila_lite.vrm、短剣は eila_dagger.glb（街と同じもの）
+   ===================================================================== */
+const EILA_URL = './eila_lite.vrm', EILA_DAGGER = './eila_dagger.glb';
+let eila = null, eilaH = 1.6, eBaseHipsY = 0, eShow = null, eFin = null, eDrop = 0;
+const eRoot = new THREE.Group(); eRoot.visible = false; scene.add(eRoot);
+const eb = n => eila.humanoid.getNormalizedBoneNode(n);
+const eSS = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+// 構え：右手の短剣を低く前へ、左手は胸の前。右足を前に、半身
+const E_STANCE = {
+  hips: [0, -.2, 0], spine: [.08, .1, 0], chest: [.02, .08, 0], neck: [0, .04, 0], head: [-.04, .12, 0],
+  rightUpperArm: [.1, .3, 1.05], rightLowerArm: [0, .95, 0], rightHand: [0, 0, .15],
+  leftUpperArm: [-.35, -.55, -1.1], leftLowerArm: [0, -1.7, 0], leftHand: [0, -.2, -.1],
+  leftUpperLeg: [.2, 0, .08], leftLowerLeg: [.32, 0, 0], leftFoot: [-.3, -.2, 0],
+  rightUpperLeg: [-.32, 0, -.06], rightLowerLeg: [.42, 0, 0], rightFoot: [-.1, .05, 0],
+};
+// 決定：低く沈んで脇に引く（ため）
+const E_CROUCH = { ...E_STANCE, hips: [.15, -.35, 0], spine: [.35, .2, 0], chest: [.1, .1, 0], head: [-.25, .2, 0],
+  rightUpperArm: [-.4, -.3, 1.15], rightLowerArm: [0, .5, 0], leftUpperArm: [.5, -.9, -.8], leftLowerArm: [0, -.9, 0],
+  leftUpperLeg: [-.75, 0, .1], leftLowerLeg: [1.2, 0, 0], leftFoot: [-.35, 0, 0], rightUpperLeg: [.1, 0, -.15], rightLowerLeg: [.9, 0, 0], rightFoot: [-.2, 0, 0] };
+// 決定：斬り抜けた後（右手を左へ振り抜き、背を見せて残心）
+const E_THROUGH = { ...E_STANCE, hips: [0, .5, 0], spine: [.15, .25, 0], chest: [.05, .3, 0], head: [-.05, -.45, 0],
+  rightUpperArm: [0, 1.25, .2], rightLowerArm: [0, .15, 0], rightHand: [0, 0, -.2], leftUpperArm: [0, -.25, -1.2], leftLowerArm: [0, -.3, 0],
+  leftUpperLeg: [-.35, 0, .12], leftLowerLeg: [.55, 0, 0], rightUpperLeg: [.25, 0, -.1], rightLowerLeg: [.2, 0, 0] };
+let eDagger = null;
+function eBlendP(A, B, k) { const o = {}; for (const n in A) o[n] = A[n].map((v, i) => v + ((B[n] || A[n])[i] - v) * k); return o; }
+function eApply(P, t) {
+  for (const n in P) { const b = eb(n); if (b) b.rotation.set(P[n][0], P[n][1], P[n][2]); }
+  eb('hips').position.y = eBaseHipsY + Math.sin(t * 1.6) * .004 - .02 - eDrop;
+  eb('spine').rotation.x += Math.sin(t * 1.6) * .012;
+  // 指：右手は柄を握り、左手は軽く開く
+  for (const side of ['left', 'right']) for (const f of ['Thumb', 'Index', 'Middle', 'Ring', 'Little']) ['Proximal', 'Intermediate', 'Distal'].forEach((seg, i) => {
+    const b = eb(side + f + seg); if (b) b.rotation.set(0, 0, (side === 'left' ? -1 : 1) * (side === 'right' ? .95 : .3) * [1, 1.15, .8][i]);
+  });
+}
+// 紫の斬撃線（板1枚。加算で光る）
+const eSlashTex = canvasTex(256, 32, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, h * .3, w, h * .4); });
+const eFx = [];
+function eSlashLine(pos, roll, len, col, life = .45, wid = .08, yaw = 0) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: eSlashTex, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+  m.position.copy(pos); m.rotation.set(0, yaw, roll); scene.add(m); eFx.push({ m, t: 0, life, len, wid });
+}
+function eFxTick(dt) {
+  for (let i = eFx.length - 1; i >= 0; i--) {
+    const f = eFx[i]; f.t += dt; const k = f.t / f.life;
+    f.m.scale.set(f.len * Math.min(1, k * 6), f.wid * (1 - k * .5), 1); f.m.material.opacity = k < .2 ? 1 : 1 - (k - .2) / .8;
+    if (k >= 1) { scene.remove(f.m); f.m.geometry.dispose(); f.m.material.dispose(); eFx.splice(i, 1); }
+  }
+}
+const EV = glow(1.9, .5, 3.4), EV_PALE = glow(2.4, 1.5, 3.6), EV_Y = glow(2.6, 2.1, .35);
+function eSnd(kind) {
+  const ac = audio(); if (!ac) return; const t = ac.currentTime + .01;
+  if (kind === 'slash') { hiss(t, .12, .55, 'highpass', 2400, 1); tone('triangle', 1400, t, .08, .12); }
+  else if (kind === 'charge') { tone('sawtooth', 120, t, .6, .12); hiss(t, .6, .25, 'bandpass', 800, 2); }
+  else if (kind === 'boom') { tone('sine', 70, t, .5, .9); hiss(t, .3, .6, 'lowpass', 900, 1); tone('triangle', 900, t, .25, .18); }
+}
+function loadEila() {
+  const c = ROSTER.find(r => r.id === 'eila'); if (!c || !c.own) return;
+  loader.load(EILA_URL, gltf => {
+    eila = gltf.userData.vrm;
+    VRMUtils.removeUnnecessaryVertices(gltf.scene);
+    VRMUtils.combineSkeletons ? VRMUtils.combineSkeletons(gltf.scene) : VRMUtils.removeUnnecessaryJoints?.(gltf.scene);
+    VRMUtils.rotateVRM0(eila);
+    eila.scene.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.frustumCulled = false;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+        if (m.isMToonMaterial && m.parametricRimColorFactor) { m.parametricRimColorFactor.setRGB(.35, .12, .6); m.parametricRimFresnelPowerFactor = 4; m.parametricRimLiftFactor = .04; m.rimLightingMixFactor = .6; }
+      });
+    });
+    eRoot.add(eila.scene);
+    const box = new THREE.Box3().setFromObject(eila.scene);
+    eilaH = box.max.y - box.min.y;
+    eila.scene.position.y = 0.121 - box.min.y;
+    eBaseHipsY = eb('hips').position.y;
+    if (eila.lookAt) eila.lookAt.target = lookTarget;
+    eila.springBoneManager?.joints?.forEach(j => { j.center = eila.scene; });
+    eApply(E_STANCE, 0); eila.update(0);
+    c.icon = modelIcon(eila, eRoot);
+    if (c.card) { c.card.classList.remove('lock', 'wait'); c.card.innerHTML = cardHTML(c); }
+    // 短剣：右手の中指の付け根あたりに、刀身を前へ向けて持たせる（街と同じ大きさ）
+    new GLTFLoader().load(EILA_DAGGER, ({ scene: model }) => {
+      const hand = eb('rightHand'), mid = eb('rightMiddleProximal'), pivot = new THREE.Group();
+      if (mid) pivot.position.copy(mid.position).multiplyScalar(.78); else pivot.position.set(-.07, 0, 0);
+      pivot.position.y -= .023; model.scale.setScalar(.45); model.position.z = -.06 * .45;
+      pivot.rotation.set(.55, 0, 0); pivot.add(model); hand.add(pivot); eDagger = pivot;
+    }, undefined, err => console.warn('[eila] 短剣を読み込めませんでした', err));
+  }, e => { if (e.total && c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = Math.round(e.loaded / e.total * 100) + '%'; } },
+  err => { console.error(err); if (c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = 'ERROR'; } });
+}
+function selectEila(el) {
+  if (skill || kFin || fFin || eFin) return;
+  if (!eila) { toast('エイラを読み込み中です…'); return; }
+  if (active === 'karen') leaveKaren();
+  if (active === 'fortuna') leaveFortuna();
+  document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
+  document.getElementById('prompt').classList.add('hide');
+  setInfo('eila'); info.classList.remove('hidden');
+  document.querySelectorAll('.stat .b i').forEach(i => { i.style.width = '0'; requestAnimationFrame(() => setTimeout(() => i.style.width = i.dataset.w + '%', 60)); });
+  document.getElementById('toLobby').classList.remove('show');
+  appearT = -1; pillar.material.opacity = 0; palmK = 0; palmFlake.visible = false;
+  if (vrm) vrm.scene.visible = false;
+  active = 'eila'; document.body.classList.add('eila');
+  charH = eilaH; focus.set(0, 0, 0); eRoot.visible = true; eRoot.rotation.y = 0;
+  env.userData.nameMesh.material.map = NAME_TEX.eila; env.userData.nameMesh.material.opacity = 0;
+  pillar.material.color.copy(glow(1.1, .35, 1.9));
+  ringMat.color.copy(glow(1.4, .5, 2.4)); ringMat.opacity = .5;
+  setShot('normal'); setFace({}); flash(.55, .35);
+  eShow = { t: 0 }; eDrop = 0;
+  selected = true;
+}
+function leaveEila() {
+  eShow = eFin = null; active = null; eRoot.visible = false; pillar.material.opacity = 0; pillar.material.color.copy(glow(.35, 1.1, 1.6)); eDrop = 0; camWide = 0; focus.y = 0;
+  document.body.classList.remove('eila', 'skill'); cutin.classList.remove('on'); cutRestore(); timeScale = 1;
+  env.userData.nameMesh.material.map = NAME_TEX.shino;
+  ringMat.map = ringTexShino; ringMat.color.copy(glow(.4, 1.6, 2.2)); ringMat.opacity = .55;
+  charH = shinoH; focus.set(0, 0, 0); setFace({});
+}
+function eilaDecide() {
+  if (eFin || eShow) return;
+  eFin = { t: 0 }; document.body.classList.add('skill');
+  setFace({ brow_angry: .25, relaxed_eye: .2 }); eSnd('charge');
+}
+// 胸の高さ・エイラの前の点（ワールド）
+const eAt = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), eRoot.rotation.y);
+function eilaTick(dt, rdt, t) {
+  let P = E_STANCE;
+  const H = eilaH;
+  if (eShow) {                         // 登場：紫の光柱 → 短剣を払って構える → 名乗り
+    const s = eShow; s.t += rdt;
+    const cross = x => s.t - rdt < x && s.t >= x;
+    pillar.material.opacity = s.t < .1 ? s.t * 5 : Math.max(0, .5 - (s.t - .1) * 1.2); pillar.scale.set(1 - s.t * .5, 1, 1 - s.t * .5);
+    eRoot.visible = s.t > .12;
+    const k = eSS((s.t - .15) / .3), k2 = eSS((s.t - .75) / .35);
+    P = eBlendP(eBlendP(E_THROUGH, E_CROUCH, k * (1 - k2)), E_STANCE, k2); eDrop = .22 * k * (1 - k2);
+    if (cross(.15)) { eSnd('slash'); for (const r of [.6, -.6]) eSlashLine(eAt(0, H * .55, .5), r, 2.4, EV, .5, .1); }
+    if (cross(.75)) { eSnd('slash'); eSlashLine(eAt(0, H * .48, .55), -.15, 2.0, EV_PALE, .35, .05); eSlashLine(eAt(0, H * .48, .56), -.15, 1.6, EV_Y, .25, .015); burstShock(1.8, .45); }
+    if (cross(1.25)) { setFace({ relaxed_eye: .2, brow_relaxed: .3 }); say('エイラ・ハヤセ。ヴァイオレットガーディアンズ隊長だ。……行くぞ。', 2.6); }
+    env.userData.nameMesh.material.opacity = Math.min(.9, Math.max(0, (s.t - .6) * 1.5));
+    if (s.t > 1.7) { eShow = null; pillar.material.opacity = 0; }
+  } else if (eFin) {                   // 決定：ため → カットイン → 消えて5回斬り抜ける → 巨大な一閃
+    const f = eFin; f.t += rdt;
+    const cross = x => f.t - rdt < x && f.t >= x;
+    eDrop = .24 * eSS(f.t / .3) * (1 - eSS((f.t - 1.6) / .2));
+    P = f.t < 1.6 ? E_CROUCH : eBlendP(E_THROUGH, E_STANCE, eSS((f.t - 2.9) / .6));
+    if (f.t < 1.4 && Math.random() < rdt * 20) eSlashLine(eAt(rand(-.5, .5), rand(.1, H * .8), rand(-.4, .4)), Math.PI / 2, rand(.3, .7), Math.random() < .25 ? EV_Y : EV, .3, .02);   // 出力上昇：立ちのぼる紫の線
+    if (cross(.35)) { setCut('SKILL 3', '零距離破断', 'ZERO  BREAK', ROSTER.find(r => r.id === 'eila').icon); cutin.classList.remove('on'); void cutin.offsetWidth; cutin.classList.add('on'); timeScale = .2; }
+    if (cross(1.35)) { cutin.classList.remove('on'); timeScale = 1; eRoot.visible = false; flash(.35, .25); eSnd('slash'); }
+    for (let i = 0; i < 5; i++) if (cross(1.42 + i * .07)) {      // 消えている間に、周りへ斬撃線を刻む
+      eSnd('slash'); const a = i * 1.3 + .4;
+      eSlashLine(eAt(Math.sin(a) * .5, H * (.35 + (i % 3) * .15), .4 + Math.cos(a) * .3), rand(-1.2, 1.2), 2.2, i % 2 ? EV : EV_PALE, .5, .07, rand(-.6, .6));
+      eSlashLine(eAt(Math.sin(a) * .5, H * (.35 + (i % 3) * .15), .41), rand(-1.2, 1.2), 1.6, EV_Y, .3, .015, rand(-.6, .6));
+    }
+    if (cross(1.8)) {                  // 巨大な紫刃で一閃
+      eRoot.visible = true; flash(.8, .5); burstShock(3.2, .7); eSnd('boom');
+      eSlashLine(eAt(0, H * .5, .6), -.12, 5.5, EV, .9, .5); eSlashLine(eAt(0, H * .5, .61), -.12, 4.8, EV_PALE, .7, .12); eSlashLine(eAt(0, H * .5, .62), -.12, 4.2, EV_Y, .5, .025);
+      setFace({ relaxed_eye: .3, brow_relaxed: .2 });
+    }
+    if (cross(2.5)) say('……任務、了解。あなたの盾になる。', 2.4);
+    if (f.t > 3.6) {
+      eFin = null; eDrop = 0; document.body.classList.remove('skill'); cutRestore();
+      document.getElementById('toLobby').classList.add('show');
+      toast('エイラ・ハヤセ をパートナーに決定しました');
+      try { localStorage.setItem('partner', 'eila'); } catch (e) {}
+    }
+  }
+  eApply(P, t);
+  eila.humanoid.getRawBoneNode('head').getWorldPosition(headPos);
+  (eila.humanoid.getRawBoneNode('upperChest') || eila.humanoid.getRawBoneNode('chest')).getWorldPosition(chestPos);
+  updateCamera(t, rdt);
+  updateFace(rdt, eila);
+  eila.update(rdt);
+  eFxTick(rdt);
+}
 
 /* ---------- 右パネルの中身 ---------- */
 const CHARS = {
@@ -2268,6 +2464,9 @@ const CHARS = {
   fortuna: { rar: 'UR', stars: 5, el: '♠', role: '運属性 ／ ギャンブラー', name: 'フォルトゥナ・<span>レイズ</span>', ep: '運命の札を切る勝負師 ── FORTUNA RAIZE',
     stats: [['HP', 66, '8,120'], ['ATK', 88, '3,680'], ['DEF', 55, '1,620'], ['SPD', 84, '150']],
     skill: 'オールイン・ロイヤルフラッシュ', skillEn: 'ALL-IN ROYAL FLUSH', skillTxt: '巨大な5枚の札を次々と戦場に突き立て、役がそろった瞬間に一斉に炸裂させる。技1《ルーレットショット》は出目しだいで威力が上下する。' },
+  eila: { rar: 'UR', stars: 5, el: '⚔', role: '光刃 ／ ラピッドストライカー', name: 'エイラ・<span>ハヤセ</span>', ep: 'ヴァイオレットガーディアンズ隊長 ── EILA HAYASE',
+    stats: [['HP', 58, '7,310'], ['ATK', 92, '3,860'], ['DEF', 46, '1,390'], ['SPD', 100, '178']],
+    skill: '零距離破断', skillEn: 'ZERO BREAK', skillTxt: '前方の敵へ一瞬で詰め寄り、周りを5回斬り抜けてから巨大な紫刃で一閃する。《残光》を3つ刻んだ敵には威力が上がる。' },
 };
 function setInfo(id) {
   const c = CHARS[id];
@@ -2281,8 +2480,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261128172352');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261128172352');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129012954');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261129012954');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================
@@ -2314,6 +2513,7 @@ function tick(rdt) {
       vrm.update(dt);
     } else if (active === 'karen' && karen) karenTick(dt, rdt, simT);
     else if (active === 'fortuna' && fortuna) fortunaTick(dt, rdt, simT);
+    else if (active === 'eila' && eila) eilaTick(dt, rdt, simT);
     else {
       if (shot !== 'normal') setShot('normal');
       updateCamera(simT, rdt);

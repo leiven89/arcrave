@@ -318,7 +318,7 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261128172352">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261129012954">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
@@ -327,11 +327,11 @@
       <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">氷晶の地下迷宮</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261128172352">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261128172352">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap" data-href="select.html?v=20261129012954">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261129012954">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
       <button class="gb panel tap" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261128172352">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261129012954">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -526,8 +526,8 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261128172352"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261128172352"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261129012954"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261129012954"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
@@ -548,14 +548,16 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261128172352'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261129012954'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
-const PARTNER = (() => { try { const p = localStorage.getItem('partner'); return p === 'karen' ? 'karen' : p === 'fortuna' && FORTUNA_OK ? 'fortuna' : 'shino'; } catch (e) { return 'shino'; } })();
-const chOf = c => c === 'karen' || c === 'fortuna' ? c : 'shino';
+const EILA_OK = (() => { try { return !!localStorage.getItem('unlock_eila'); } catch (e) { return false; } })();     // エイラも招待コードで解放
+const PARTNER = (() => { try { const p = localStorage.getItem('partner'); return p === 'karen' ? 'karen' : p === 'fortuna' && FORTUNA_OK ? 'fortuna' : p === 'eila' && EILA_OK ? 'eila' : 'shino'; } catch (e) { return 'shino'; } })();
+const chOf = c => c === 'karen' || c === 'fortuna' || c === 'eila' ? c : 'shino';
 document.documentElement.classList.toggle('karen', PARTNER === 'karen');
 document.documentElement.classList.toggle('fortuna', PARTNER === 'fortuna');
+document.documentElement.classList.toggle('eila', PARTNER === 'eila');
 
 /* ---------- オンライン共通：プレイヤーID・フレンド・パーティ・メッセージ ----------
    通信はタイトル画面（親フレーム）が受け持つ。ここでは自分の状態 x を presence に載せ、
@@ -711,7 +713,7 @@ function socDupCheck() {
 const areaLabel = a => a === 'lobby' ? 'ロビー' : a === 'noelberg' ? '出撃中' : a === 'casino' ? 'カジノ' : /^dg:/.test(a) ? 'ダンジョン' : '';
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
-const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm' };
+const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm' };
 function fetchModel(id, onProgress) {
   return fetch(MODEL_URL[id] || MODEL_URL.shino).then(async r => {
     if (!r.ok) throw new Error(r.status + ' ' + r.url);
@@ -730,7 +732,7 @@ function getModelBuf(id, onProgress) { return modelBufs[id] ||= fetchModel(id, o
 function loadPartner(loader, onLoad, onProgress, onError) { getModelBuf(PARTNER, onProgress).then(buf => loader.parse(buf, './', onLoad, onError)).catch(onError); }
 // カレンを選んでいる時は、しののセリフをカレン版に差し替える（値が [セリフ, 表情] のものもある）
 function partnerLine(text, emo) {
-  const T = PARTNER === 'karen' ? KAREN_LINES : PARTNER === 'fortuna' ? FORTUNA_LINES : null;
+  const T = PARTNER === 'karen' ? KAREN_LINES : PARTNER === 'fortuna' ? FORTUNA_LINES : PARTNER === 'eila' ? EILA_LINES : null;
   if (!T) return [text, emo];
   const k = T[text];
   return k === undefined ? [text, emo] : Array.isArray(k) ? k : [k, emo];
@@ -779,6 +781,32 @@ const FORTUNA_LINES = {
   "……なでてくれると？ ……ん、嫌じゃなか。": ["……撫でるの？ ふふ、高くつくわよ。……嫌じゃないけれど。", "surprised"],
   "……声、聞こえとる？ よろしくね。": ["声、ちゃんと聞こえている？ よろしくね。", "happy"],
 };
+// エイラ版のセリフ（冷静で合理的。仲間を守ることには熱い）
+const EILA_LINES = {
+  "……おかえり。今夜も、街がきれいやね。": ["おかえり。……異常なし。今夜は静かな街だ。", "relaxed"],
+  "わ……っ。急につつかんで。びっくりするけん。": ["っ……背後を取るな。反射で斬りかけた。", "surprised"],
+  "イベントの報酬、まだ残っとるみたいよ。": ["イベントの報酬、まだ受け取っていない。回収しておけ。", "relaxed"],
+  "……そろそろ、出撃する？ ノエルベルク、雪が降っとるって。": ["そろそろ出撃する。ノエルベルクは雪だ。足元に気をつけて。", "relaxed"],
+  "あの車、どこまで飛んでいくっちゃろうね。": ["あの車……航路が不規則だ。少し気になる。", "relaxed"],
+  "呼んでくれたと？……ん、ちょっと嬉しい。": ["呼んだか。……ああ、すぐ行く。", "happy"],
+  "この前の任務、ちょっと手強かったね……。次は、うちが守るけん。": ["この前の任務は手強かった。……次は、誰も傷つけさせない。", "relaxed"],
+  "屋上の風、けっこう冷たかよ。……うちは平気やけど。": ["屋上の風は冷たい。……上着、貸そうか。", "relaxed"],
+  "……ねえ。ちゃんと、見とる？": ["……見ているか。隊長命令だ、目を離すな。", "relaxed"],
+  "ネオンって、ずっと見とられるね。": ["ネオンの紫は、嫌いじゃない。", "happy"],
+  "今日は、どこ行こっか。": ["今日の目標は？ 決めてくれれば、最短で連れていく。", "relaxed"],
+  "ぼーっとしとったら、置いていくけんね。": ["ぼんやりするな。置いていくぞ。", "angry"],
+  "こんな時間まで起きとると？……無理したらいかんよ。": ["こんな時間まで起きているのか。……休息も任務のうちだ。", "sad"],
+  "……おはよう。今日も、よろしくね。": ["おはよう。ヴァイオレットガーディアンズ、本日も稼働する。", "happy"],
+  "……来てくれたと？ 待っとったよ。": ["来たか。……待っていた。", "happy"],
+  "こんばんは。今夜も、おつかれさま。": ["こんばんは。今夜もよく戦った。", "relaxed"],
+  "……もう。つつきすぎ。怒るけんね。": ["……しつこい。次は、峰で叩く。", "angry"],
+  "……なでてくれると？ ……ん、嫌じゃなか。": ["……撫でるな。……っ、隊員に見られたらどうする。", "surprised"],
+  "……声、聞こえとる？ よろしくね。": ["通信良好。……よろしく頼む。", "happy"],
+};
+if (PARTNER === 'eila') {
+  document.querySelector('#plate h1').innerHTML = 'エイラ <span>ハヤセ</span>';
+  document.querySelector('#plate .rn').textContent = 'EILA HAYASE';
+}
 if (PARTNER === 'fortuna') {
   document.querySelector('#plate h1').innerHTML = 'フォルトゥナ <span>レイズ</span>';
   document.querySelector('#plate .rn').textContent = 'FORTUNA RAIZE';
@@ -1387,7 +1415,7 @@ function say(text, emo = 'happy') {
   shotT = 0;
   if (voiceOn && jaVoice && !rv) {
     const u = new SpeechSynthesisUtterance(text.replace(/[♪〜～]/g, 'ー'));
-    u.voice = jaVoice; u.lang = 'ja-JP'; u.rate = PARTNER === 'karen' ? 1.25 : PARTNER === 'fortuna' ? 1.05 : 1.15; u.pitch = PARTNER === 'karen' ? 1.7 : PARTNER === 'fortuna' ? 1.15 : 1.45;
+    u.voice = jaVoice; u.lang = 'ja-JP'; u.rate = PARTNER === 'karen' ? 1.25 : PARTNER === 'fortuna' ? 1.05 : PARTNER === 'eila' ? 1.1 : 1.15; u.pitch = PARTNER === 'karen' ? 1.7 : PARTNER === 'fortuna' ? 1.15 : PARTNER === 'eila' ? 1.2 : 1.45;
     const s = speech; s.utter = u; s.ttsDone = false; s.wait = 1.0;
     u.onstart = () => { s.wait = 0; };
     u.onend = u.onerror = () => { s.ttsDone = true; s.wait = 0; };
@@ -1992,7 +2020,7 @@ function renderSoc() {
   });
   const B = $('socBody'); B.innerHTML = ''; const pls = socPlayers(), P = SOC.party, lead = P && P.lead === SOC.pid;
   if (!online()) B.appendChild(el('p', 'note', LN.inFrame ? 'オンラインにつないでいます…（つながらない時は、ひとりでパーティを組んで出発できます）' : 'オフラインです。ひとりでパーティを組んで出発できます。'));
-  const charName = c => c === 'karen' ? 'カレン' : c === 'fortuna' ? 'フォルトゥナ' : 'しの';
+  const charName = c => c === 'karen' ? 'カレン' : c === 'fortuna' ? 'フォルトゥナ' : c === 'eila' ? 'エイラ' : 'しの';
   if (LN.tab === 'party') {
     if (!P) {
       B.appendChild(el('p', 'note', 'ダンジョンへは、パーティを組んでから出発します（最大4人・ひとりでもOK）。'));
@@ -2076,7 +2104,7 @@ let myPlate = null, banterOn = false, banterQ = [], banterTimer = 0;
 const PL = { frameS: 1, cx: 0, cz: 0, ty: .5 };
 function slotPos(i) { const [r, f] = MATE_SLOTS[i]; return new THREE.Vector3().addScaledVector(CAM_R, r).addScaledVector(CAM_F, f); }
 function makePlate(cls) { const e = document.createElement('div'); e.className = 'nplate ' + cls; e.innerHTML = '<b></b><small></small>'; document.body.appendChild(e); return e; }
-function setPlate(e, name, ch, lead) { e.querySelector('b').textContent = (lead ? '♛ ' : '') + name; e.querySelector('small').textContent = ch === 'karen' ? 'CAREN' : ch === 'fortuna' ? 'FORTUNA' : 'SHINO'; e.classList.toggle('karen', ch === 'karen'); }
+function setPlate(e, name, ch, lead) { e.querySelector('b').textContent = (lead ? '♛ ' : '') + name; e.querySelector('small').textContent = ch === 'karen' ? 'CAREN' : ch === 'eila' ? 'EILA' : ch === 'fortuna' ? 'FORTUNA' : 'SHINO'; e.classList.toggle('karen', ch === 'karen'); }
 // 仲間のキャラを読み込む
 function addMate(pid, ch, slot) {
   const M = { pid, ch, vrm: null, slot, plate: makePlate(''), bub: document.createElement('div'), say: null, blinkT: rand(1, 4), blinkV: 0, wave: 2.4, ph: rand(0, 6), dead: false };
