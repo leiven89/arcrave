@@ -359,7 +359,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261129012954">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261129012954">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261129015853">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261129015853">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -1845,14 +1845,16 @@ function toMora(text) {
   return out;
 }
 let speech = null, subT, mouthBusy = 0, blinkT = 2, blinkV = 0;
+// エイラの収録ボイス（字幕 → [ファイル, 音量, 頭の無音を飛ばす秒]。tools/gen_eila_voice.py・Eleven v4）
+const EILA_VOICE = { 'はっ！': ['atk_1', 0.7, 0.03], 'そこ！': ['atk_2', 0.7, 0.03], '終わりだ！': ['atk_3', 0.7, 0.11], '遅い。': ['skill_s1', 0.85, 0.13], '七つ、刻む。': ['skill_s2', 0.85, 0], '零距離――破断！': ['skill_s3', 0.85, 0], '……任務完了。': ['win', 0.85, 0.11], '後方に訓練場。人形とゴーレムで技の確認ができる。': ['town_02', 0.85, 0.08], '訓練場に入った。……始めよう。': ['town_03', 0.85, 0.01], '目標、起動。迎撃する。': ['battle_01', 0.85, 0.01], '……こちらを捕捉したか。': ['battle_02', 0.85, 0.1], '目標沈黙。……悪くない。': ['battle_03', 0.85, 0.19], '終わりだ。……次。': ['battle_04', 0.85, 0.11], '硬いだけなら、斬れる。': ['battle_05', 0.85, 0.17], '……っ、不覚。': ['lose_01', 0.85, 0], '……次は、遅れない。': ['lose_02', 0.85, 0.11], 'まだ、動ける。': ['lose_03', 0.85, 0.01], '……ここがノエルベルク。異常なし。……始めよう。': ['town_01', 0.85, 0.11] };
 function say(text, face = { relaxed_eye: .3, brow_relaxed: .4, happy_mouth: .3 }) {
   if (PARTNER === 'karen') { text = partnerLine(text)[0]; face = karenFace(face); }
   else if (PARTNER === 'fortuna') text = partnerLine(text)[0];
   else if (PARTNER === 'eila') { const e = EILA_LINES[text] ?? (E_OWN.has(text) ? text : null); if (!e) return; text = e; }   // エイラ用のセリフだけ出す（しののセリフは出さない）
   clearTimeout(subT); speech = { chars: [...text], mora: toMora(text), i: 0, t: 0 };
   // 収録ボイスがあるセリフはそれを鳴らす（口パクは声が終わるまで続ける）
-  const rv = PARTNER === 'shino' && SHINO_LINE_VOICE[text];
-  if (rv) { const s = speech; SFX.voice('voice/shino/' + rv[0], rv[1], rv[2]).then(src => { if (!src || speech !== s) return; s.vplay = true; src.addEventListener('ended', () => { s.vplay = false; }); }); }
+  const rv = PARTNER === 'shino' ? SHINO_LINE_VOICE[text] : PARTNER === 'eila' ? EILA_VOICE[text] : null, vdir = PARTNER === 'eila' ? 'voice/eila/' : 'voice/shino/';
+  if (rv) { const s = speech; SFX.voice(vdir + rv[0], rv[1], rv[2]).then(src => { if (!src || speech !== s) return; s.vplay = true; src.addEventListener('ended', () => { s.vplay = false; }); }); }
   mySay = { s: text.slice(0, 120), n: (mySay.n || 0) + 1 };
   $('sub').textContent = ''; $('sub').classList.add('show'); setFace(face);
 }
@@ -1922,7 +1924,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129012954');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129015853');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -2374,6 +2376,7 @@ if (PARTNER === 'fortuna') {
   SFX.preload(['call_s1', 'call_s2', 'call_s3', 'call_charge', 'call_awaken', 'jackpot', 'miss'].map(n => 'voice/fortuna/' + n));
 }
 if (PARTNER === 'eila') {
+  SFX.preload(['atk_1', 'atk_2', 'atk_3', 'skill_s1', 'skill_s2', 'skill_s3', 'win'].map(n => 'voice/eila/' + n));      // 技の声は先に読み込む
   $('awk').querySelector('b').textContent = '覚醒'; $('awk').querySelector('small').textContent = 'VIOLET  BLADE';
   for (const [id, ch, sm, al] of [['sk_atk', '刃', '紫閃', '通常攻撃 紫閃'], ['sk_s1', '影', 'ファントム', 'スキル1 ファントム・ダッシュ'], ['sk_s2', '七', 'セブンス', 'スキル2 セブンス・リッパー'], ['sk_s3', '零', 'ZERO', 'スキル3 ZERO BREAK']]) {
     const e = $(id); e.querySelector('i').textContent = ch; e.querySelector('small').textContent = sm; e.setAttribute('aria-label', al);
@@ -4004,7 +4007,7 @@ const ECOL = { violet: [1.9, .5, 3.4], deep: [1.0, .22, 2.3], pale: [2.4, 1.5, 3
 const E_HS = { t: 0 };       // ヒットストップの残り時間（tick で使う）
 // エイラのセリフ（しのの街のセリフ → エイラ版。ないものは出さない）
 const EILA_LINES = {
-  'ここがノエルベルク……。雪、きれいやね。ちょっと歩こっか。': '……ここがノエルベルク。テスト環境、異常なし。動作確認を始める。',
+  'ここがノエルベルク……。雪、きれいやね。ちょっと歩こっか。': '……ここがノエルベルク。異常なし。……始めよう。',
   'うしろに訓練場があるけん、技の練習も、ほかの人との手合わせもできるよ。': '後方に訓練場。人形とゴーレムで技の確認ができる。',
   '訓練場……。ここでは、ほかのしのとも手合わせできるけん。': '訓練場に入った。……始めよう。',
   '……動いた？ 気をつけて、来るよ。': '目標、起動。迎撃する。',
@@ -5318,7 +5321,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129012954', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129015853', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -5578,7 +5581,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129012954', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129015853', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -5927,7 +5930,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129012954', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129015853', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
