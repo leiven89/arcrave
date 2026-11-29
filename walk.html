@@ -359,7 +359,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261129132021">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261129132021">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261129133650">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261129133650">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -1924,7 +1924,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129132021');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129133650');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -4020,76 +4020,56 @@ const EILA_LINES = {
   'いたた……。もう一回、やろ。': 'まだ、動ける。',
 };
 const E_OWN = new Set(['はっ！', 'そこ！', '終わりだ！', '遅い。', '七つ、刻む。', '零距離――破断！', '……任務完了。']);
-const EACT = {
+const EACT = (() => {
+// 体の向き：lean＝前傾（+ で前）、tw＝腰から上のひねり（- で右肩を引く＝右から振る構え、+ で左へ振り抜いた形）。顔は前の相手を見たまま
+const eTw = (lean, tw) => ({ spine: [lean, tw * .5, 0], chest: [lean * .5, tw * .5, 0], neck: [0, -tw * .35, 0], head: [-.05, -tw * .5, 0],
+  rightUpperArm: [0, 0, 1.2], leftUpperArm: [0, 0, -1.2] });      // 腕はほかのプレイヤーの画面用（自分のエイラは IK で刀に合わせる）
+// 脚：E_SET＝構え（右足前・膝は軽く）、E_LUNGE＝斬る瞬間に右足へ踏み込む（後ろ脚は伸ばす）
+const E_SET = { leftUpperLeg: [.18, 0, .07], leftLowerLeg: [.12, 0, 0], rightUpperLeg: [-.28, 0, -.07], rightLowerLeg: [.22, 0, 0], leftFoot: [-.08, -.25, 0], rightFoot: [-.02, .05, 0] };
+const E_LUNGE = { leftUpperLeg: [.38, 0, .08], leftLowerLeg: [.12, 0, 0], rightUpperLeg: [-.62, 0, -.06], rightLowerLeg: [.58, 0, 0], leftFoot: [.12, -.25, 0], rightFoot: [-.02, .05, 0] };
+return {
   ...ACT,
-  // 通常1：右手の光刃で横薙ぎ（発生が速い）
+  // 通常1：一文字。右肩を引いて小さく溜め → 体のひねりで右から左へ一気に薙ぎ、踏み込んで止める
   atk1: { dur: .34, poses: [
-    [0, { chest: [0, -.4, 0], spine: [.08, -.18, 0], rightUpperArm: [0, -.8, .3], rightLowerArm: [0, .6, 0], rightHand: [0, 0, .3] }],
-    [.3, { chest: [0, -.45, 0], spine: [.1, -.2, 0], rightUpperArm: [0, -.9, .25], rightLowerArm: [0, .72, 0], rightHand: [.10, -.26, .28] }],
-    [.5, { chest: [0, .5, 0], spine: [.12, .22, 0], rightUpperArm: [-.1, 1.3, .15], rightLowerArm: [0, .1, 0], rightHand: [-.12, .32, -.18] }],
-    [1, { chest: [0, .3, 0], spine: [.06, .12, 0], rightUpperArm: [-.1, 1.0, .5], rightLowerArm: [0, .3, 0] }]] },
-  // 通常2：両腕の刃を交差させて 2連撃（X字）
+    [0, { ...eTw(.02, -.3), ...E_SET }], [.28, { ...eTw(.03, -.45) }], [.46, { ...eTw(.08, .42), ...E_LUNGE }], [1, { ...eTw(.06, .38), ...E_LUNGE }]] },
+  // 通常2：交差刃。右上から袈裟（左へ振り抜く）→ 左の光刃で左上から袈裟（右へ振り抜く）
   atk2: { dur: .46, poses: [
-    [0, { spine: [.06, 0, 0], rightUpperArm: [-.3, 1.2, -.55], leftUpperArm: [-.3, -1.2, .55], rightLowerArm: [0, .9, 0], leftLowerArm: [0, -.9, 0] }],
-    [.25, { spine: [.04, 0, 0], rightUpperArm: [-.35, 1.3, -.65], leftUpperArm: [-.35, -1.3, .65], rightLowerArm: [0, 1.0, 0], leftLowerArm: [0, -1.0, 0] }],
-    [.38, { spine: [.2, 0, 0], chest: [.08, 0, 0], rightUpperArm: [0, -.35, .85], leftUpperArm: [0, .35, -.85], rightLowerArm: [0, .15, 0], leftLowerArm: [0, -.15, 0] }],
-    [.52, { spine: [.12, 0, 0], rightUpperArm: [-.2, -.2, -.3], leftUpperArm: [-.2, .2, .3], rightLowerArm: [0, .5, 0], leftLowerArm: [0, -.5, 0] }],
-    [.66, { spine: [.22, 0, 0], chest: [.1, 0, 0], rightUpperArm: [0, 1.15, .45], leftUpperArm: [0, -1.15, -.45], rightLowerArm: [0, .1, 0], leftLowerArm: [0, -.1, 0] }],
-    [1, { spine: [.06, 0, 0], rightUpperArm: [0, .4, .8], leftUpperArm: [0, -.4, -.8] }]] },
-  // 通常3：高速3連斬り → 大きな紫刃でフィニッシュ
+    [0, { ...eTw(0, -.3), ...E_SET }], [.22, { ...eTw(-.04, -.42) }], [.42, { ...eTw(.1, .38), ...E_LUNGE }], [.56, { ...eTw(.03, .45) }], [.72, { ...eTw(.1, -.32), ...E_LUNGE }], [1, { ...eTw(.05, -.2), ...E_LUNGE }]] },
+  // 通常3：残光連断。左右に3回鋭く斬り返す → 胸を開いて刀を頭上へ → 両手で真っ向から斬り下ろし、踏み込んで止める
   atk3: { dur: .82, poses: [
-    [0, { chest: [0, -.35, 0], rightUpperArm: [0, -.6, .3], leftUpperArm: [0, .4, -.6], rightLowerArm: [0, .5, 0] }],
-    [.14, { chest: [0, .4, 0], rightUpperArm: [-.1, 1.2, .2], rightLowerArm: [0, .1, 0], leftUpperArm: [0, -.5, -.6] }],
-    [.26, { chest: [0, -.35, 0], leftUpperArm: [-.1, -1.2, -.2], leftLowerArm: [0, -.1, 0], rightUpperArm: [0, .3, .7] }],
-    [.38, { chest: [0, .4, 0], rightUpperArm: [-.3, 1.25, -.1], rightLowerArm: [0, .1, 0], leftUpperArm: [0, .3, -.7] }],
-    [.55, { spine: [-.15, 0, 0], chest: [-.1, -.2, 0], head: [-.08, 0, 0], rightUpperArm: [0, .3, -1.3], rightLowerArm: [0, .58, 0], rightHand: [-.36, -.12, .18], leftUpperArm: [0, -.3, .9], ...CROUCH }],
-    [.68, { spine: [.4, 0, 0], chest: [.2, .25, 0], rightUpperArm: [-1.1, .5, .8], rightLowerArm: [0, .1, 0], rightHand: [.35, .18, -.18], leftUpperArm: [0, -.3, -1.0], ...CROUCH }],
-    [1, { spine: [.15, 0, 0], chest: [.05, .1, 0], rightUpperArm: [-.5, .4, 1.0], leftUpperArm: [0, -.2, -1.0] }]] },
+    [0, { ...eTw(.02, -.3), ...E_SET }], [.08, { ...eTw(.05, -.35) }], [.2, { ...eTw(.06, .32), ...E_LUNGE }], [.32, { ...eTw(.06, -.32) }], [.44, { ...eTw(.06, .32) }],
+    [.56, { ...eTw(-.12, 0), ...E_SET }], [.63, { ...eTw(-.15, 0) }], [.72, { ...eTw(.26, 0), ...E_LUNGE }], [1, { ...eTw(.2, 0), ...E_LUNGE }]] },
   // 技1：低く前傾して駆け抜ける
   s1: { dur: .46, poses: [
     [0, { spine: [.35, 0, 0], chest: [.1, 0, 0], rightUpperArm: [.8, 0, 1.0], leftUpperArm: [.8, 0, -1.0], ...CROUCH }],
     [.15, { spine: [.45, 0, 0], chest: [.12, 0, 0], rightUpperArm: [1.1, 0, .9], leftUpperArm: [1.1, 0, -.9], leftUpperLeg: [-.75, 0, .1], leftLowerLeg: [.8, 0, 0], rightUpperLeg: [.45, 0, -.1], rightLowerLeg: [.5, 0, 0] }],
     [.7, { spine: [.42, 0, 0], chest: [.1, 0, 0], rightUpperArm: [1.1, 0, .9], leftUpperArm: [1.1, 0, -.9], leftUpperLeg: [-.75, 0, .1], leftLowerLeg: [.8, 0, 0], rightUpperLeg: [.45, 0, -.1], rightLowerLeg: [.5, 0, 0] }],
     [1, { spine: [.1, 0, 0], rightUpperArm: [-.2, .8, .4] }]] },
-  // 技2：低い姿勢で構え、腕だけを小さく速く振る（本体は回らない）
+  // 技2：踏み込んだ構えのまま、小さく速く6回斬り返す（体はひねるだけで回らない）→ 右から大きく一閃して止める
   s2: { dur: 1.2, poses: [
-    [0, { spine: [.3, 0, 0], chest: [.1, -.2, 0], head: [-.15, 0, 0], rightUpperArm: [0, .4, .9], rightLowerArm: [0, .8, 0], leftUpperArm: [0, -.5, -1.0], ...CROUCH, _drop: [.1, 0, 0] }],
-    [.15, { spine: [.38, 0, 0], chest: [.12, -.25, 0], head: [-.2, 0, 0], rightUpperArm: [0, .9, .5], rightLowerArm: [0, .6, 0], leftUpperArm: [0, -.6, -.9], ...CROUCH, _drop: [.16, 0, 0] }],
-    [.25, { spine: [.38, 0, 0], chest: [.12, .2, 0], rightUpperArm: [-.2, -.3, .6], rightLowerArm: [0, .3, 0], ...CROUCH, _drop: [.16, 0, 0] }],
-    [.35, { spine: [.38, 0, 0], chest: [.12, -.2, 0], rightUpperArm: [-.2, 1.1, .3], rightLowerArm: [0, .2, 0], ...CROUCH, _drop: [.16, 0, 0] }],
-    [.45, { spine: [.38, 0, 0], chest: [.12, .2, 0], rightUpperArm: [-.2, -.3, .6], ...CROUCH, _drop: [.16, 0, 0] }],
-    [.55, { spine: [.38, 0, 0], chest: [.12, -.2, 0], rightUpperArm: [-.2, 1.1, .3], ...CROUCH, _drop: [.16, 0, 0] }],
-    [.65, { spine: [.38, 0, 0], chest: [.12, .2, 0], rightUpperArm: [-.2, -.3, .6], ...CROUCH, _drop: [.16, 0, 0] }],
-    [.74, { spine: [-.1, 0, 0], chest: [-.1, -.35, 0], rightUpperArm: [0, -.8, .2], rightLowerArm: [0, .5, 0], ...CROUCH, _drop: [.12, 0, 0] }],
-    [.84, { spine: [.45, 0, 0], chest: [.2, .45, 0], rightUpperArm: [-.3, 1.35, .1], rightLowerArm: [0, .05, 0], leftUpperArm: [0, -.3, -1.1], ...CROUCH, _drop: [.18, 0, 0] }],
-    [1, { spine: [.1, 0, 0], rightUpperArm: [-.2, .9, .5], _drop: [0, 0, 0] }]] },
-  // 技3：低く構える → 消える（周囲を斬り抜ける）→ 巨大な刃で一閃
+    [0, { ...eTw(.08, -.2), ...E_LUNGE }],
+    ...[0, 1, 2, 3, 4, 5, 6].map(j => [.2 + (j - .5) * .085, { ...eTw(.08, j % 2 ? .22 : -.22) }]),
+    [.74, { ...eTw(.05, -.5) }], [.84, { ...eTw(.12, .5), ...E_LUNGE }], [1, { ...eTw(.1, .45), ...E_LUNGE }]] },
+  // 技3：刀を後ろへ引いて構える（居合のため）→ 消えて周りを斬り抜ける → 右から巨大な一閃で止める
   s3: { dur: 1.7, poses: [
-    [0, { spine: [.35, 0, 0], chest: [.1, -.3, 0], head: [-.2, .2, 0], rightUpperArm: [0, -.5, .7], rightLowerArm: [0, .6, 0], leftUpperArm: [-.4, -.9, -.3], leftLowerArm: [0, -.3, 0], ...CROUCH, _drop: [.14, 0, 0] }],
-    [.2, { spine: [.42, 0, 0], chest: [.12, -.35, 0], head: [-.25, .25, 0], rightUpperArm: [0, -.7, .6], rightLowerArm: [0, .7, 0], leftUpperArm: [-.5, -1.0, -.3], ...CROUCH, _drop: [.2, 0, 0] }],
-    [.3, { spine: [.45, 0, 0], rightUpperArm: [1.0, 0, .9], leftUpperArm: [1.0, 0, -.9], leftUpperLeg: [-.75, 0, .1], leftLowerLeg: [.8, 0, 0], rightUpperLeg: [.45, 0, -.1], rightLowerLeg: [.5, 0, 0], _drop: [.06, 0, 0] }],
-    [.7, { spine: [.3, 0, 0], chest: [0, -.4, 0], rightUpperArm: [0, -.8, -.2], rightLowerArm: [0, .4, 0], ...CROUCH, _drop: [.1, 0, 0] }],
-    [.8, { spine: [.5, 0, 0], chest: [.2, .5, 0], rightUpperArm: [-.4, 1.4, .05], rightLowerArm: [0, 0, 0], leftUpperArm: [0, -.3, -1.1], ...CROUCH, _drop: [.2, 0, 0] }],
-    [.9, { spine: [.45, 0, 0], chest: [.18, .45, 0], rightUpperArm: [-.4, 1.35, .1], ...CROUCH, _drop: [.18, 0, 0] }],
-    [1, { spine: [.1, 0, 0], rightUpperArm: [-.2, .8, .5], _drop: [0, 0, 0] }]] },
-  // 被弾：小さくのけぞる（仮）
+    [0, { ...eTw(.1, -.5), ...E_LUNGE }], [.2, { ...eTw(.12, -.55), ...E_LUNGE }],
+    [.3, { spine: [.35, 0, 0], chest: [.1, 0, 0], leftUpperLeg: [-.75, 0, .1], leftLowerLeg: [.8, 0, 0], rightUpperLeg: [.45, 0, -.1], rightLowerLeg: [.5, 0, 0] }],
+    [.7, { ...eTw(.05, -.5), ...E_LUNGE }], [.82, { ...eTw(.12, .55), ...E_LUNGE }], [1, { ...eTw(.08, .45), ...E_LUNGE }]] },
+  // 被弾：小さくのけぞる
   hurt: { dur: .28, poses: [
     [0, { spine: [-.25, 0, .08], chest: [-.15, 0, 0], head: [-.3, 0, 0], rightUpperArm: [0, .2, .8], leftUpperArm: [0, -.2, -.8] }],
     [1, { spine: [0, 0, 0], chest: [0, 0, 0], head: [0, 0, 0] }]] },
-  // 勝利：刃を払って背を向け、立ち止まる（仮）
+  // 勝利：刀を払い（血振り）、背筋を伸ばして下げて立つ
   win: { dur: 1.6, poses: [
-    [0, { chest: [0, .4, 0], rightUpperArm: [-.1, 1.2, .2], rightLowerArm: [0, .1, 0] }],
-    [.25, { chest: [0, -.25, 0], rightUpperArm: [0, -.9, .9], rightLowerArm: [0, .2, 0], rightHand: [0, 0, .5] }],
-    [.45, { head: [-.1, -.25, 0], chest: [0, -.15, 0], rightUpperArm: [0, -.4, 1.15], leftUpperArm: [0, .2, -1.15] }],
-    [.85, { head: [-.1, -.25, 0], chest: [0, -.15, 0], rightUpperArm: [0, -.4, 1.15], leftUpperArm: [0, .2, -1.15] }],
-    [1, { head: [0, 0, 0], chest: [0, 0, 0] }]] },
+    [0, { ...eTw(.05, .3), ...E_LUNGE }], [.22, { ...eTw(.04, -.15) }], [.45, { ...eTw(-.02, .05), ...E_SET }], [1, { ...eTw(-.02, .05), ...E_SET }]] },
 };
+})();
 // 通常攻撃のヒットの時刻（技の長さに対する割合）と、斬撃の向き
 const E_ATK_HITS = {
   // roll：斬撃の傾き（+ で左側が上）、dir：1＝右→左、-1＝左→右（縦のとき roll≈π/2 で、1＝下→上、-1＝上→下）。短剣のキー（ESW）の振りと合わせる
   1: [{ k: .45, roll: -.1, dir: 1 }],
   2: [{ k: .38, roll: -.6, dir: 1, x: true }, { k: .66, roll: .6, dir: -1, x: true }],
-  3: [{ k: .16, roll: -.15, dir: 1 }, { k: .28, roll: .2, dir: -1 }, { k: .4, roll: -.1, dir: 1 }, { k: .7, roll: Math.PI / 2 - .12, dir: -1, fin: true }],
+  3: [{ k: .16, roll: -.05, dir: 1 }, { k: .28, roll: .05, dir: -1 }, { k: .4, roll: -.05, dir: 1 }, { k: .7, roll: Math.PI / 2 - .05, dir: -1, fin: true }],
 };
 const E_VOICE = { atk1: 'はっ！', atk2: 'そこ！', atk3: '終わりだ！', s1: '遅い。', s2: '七つ、刻む。', s3: '零距離――破断！' };
 
@@ -4542,45 +4522,44 @@ function eSwordTick(dt, fighting) {
    ===================================================================== */
 const ESW_GRIP = { r: .06 };      // 光刀のモデル上で、右手が握る位置（柄の中ほどからの距離。鍔のすぐ手前。モデルの大きさを掛けて使う）
 const eTh = (deg, up = 0) => { const t = deg * Math.PI / 180; return [Math.sin(t), up, Math.cos(t)]; };   // 水平の向き：0°=前、+90°=右
-const ESW_LG = [-.12, -.3, .5];      // 左手の構え：胸の前で手を開く
+const EL_DOWN = [-.52, -.85, .04], EL_FRONT = [-.28, -.5, .45], EL_BACK = [-.6, -.62, -.18];     // 左手：腰の横に下ろす／前で構える／振り抜くときに後ろへ引く
+const ESW_LG = EL_DOWN;
 const ESW_BASE = {
-  idle: { g: [.3, -.62, .42], d: [-.12, -.2, .97], e: [0, -.97, -.2], l: ESW_LG },    // 低く構え、短剣の切っ先を前へ。左手は前で受ける
-  walk: { g: [.32, -.66, .36], d: [-.08, -.25, .96], e: [0, -.96, -.25], l: [-.15, -.35, .45] },
-  run: { g: [.42, -.72, -.08], d: [.2, -.35, -.91], e: [0, .93, -.36], l: ESW_LG },     // 走り：短剣を後ろへ流す（左手は腕振り）
+  idle: { g: [.45, -.82, .28], d: [.3, -.5, .8], e: [0, -1, 0], l: EL_DOWN },    // 下段：右腕を自然に伸ばし、切っ先を斜め前の地面へ。左手は腰の横。力みのない構え
+  walk: { g: [.48, -.85, .18], d: [.35, -.55, .75], e: [0, -1, 0], l: [-.55, -.85, 0] },
+  run: { g: [.42, -.72, -.08], d: [.2, -.35, -.91], e: [0, .93, -.36], l: EL_DOWN },     // 走り：刀を後ろへ流す（左手は腕振り）
 };
-const ESW_R60 = { g: [.32, -.35, .45], d: eTh(60) }, ESW_L60 = { g: [-.2, -.38, .5], d: eTh(-60, -.05) };
-const ESW_RA = { g: [.25, -.25, .55], d: [.6, .3, .74] }, ESW_RB = { g: [-.18, -.45, .55], d: [-.6, -.35, .72] };
-const ESW_OA = { g: [.4, -.35, .45], d: [.85, .1, .5] }, ESW_OB = { g: [-.1, -.4, .6], d: [-.7, -.1, .7] };
-const ESW_WIND = { g: [.45, -.42, .22], d: eTh(115, .05) }, ESW_CUT = { g: [-.08, -.38, .7], d: eTh(-35) }, ESW_FOL = { g: [-.25, -.48, .45], d: eTh(-65, -.1) };
-const ESW_LBACK = [-.42, -.45, .12];     // 振り抜くときに左手を後ろへ引く
-const ESW_LUP = [-.34, -.08, .26], ESW_LEND = [-.42, -.22, .18];     // 右手が左側へ来るときは、左手を胸の高さへよける／振り終わりの左手
+const ESW_R3 = { g: [.55, -.25, .55], d: eTh(75, -.05) }, ESW_L3 = { g: [-.3, -.3, .7], d: eTh(-70, -.05) };      // 通常3の斬り返し（腕を伸ばしたまま）
+const ESW_RA = { g: [.45, -.2, .65], d: [.65, .25, .72] }, ESW_RB = { g: [-.2, -.4, .7], d: [-.65, -.3, .7] };     // 技2の小さな斬り返し
+const ESW_OA = { g: [.5, -.3, .5], d: [.85, .1, .5] }, ESW_OB = { g: [-.15, -.4, .65], d: [-.7, -.1, .7] };
+const ESW_WIND = { g: [.6, -.3, .15], d: eTh(122, .05) }, ESW_CUT = { g: [-.25, -.3, .74], d: eTh(-38) }, ESW_FOL = { g: [-.4, -.32, .55], d: eTh(-78, -.06) };
 const ESW = {
-  // 通常1：右から左へ、一文字の横薙ぎ（ヒット .45）。振り抜きで左手を引く
-  atk1: [[0, { g: [.5, -.3, .3], d: eTh(100, .1), two: [1, 0, 0], l: ESW_LG }], [.28, { g: [.55, -.25, .2], d: eTh(125, .15), l: [-.1, -.3, .48] }],
-    [.5, { g: [-.05, -.32, .7], d: eTh(-25, -.02), l: ESW_LBACK }], [.64, { g: [-.35, -.36, .5], d: eTh(-85, -.05) }], [1, { g: [-.25, -.48, .45], d: eTh(-60, -.12), l: ESW_LEND }]],
-  // 通常2：右手の短剣で右上から袈裟斬り（ヒット .38）→ 左手の光刃で左上から袈裟斬り（ヒット .66）＝ X字
-  atk2: [[0, { g: [.32, .02, .3], d: [.3, .85, -.35], two: [1, 0, 0], l: ESW_LG }], [.24, { g: [.38, .1, .24], d: [.3, .9, -.3], l: [-.15, -.3, .45] }],
-    [.42, { g: [-.15, -.5, .55], d: [-.6, -.65, .45] }], [.5, { g: [-.2, -.58, .42], d: [-.5, -.8, .2], l: [-.45, .15, .25] }], [.56, { l: [-.42, .2, .22] }],
-    [.72, { l: [.18, -.45, .55] }], [.8, { g: [.2, -.55, .35], d: eTh(10, -.3) }], [1, { g: [.3, -.6, .4], d: [-.1, -.25, .96], l: [-.12, -.32, .48] }]],
-  // 通常3：右手で左右に3回斬り返す（.16 / .28 / .40）→ 頭上へ振りかぶり、光刃を伸ばして真上から斬り下ろす（.70）
-  atk3: [[0, { ...ESW_R60, two: [1, 0, 0], l: ESW_LG }], [.1, { ...ESW_R60, l: ESW_LUP }], [.22, ESW_L60], [.34, ESW_R60], [.46, ESW_L60],
-    [.58, { g: [.22, .5, .1], d: [0, .6, -.8], l: [-.4, -.35, .2] }], [.62, { g: [.2, .52, .16], d: [0, .8, -.6] }], [.72, { g: [.1, -.4, .68], d: [0, -.25, .97], l: ESW_LBACK }],
-    [.82, { g: [.1, -.6, .55], d: [0, -.6, .8] }], [1, { g: [.2, -.6, .5], d: [.05, -.5, .86], l: [-.15, -.35, .45] }]],
-  // 技1：短剣を後ろへ流して駆け抜ける（左手は走りの腕振り）
-  s1: [[0, { g: [.42, -.55, 0], d: [.3, -.3, -.9], two: [0, 0, 0] }], [.7, { g: [.42, -.55, 0], d: [.3, -.3, -.9], two: [0, 0, 0] }], [1, { g: [.3, -.6, .35], d: [-.1, -.25, .96], two: [.6, 0, 0], l: ESW_LG }]],
-  // 技2：低く構え、小さく速く6回斬り返す → 右から大きく一閃（.82）
-  s2: [[0, { g: [.3, -.5, .3], d: eTh(40, -.2), two: [1, 0, 0], l: [-.1, -.38, .5] }], [.12, { l: ESW_LUP }],
-    ...[0, 1, 2, 3, 4, 5, 6].map(j => [.2 + (j - .5) * .085, j % 2 ? ESW_RB : ESW_RA]), [.74, { ...ESW_WIND, l: ESW_LUP }], [.84, { ...ESW_CUT, l: ESW_LBACK }], [1, { ...ESW_FOL, l: ESW_LEND }]],
-  // 技3：短剣を脇に引いて構える → 周りを斬り抜ける（左手は EACT のまま）→ 右から巨大な一閃（.80）
-  s3: [[0, { g: [.38, -.6, .12], d: [.35, -.3, -.88], two: [1, 0, 0], l: [-.1, -.3, .55] }], [.2, { g: [.38, -.6, .12], d: [.35, -.3, -.88], two: [1, 0, 0] }],
-    [.3, { g: [.4, -.55, .05], d: [.4, -.25, -.88], two: [0, 0, 0] }], [.34, ESW_OA], [.42, ESW_OB], [.5, ESW_OA], [.58, ESW_OB], [.66, { ...ESW_OA, two: [0, 0, 0] }],
-    [.72, { ...ESW_WIND, d: eTh(118, .05), two: [1, 0, 0], l: [-.1, -.35, .5] }], [.82, { ...ESW_CUT, l: ESW_LBACK }], [.92, { g: [-.25, -.48, .48], d: eTh(-65, -.1) }], [1, { ...ESW_FOL, l: ESW_LEND }]],
-  // 勝利：短剣を払い、右手で下げて立つ
-  win: [[0, { g: [.15, -.45, .6], d: [.25, -.05, .97], two: [1, 0, 0], l: ESW_LG }], [.25, { g: [.45, -.6, .3], d: [.85, -.5, .15], two: [0, 0, 0] }], [.45, { g: [.45, -.78, .05], d: [.25, -.85, -.45] }], [1, { g: [.45, -.78, .05], d: [.25, -.85, -.45] }]],
+  // 通常1：一文字。右肩の後ろへ小さく溜め（.28）→ 前を一気に通して（.40）左で止める（.50〜）。ヒット .45
+  atk1: [[0, { g: [.55, -.2, .3], d: eTh(105, .05), two: [1, 0, 0], l: EL_FRONT }], [.28, { g: [.62, -.12, .12], d: eTh(130, .1), l: [-.3, -.45, .4] }],
+    [.4, { g: [.3, -.15, .8], d: eTh(20, 0) }], [.5, { g: [-.25, -.18, .72], d: eTh(-65, -.02), l: EL_BACK }], [.62, { g: [-.35, -.22, .62], d: eTh(-80, -.04) }], [1, { g: [-.35, -.25, .6], d: eTh(-82, -.06), l: EL_BACK }]],
+  // 通常2：右上に振りかぶり（.22）→ 左下まで袈裟に斬り下ろして止める（.42、ヒット .38）→ 左の光刃を左上へ（.56）→ 右下へ袈裟（.72、ヒット .66）
+  atk2: [[0, { g: [.5, .1, .3], d: [.3, .85, -.4], two: [1, 0, 0], l: EL_FRONT }], [.22, { g: [.55, .3, .2], d: [.25, .85, -.45], l: [-.3, -.4, .4] }],
+    [.42, { g: [-.2, -.55, .65], d: [-.55, -.6, .55] }], [.5, { g: [-.25, -.6, .55], d: [-.5, -.7, .45], l: [-.55, .25, .25] }], [.56, { l: [-.55, .3, .2] }],
+    [.72, { l: [.2, -.45, .6] }], [.8, { g: [.1, -.6, .45], d: eTh(5, -.4) }], [1, { g: [.4, -.75, .35], d: [.25, -.5, .83], l: [-.2, -.55, .45] }]],
+  // 通常3：伸ばした腕で右→左（.16）・左→右（.28）・右→左（.40）→ 両手で頭上へ（.52〜.62）→ 真っ向から斬り下ろして止める（.72、ヒット .70）
+  atk3: [[0, { ...ESW_R3, two: [1, 0, 0], l: EL_FRONT, lg: [0, 0, 0] }], [.08, { ...ESW_R3, l: [-.35, -.35, .35] }], [.2, ESW_L3], [.32, ESW_R3], [.44, { ...ESW_L3, lg: [0, 0, 0] }],
+    [.52, { g: [.15, .5, .2], d: [0, .55, -.83], lg: [1, 0, 0] }], [.62, { g: [.12, .58, .15], d: [0, .75, -.66] }], [.72, { g: [.05, -.3, .85], d: [0, -.25, .97] }],
+    [.8, { g: [.05, -.5, .72], d: [0, -.7, .7] }], [.9, { lg: [1, 0, 0] }], [1, { g: [.15, -.6, .65], d: [.1, -.7, .7], lg: [0, 0, 0], l: EL_DOWN }]],
+  // 技1：刀を後ろへ流して駆け抜ける（左手は走りの腕振り）
+  s1: [[0, { g: [.42, -.55, 0], d: [.3, -.3, -.9], two: [0, 0, 0] }], [.7, { g: [.42, -.55, 0], d: [.3, -.3, -.9], two: [0, 0, 0] }], [1, { g: [.45, -.8, .28], d: [.3, -.5, .8], two: [.6, 0, 0], l: EL_DOWN }]],
+  // 技2：腕を伸ばしたまま、小さく速く6回斬り返す → 右から大きく一閃（.82）して止める
+  s2: [[0, { g: [.45, -.5, .45], d: eTh(40, -.2), two: [1, 0, 0], l: EL_FRONT }], [.12, { l: [-.45, -.3, .25] }],
+    ...[0, 1, 2, 3, 4, 5, 6].map(j => [.2 + (j - .5) * .085, j % 2 ? ESW_RB : ESW_RA]), [.74, { ...ESW_WIND, l: [-.45, -.3, .3] }], [.84, { ...ESW_CUT, l: EL_BACK }], [.92, ESW_FOL], [1, { ...ESW_FOL, l: EL_BACK }]],
+  // 技3：刀を後ろ下へ引き、左手を前に出して構える（居合）→ 片手で周りを斬り抜ける → 右から巨大な一閃（.80）して止める
+  s3: [[0, { g: [.5, -.65, -.05], d: [.3, -.35, -.88], two: [1, 0, 0], l: [-.2, -.45, .45] }], [.2, { g: [.5, -.65, -.05], d: [.3, -.35, -.88], two: [1, 0, 0] }],
+    [.3, { g: [.45, -.55, .05], d: [.4, -.25, -.88], two: [0, 0, 0] }], [.34, ESW_OA], [.42, ESW_OB], [.5, ESW_OA], [.58, ESW_OB], [.66, { ...ESW_OA, two: [0, 0, 0] }],
+    [.72, { ...ESW_WIND, two: [1, 0, 0], l: [-.45, -.3, .3] }], [.82, { ...ESW_CUT, l: EL_BACK }], [.92, ESW_FOL], [1, { ...ESW_FOL, l: EL_BACK }]],
+  // 勝利：斬り終えた形から、刀を右下へ鋭く払い（血振り）、下げて立つ
+  win: [[0, { g: [.35, -.3, .6], d: [.3, 0, .95], two: [1, 0, 0], l: EL_DOWN }], [.2, { g: [.62, -.55, .3], d: [.8, -.55, .2] }], [.32, { g: [.55, -.8, .15], d: [.35, -.85, .35] }], [1, { g: [.5, -.85, .1], d: [.25, -.9, .3], l: EL_DOWN }]],
 };
-// 刀を構えた待機：右足を前に、腰を少し落として半身になる（腕は IK で刀に合わせる）
-const E_IDLE = { ...IDLE, spine: [.07, -.14, 0], chest: [.02, .06, 0], neck: [0, .04, 0], head: [-.04, .1, 0],
-  leftUpperLeg: [.2, 0, .08], leftLowerLeg: [.32, 0, 0], rightUpperLeg: [-.32, 0, -.06], rightLowerLeg: [.42, 0, 0], leftFoot: [-.3, -.2, 0], rightFoot: [-.1, .05, 0] };
+// 構え：背筋を伸ばし、目線は前。右足を前に半身。膝は軽く（腕は IK で刀に合わせ、左手は腰の横）
+const E_IDLE = { ...IDLE, spine: [-.02, .18, 0], chest: [-.02, .06, 0], neck: [0, -.06, 0], head: [-.06, -.16, 0],
+  leftUpperLeg: [.18, 0, .07], leftLowerLeg: [.12, 0, 0], rightUpperLeg: [-.28, 0, -.07], rightLowerLeg: [.22, 0, 0], leftFoot: [-.08, -.25, 0], rightFoot: [-.02, .05, 0] };      // 脚は EACT の E_SET と同じ
 const eSwordOn = st => st === player && PARTNER === 'eila' && eSword.ready;
 const E_ELBOW = { right: new THREE.Vector3(-.35, -.5, -.08), left: new THREE.Vector3(.35, -.5, -.08) };     // 肘を向ける方向（胸の向き基準。x は左が +）
 const eLoc = (v, qc) => new THREE.Vector3(-v[0], v[1], v[2]).applyQuaternion(qc);     // [右,上,前] → ワールドの向き
@@ -4613,7 +4592,7 @@ function eSwordPose(st, dt, br) {
   const base = { g: mix3(mix3(B.idle.g, B.walk.g, w), B.run.g, run), d: mix3(mix3(B.idle.d, B.walk.d, w), B.run.d, run), e: mix3(mix3(B.idle.e, B.walk.e, w), B.run.e, run), l: mix3(B.idle.l, B.walk.l, w), two: 1 - run };
   const a = st.act, name = a ? a.name : st.lastAct, keys = name && ESW[name], aw = st.actW || 0;
   const def = name && EACT[name], k = a && def ? Math.min(1, a.t / def.dur) : 1;
-  let { g, d, e, l, two } = base;
+  let { g, d, e, l, two } = base, lg = 0;
   st.eEdge ||= base.e.slice();
   if (keys && aw > .001) {
     const P = poseMix(k, keys), dA = P.d, dB = poseMix(Math.min(1, k + .12), keys).d;
@@ -4624,7 +4603,7 @@ function eSwordPose(st, dt, br) {
       if (eDot3(m, st.eEdge) < -.8) { const c = [dn[1] * st.eEdge[2] - dn[2] * st.eEdge[1], dn[2] * st.eEdge[0] - dn[0] * st.eEdge[2], dn[0] * st.eEdge[1] - dn[1] * st.eEdge[0]]; m = eN3(mix3(m, c, .5)); }   // 真逆のときは横から回す
       st.eEdge = eN3(mix3(st.eEdge, m, 1 - Math.exp(-dt * 40)));
     }
-    g = mix3(g, P.g, aw); d = mix3(d, P.d, aw); e = mix3(e, st.eEdge, aw); if (P.l) l = mix3(l, P.l, aw); two = lerp(two, P.two ? P.two[0] : 1, aw);
+    g = mix3(g, P.g, aw); d = mix3(d, P.d, aw); e = mix3(e, st.eEdge, aw); if (P.l) l = mix3(l, P.l, aw); two = lerp(two, P.two ? P.two[0] : 1, aw); lg = P.lg ? P.lg[0] * aw : 0;
   } else st.eEdge = eN3(mix3(st.eEdge, base.e, 1 - Math.exp(-dt * 10)));
   st.eIkW = damp(st.eIkW ?? 0, a && a.name === 'down' ? 0 : 1, 8, dt);      // ダウン中は腕を IK から外す
   const ik = st.eIkW;
@@ -4642,9 +4621,15 @@ function eSwordPose(st, dt, br) {
   eArmIK('right', palm.clone().addScaledVector(Ew, -hl), palm.clone().addScaledVector(Ew, hl * .4), qc, ik);
   // 左手：手首を l へ。手は前腕の延長に向ける（光刃は前腕の向きに伸びる）
   const wL = eLoc(l, qc).multiplyScalar(R).add(O), LS = lu.getWorldPosition(new THREE.Vector3());
-  eArmIK('left', wL, wL.clone().addScaledVector(wL.clone().sub(LS).normalize(), .1), qc, ik * two);
+  const aL = wL.clone().addScaledVector(wL.clone().sub(LS).normalize(), .1);
+  if (lg > .001) {      // 両手で握るとき：左手は右手のすぐ後ろ（柄頭側 12cm）を握る
+    const palmL = palm.clone().addScaledVector(D, -.12 * sc);
+    wL.lerp(palmL.clone().addScaledVector(Ew, -hl), lg); aL.lerp(palmL.clone().addScaledVector(Ew, hl * .4), lg);
+  }
+  eArmIK('left', wL, aL, qc, ik * Math.max(two, lg));
+  st.eLG = lg;
   st.eLW = ik * two;
-  st.eTwoW = typeof eBlades !== 'undefined' && eBlades.left ? eBlades.left.on : 0;      // 左手の光刃が出ているときは拳を握る
+  st.eTwoW = Math.max(lg, typeof eBlades !== 'undefined' && eBlades.left ? eBlades.left.on : 0);      // 柄を握るとき・左手の光刃が出ているときは拳を握る
   // 刀：右手の子のまま、ワールドでの位置・向きが狙いどおりになるよう置く（モデルの +Z が刀身、+Y が刃）
   const X = new THREE.Vector3().crossVectors(Ew, D);
   const qd = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Ew, D));
@@ -4668,8 +4653,8 @@ const eBlades = { right: null, left: null };
 const _eUp = new THREE.Vector3(0, 1, 0), _eA = new THREE.Vector3(), _eB = new THREE.Vector3(), _eDir = new THREE.Vector3();
 function eTrailQuad(b0, t0, t1, b1, col, life) {
   const geo = new THREE.BufferGeometry(); geo.setFromPoints([b0, t0, t1, b1]); geo.setIndex([0, 1, 2, 0, 2, 3]); geo.userData.kDispose = true;
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(...col), transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
-  addFx(m, life, (o, k) => { o.material.opacity = .55 * (1 - k); });
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(...col), transparent: true, opacity: .38, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+  addFx(m, life, (o, k) => { o.material.opacity = .38 * (1 - k); });      // 刀の軌跡（精密な斬撃に見えるよう、薄く短く）
 }
 function eBladeTick(dt) {
   const v = vrm, a = player.act;
@@ -5366,7 +5351,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129132021', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129133650', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -5626,7 +5611,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129132021', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129133650', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -5975,7 +5960,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129132021', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129133650', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
