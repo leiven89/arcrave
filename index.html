@@ -73,11 +73,13 @@
   #game{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#000;z-index:10}
   body.playing #game{display:block}
   body.playing .wrap,body.playing #sky{visibility:hidden}
+  /* 画面が低いとき（PCの横長の画面など）でも、下のボタンまで届くようにスクロールできるようにする */
+  body:not(.playing){overflow-y:auto} body:not(.playing) .wrap{height:auto;min-height:100%}
   /* ---- タイトルロゴの登場：横一文字の光 → プラズマが弾ける → ロゴがにじみから結像 → 光が走る ---- */
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .lg-vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 45% at 50% 40%,rgba(130,40,220,.32),rgba(60,10,120,.12) 45%,transparent 70%);opacity:0;animation:lgFade 1.6s .5s ease-out forwards}
   .logo{position:relative;width:100%}
-  .lg-stage{position:relative;width:min(96vw,1120px);aspect-ratio:1672/941;margin:0 auto;display:grid;place-items:center;animation:lgShake .4s .62s linear both}
+  .lg-stage{position:relative;width:clamp(260px,calc((100svh - 430px) * 1672 / 941),min(96vw,1120px));aspect-ratio:1672/941;margin:0 auto;display:grid;place-items:center;animation:lgShake .4s .62s linear both}
   .lg-plasma{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;transform:scale(0,.04);
     animation:lgPlasma 1.5s .22s cubic-bezier(.2,.8,.2,1) forwards,lgPulse 4.5s 1.72s ease-in-out infinite}
   .lg-flash{position:absolute;left:50%;top:52.7%;width:26%;aspect-ratio:1;border-radius:50%;pointer-events:none;opacity:0;mix-blend-mode:screen;transform:translate(-50%,-50%) scale(0);
@@ -150,11 +152,11 @@
     <label class="name">プレイヤー名 <input id="name" maxlength="12" autocomplete="nickname"></label>
     <button id="start" type="button">TAP TO START</button>
     <nav aria-label="画面へ直接移動">
-      <a href="lobby.html?v=20261129181718">ロビー</a>
-      <a href="walk.html?v=20261129181718">出撃：ノエルベルク</a>
-      <a href="gacha.html?v=20261129181718">ガチャ</a>
-      <a href="select.html?v=20261129181718">キャラ選択</a>
-      <a href="fortuna.html?v=20261129181718">新キャラPV</a>
+      <a href="lobby.html?v=20261129194356">ロビー</a>
+      <a href="walk.html?v=20261129194356">出撃：ノエルベルク</a>
+      <a href="gacha.html?v=20261129194356">ガチャ</a>
+      <a href="select.html?v=20261129194356">キャラ選択</a>
+      <a href="fortuna.html?v=20261129194356">新キャラPV</a>
     </nav>
     <p class="note">初回はキャラクターデータ（約12MB）の読み込みに少し時間がかかります。出撃中は、同じ時間に出撃しているプレイヤーと一緒に街を歩けます。名前はほかのプレイヤーに表示されます。</p>
     <div id="online">オンライン：準備中</div>
@@ -209,7 +211,7 @@ async function play(href) {
   if (!cloud.pulled) { $('save').textContent = 'セーブ：読み込み中…'; await Promise.race([cloud.pulledP, new Promise(r => setTimeout(r, 3000))]); }
   game.src = href; document.body.classList.add('playing');
 }
-$('start').addEventListener('click', () => play('lobby.html?v=20261129181718'));
+$('start').addEventListener('click', () => play('lobby.html?v=20261129194356'));
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); play(a.getAttribute('href')); }));
 
 /* ---- プレイヤー名（この端末に保存） ---- */
