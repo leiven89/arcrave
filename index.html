@@ -41,6 +41,7 @@
   #xfer{font:700 13px var(--body);color:var(--ink);padding:8px 14px;border:1px solid rgba(200,140,255,.38);background:rgba(30,12,56,.55);border-radius:4px;cursor:pointer}
   #xfer:hover,#xfer:focus-visible{border-color:#d58cff;outline:none}
   #save{font-size:12px;color:var(--mute)} #save.ok{color:#c9a8ff}
+  .pp{font-size:12px;color:var(--mute)}
   #xferDlg{width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:20px;color:var(--ink);background:#120a26;border:1px solid rgba(200,140,255,.5);border-radius:6px;font-family:var(--body)}
   #xferDlg::backdrop{background:rgba(4,2,12,.7)}
   #xferDlg h2{margin:0 0 6px;font-size:17px} #xferDlg h3{margin:18px 0 6px;font-size:14px;color:#d9b8ff}
@@ -51,6 +52,14 @@
   #xferCode{font:700 24px/1.2 var(--latin);letter-spacing:.14em;color:var(--gold);margin:8px 0;user-select:all;overflow-wrap:anywhere}
   #xferMsg{min-height:1.4em;font-size:13px;font-weight:700;color:#ffd77a;margin-top:10px}
   #xferDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  #acct{font-size:13px;font-weight:700;color:#c9a8ff;margin:0 0 8px}
+  #xferDlg .prov{display:flex;flex-wrap:wrap;gap:8px}
+  #xferDlg .prov button{display:inline-flex;align-items:center;gap:8px}
+  #xferDlg .prov .g{background:#fff;color:#1f1f1f;border-color:#dadce0}
+  #xferDlg .prov .d{background:#5865f2;border-color:#5865f2}
+  #xferDlg .prov svg{width:18px;height:18px;flex:none}
+  #xferDlg .sub{background:transparent;border-color:rgba(200,140,255,.35);font-size:12px;padding:6px 10px;margin-top:8px}
+  #toast{position:fixed;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;padding:12px 18px;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;font:700 14px/1.6 var(--body);color:#fff;background:rgba(70,30,140,.95);border:1px solid #c9a8ff;border-radius:4px}
   @media (prefers-reduced-motion:reduce){#start{animation:none}}
   /* ゲーム本編はこの枠の中で動く（タイトル画面がオンライン接続を受け持つ） */
   #game{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#000;z-index:10}
@@ -133,22 +142,32 @@
     <label class="name">プレイヤー名 <input id="name" maxlength="12" autocomplete="nickname"></label>
     <button id="start" type="button">TAP TO START</button>
     <nav aria-label="画面へ直接移動">
-      <a href="lobby.html?v=20261129163409">ロビー</a>
-      <a href="walk.html?v=20261129163409">出撃：ノエルベルク</a>
-      <a href="gacha.html?v=20261129163409">ガチャ</a>
-      <a href="select.html?v=20261129163409">キャラ選択</a>
-      <a href="fortuna.html?v=20261129163409">新キャラPV</a>
+      <a href="lobby.html?v=20261129175112">ロビー</a>
+      <a href="walk.html?v=20261129175112">出撃：ノエルベルク</a>
+      <a href="gacha.html?v=20261129175112">ガチャ</a>
+      <a href="select.html?v=20261129175112">キャラ選択</a>
+      <a href="fortuna.html?v=20261129175112">新キャラPV</a>
     </nav>
     <p class="note">初回はキャラクターデータ（約12MB）の読み込みに少し時間がかかります。出撃中は、同じ時間に出撃しているプレイヤーと一緒に街を歩けます。名前はほかのプレイヤーに表示されます。</p>
     <div id="online">オンライン：準備中</div>
     <div id="save" aria-live="polite">セーブ：準備中</div>
-    <button id="xfer" type="button">データ引き継ぎ</button>
+    <button id="xfer" type="button">アカウント・データ引き継ぎ</button>
+    <a class="pp" href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>
   </div>
 </div>
 <dialog id="xferDlg" aria-labelledby="xferH">
-  <h2 id="xferH">データ引き継ぎ</h2>
-  <p>遊んだデータは、サーバーに自動で保存しています。別の端末で続けるときは、ここで引き継ぎコードを使います。</p>
-  <h3>この端末のデータを、別の端末へ</h3>
+  <h2 id="xferH">アカウント・データ引き継ぎ</h2>
+  <p>遊んだデータは、サーバーに自動で保存しています。</p>
+  <h3>アカウント連携</h3>
+  <p id="acct">確認中…</p>
+  <p>Google か Discord とつないでおくと、別の端末でも同じアカウントでログインするだけでデータが戻ります。</p>
+  <div class="prov">
+    <button class="g" type="button" data-prov="google"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg><span>Google</span></button>
+    <button class="d" type="button" data-prov="discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9 0 13.5.3 18a19.9 19.9 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14.2 14.2 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.6zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Discord</span></button>
+  </div>
+  <button class="sub" id="logout" type="button" hidden>この端末からログアウト</button>
+  <h3>引き継ぎコードで移す（連携しない場合）</h3>
+  <h3 class="sr">この端末のデータを、別の端末へ</h3>
   <p>コードを発行して、別の端末で入力してください。コードは1回だけ・7日間使えます。</p>
   <button id="xferIssue" type="button">引き継ぎコードを発行</button>
   <div id="xferCode" aria-live="polite"></div>
@@ -175,7 +194,7 @@ async function play(href) {
   if (!cloud.pulled) { $('save').textContent = 'セーブ：読み込み中…'; await Promise.race([cloud.pulledP, new Promise(r => setTimeout(r, 3000))]); }
   game.src = href; document.body.classList.add('playing');
 }
-$('start').addEventListener('click', () => play('lobby.html?v=20261129163409'));
+$('start').addEventListener('click', () => play('lobby.html?v=20261129175112'));
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); play(a.getAttribute('href')); }));
 
 /* ---- プレイヤー名（この端末に保存） ---- */
@@ -337,13 +356,20 @@ function applySave(d, replace) {
 }
 async function cloudInit() {
   try {
-    let { data: { session } } = await sb.auth.getSession();
+    // Google / Discord から戻ってきたときの結果（失敗ならアドレスに error が付いてくる）
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+    const back = { code: q.get('error_code') || h.get('error_code') || q.get('error') || h.get('error'), desc: q.get('error_description') || h.get('error_description') };
+    let pend = null; try { pend = JSON.parse(sessionStorage.getItem('arc_login') || 'null'); sessionStorage.removeItem('arc_login'); } catch (e) {}
+    let { data: { session } } = await sb.auth.getSession();      // アドレスにログインの結果があれば、ここで受け取られる
+    if (back.code || /access_token|error/.test(location.hash)) { const ch = q.get('ch'); history.replaceState(null, '', location.pathname + (ch ? '?ch=' + encodeURIComponent(ch) : '')); }   // アドレスからログインの結果を消す
     if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
-    cloud.uid = session.user.id;
+    cloud.uid = session.user.id; acctRender(session.user);
     const { data, error } = await sb.from('saves').select('data').eq('user_id', cloud.uid).maybeSingle();
     if (error) throw error;
-    // サーバーにあればそれを使う（この端末にしか無いものは残して、あとでサーバーへ足す）。無ければ、この端末のデータをそのまま上げる
-    if (data) { applySave(data.data); cloud.last = JSON.stringify(data.data); }
+    // ほかの端末のアカウントにログインし直したときは、この端末のデータをそのアカウントのデータで置き換える。
+    // それ以外は、サーバーにあればそれを使い（この端末にしか無いものは残して足す）、無ければこの端末のデータをそのまま上げる
+    if (data) { applySave(data.data, pend?.mode === 'signin'); cloud.last = JSON.stringify(data.data); }
+    loginResult(pend, back, session.user);
     cloud.ready = true; cloud.donePull(); saveStatus('サーバーに保存しています', true);
     cloudPush();
   } catch (e) {
@@ -369,6 +395,64 @@ addEventListener('storage', e => { if (e.key === null || SAVE_KEY(e.key)) { clea
 setInterval(cloudPush, 5000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudPush(); });
 addEventListener('pagehide', cloudPush);
+
+// アカウント連携（Google / Discord）
+const PROV = { google: 'Google', discord: 'Discord' };
+const here = () => location.origin + location.pathname;
+function toast(t) { $('toast')?.remove(); const el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 7000); }
+function acctRender(user) {
+  const ids = (user?.identities || []).map(i => i.provider).filter(p => PROV[p]);
+  $('acct').textContent = ids.length ? `${ids.map(p => PROV[p]).join('・')} と連携しています` : '未連携（この端末だけのゲストアカウント）';
+  document.querySelectorAll('#xferDlg [data-prov]').forEach(b => { const on = ids.includes(b.dataset.prov); b.disabled = on; b.querySelector('span').textContent = PROV[b.dataset.prov] + (on ? '（連携済み）' : (ids.length ? 'でもログイン' : 'と連携')); });
+  $('logout').hidden = !ids.length;
+}
+async function signInWith(p) {
+  try { sessionStorage.setItem('arc_login', JSON.stringify({ mode: 'signin', p })); } catch (e) {}
+  const { error } = await sb.auth.signInWithOAuth({ provider: p, options: { redirectTo: here() } });
+  if (error) toast(`${PROV[p]} でログインできませんでした（${error.message}）`);
+}
+async function linkWith(p) {
+  if (!cloud.ready) { toast('サーバーにつながっていません。少し待ってから試してください。'); return; }
+  await cloudPush();       // 今のデータを上げてから、連携の画面へ
+  try { sessionStorage.setItem('arc_login', JSON.stringify({ mode: 'link', p })); } catch (e) {}
+  const { error } = await sb.auth.linkIdentity({ provider: p, options: { redirectTo: here() } });
+  if (error) toast(`${PROV[p]} と連携できませんでした（${error.message}）`);
+}
+function loginResult(pend, back, user) {
+  if (!pend) return;
+  const name = PROV[pend.p] || pend.p;
+  if (back.code) {
+    // その Google / Discord は、もう別のアカウント（ほかの端末で連携したもの）に使われている → そちらに切り替えるか聞く
+    if (pend.mode === 'link' && /identity_already_exists|already/i.test(back.code + ' ' + (back.desc || ''))) {
+      if (confirm(`この ${name} アカウントには、すでに別のデータがつながっています。\nそちらのデータに切り替えますか？\n（この端末で今遊んでいるデータは使えなくなります）`)) signInWith(pend.p);
+      return;
+    }
+    toast(`${name} とつなげませんでした（${back.desc || back.code}）`); return;
+  }
+  if (pend.mode === 'link') toast(`${name} と連携しました！ 別の端末では、${name} でログインするとデータが戻ります。`);
+  else toast(`${name} でログインしました。このアカウントのデータを読み込みました。`);
+}
+document.querySelectorAll('#xferDlg [data-prov]').forEach(b => b.addEventListener('click', async () => {
+  const p = b.dataset.prov, { data: { session } } = await sb.auth.getSession();
+  if (!session) { toast('サーバーにつながっていません。'); return; }
+  // ゲストなら、今のアカウントにつなぐ。もう別の方法で連携済みなら、その方法も足す
+  linkWith(p);
+}));
+$('logout').addEventListener('click', async () => {
+  if (!confirm('この端末からログアウトしますか？\nデータはサーバーに残っていて、もう一度 Google / Discord でログインすると戻ります。')) return;
+  await cloudPush();
+  try { Object.keys(saveSnap()).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  await sb.auth.signOut({ scope: 'local' }); location.reload();
+});
+// ほかの端末で連携済みのアカウントに入るためのボタン（ゲストのときだけ出す）
+{
+  const box = document.createElement('div'); box.className = 'prov'; box.id = 'signinBox';
+  box.innerHTML = '<p style="width:100%;margin:10px 0 0">別の端末で連携済みなら、こちらでログイン：</p>';
+  for (const p of ['google', 'discord']) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sub'; b.textContent = `${PROV[p]} でログイン`; b.addEventListener('click', () => {
+    if (confirm(`${PROV[p]} でログインすると、この端末のデータはそのアカウントのデータに置き換わります。よろしいですか？`)) signInWith(p); }); box.appendChild(b); }
+  $('logout').before(box);
+  const upd = () => { box.hidden = !$('logout').hidden; }; new MutationObserver(upd).observe($('logout'), { attributes: true }); upd();
+}
 
 // データ引き継ぎ
 {
