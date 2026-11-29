@@ -37,6 +37,20 @@
   nav a:hover,nav a:focus-visible{border-color:var(--cyan);outline:none}
   .note{font-size:12px;color:var(--mute);text-align:center;line-height:1.7;max-width:34em;margin:0}
   #online{font-size:12px;font-weight:700;color:var(--mute)} #online.live{color:#5aff9a}
+  /* ---- データ引き継ぎ ---- */
+  #xfer{font:700 13px var(--body);color:var(--ink);padding:8px 14px;border:1px solid rgba(200,140,255,.38);background:rgba(30,12,56,.55);border-radius:4px;cursor:pointer}
+  #xfer:hover,#xfer:focus-visible{border-color:#d58cff;outline:none}
+  #save{font-size:12px;color:var(--mute)} #save.ok{color:#c9a8ff}
+  #xferDlg{width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:20px;color:var(--ink);background:#120a26;border:1px solid rgba(200,140,255,.5);border-radius:6px;font-family:var(--body)}
+  #xferDlg::backdrop{background:rgba(4,2,12,.7)}
+  #xferDlg h2{margin:0 0 6px;font-size:17px} #xferDlg h3{margin:18px 0 6px;font-size:14px;color:#d9b8ff}
+  #xferDlg p{margin:0 0 8px;font-size:13px;line-height:1.7;color:var(--mute)}
+  #xferDlg button{font:700 14px var(--body);padding:9px 14px;border-radius:4px;border:1px solid rgba(200,140,255,.5);background:rgba(90,40,170,.5);color:#fff;cursor:pointer}
+  #xferDlg button:focus-visible,#xferDlg input:focus{outline:2px solid var(--gold);outline-offset:2px}
+  #xferDlg input{width:100%;box-sizing:border-box;font:700 18px var(--latin);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:rgba(14,10,40,.8);border:1px solid rgba(200,140,255,.45);border-radius:4px;padding:9px 12px;margin-bottom:8px}
+  #xferCode{font:700 24px/1.2 var(--latin);letter-spacing:.14em;color:var(--gold);margin:8px 0;user-select:all;overflow-wrap:anywhere}
+  #xferMsg{min-height:1.4em;font-size:13px;font-weight:700;color:#ffd77a;margin-top:10px}
+  #xferDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
   @media (prefers-reduced-motion:reduce){#start{animation:none}}
   /* ゲーム本編はこの枠の中で動く（タイトル画面がオンライン接続を受け持つ） */
   #game{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#000;z-index:10}
@@ -119,16 +133,32 @@
     <label class="name">プレイヤー名 <input id="name" maxlength="12" autocomplete="nickname"></label>
     <button id="start" type="button">TAP TO START</button>
     <nav aria-label="画面へ直接移動">
-      <a href="lobby.html?v=20261129161119">ロビー</a>
-      <a href="walk.html?v=20261129161119">出撃：ノエルベルク</a>
-      <a href="gacha.html?v=20261129161119">ガチャ</a>
-      <a href="select.html?v=20261129161119">キャラ選択</a>
-      <a href="fortuna.html?v=20261129161119">新キャラPV</a>
+      <a href="lobby.html?v=20261129163409">ロビー</a>
+      <a href="walk.html?v=20261129163409">出撃：ノエルベルク</a>
+      <a href="gacha.html?v=20261129163409">ガチャ</a>
+      <a href="select.html?v=20261129163409">キャラ選択</a>
+      <a href="fortuna.html?v=20261129163409">新キャラPV</a>
     </nav>
     <p class="note">初回はキャラクターデータ（約12MB）の読み込みに少し時間がかかります。出撃中は、同じ時間に出撃しているプレイヤーと一緒に街を歩けます。名前はほかのプレイヤーに表示されます。</p>
     <div id="online">オンライン：準備中</div>
+    <div id="save" aria-live="polite">セーブ：準備中</div>
+    <button id="xfer" type="button">データ引き継ぎ</button>
   </div>
 </div>
+<dialog id="xferDlg" aria-labelledby="xferH">
+  <h2 id="xferH">データ引き継ぎ</h2>
+  <p>遊んだデータは、サーバーに自動で保存しています。別の端末で続けるときは、ここで引き継ぎコードを使います。</p>
+  <h3>この端末のデータを、別の端末へ</h3>
+  <p>コードを発行して、別の端末で入力してください。コードは1回だけ・7日間使えます。</p>
+  <button id="xferIssue" type="button">引き継ぎコードを発行</button>
+  <div id="xferCode" aria-live="polite"></div>
+  <h3>別の端末のデータを、この端末へ</h3>
+  <p>この端末で今遊んでいるデータは、引き継いだデータで上書きされます。</p>
+  <input id="xferIn" maxlength="20" autocomplete="off" spellcheck="false" aria-label="引き継ぎコード" placeholder="XXXX-XXXX-XXXX">
+  <button id="xferClaim" type="button">引き継ぐ</button>
+  <div id="xferMsg" aria-live="polite"></div>
+  <div class="row"><button id="xferClose" type="button">閉じる</button></div>
+</dialog>
 <iframe id="game" title="アークレイヴ" allow="autoplay; fullscreen"></iframe>
 
 <script type="module">
@@ -140,8 +170,12 @@ const CHANNEL = 'noelberg-v1' + ((new URLSearchParams(location.search).get('ch')
 
 const $ = id => document.getElementById(id);
 const game = $('game');
-function play(href) { game.src = href; document.body.classList.add('playing'); }
-$('start').addEventListener('click', () => play('lobby.html?v=20261129161119'));
+async function play(href) {
+  // サーバーのセーブを読み込み終わってからゲームを始める（読み込みが遅いときは 3 秒で見切る）
+  if (!cloud.pulled) { $('save').textContent = 'セーブ：読み込み中…'; await Promise.race([cloud.pulledP, new Promise(r => setTimeout(r, 3000))]); }
+  game.src = href; document.body.classList.add('playing');
+}
+$('start').addEventListener('click', () => play('lobby.html?v=20261129163409'));
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); play(a.getAttribute('href')); }));
 
 /* ---- プレイヤー名（この端末に保存） ---- */
@@ -272,14 +306,97 @@ async function join() {
   });
 }
 async function connect() {
-  if (!SUPABASE_URL || !SUPABASE_KEY) { setStatus(false, false); return; }
+  if (!SUPABASE_URL || !SUPABASE_KEY) { setStatus(false, false); cloud.donePull(); return; }
   setStatus(true, false);
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
     sb = createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 20 }, heartbeatIntervalMs: 15000, timeout: 20000 } });
-    join();
-  } catch (e) { console.warn('online', e); logNet('通信ライブラリを読み込めません'); setStatus(false, false); }
+    cloudInit().finally(join);     // ログインしてから、オンラインの部屋に入る
+  } catch (e) { console.warn('online', e); logNet('通信ライブラリを読み込めません'); setStatus(false, false); cloud.donePull(); saveStatus('サーバーにつながらないため、この端末だけに保存しています'); }
 }
+/* ---------- セーブデータ（Supabase の saves 表。tools/supabase_saves.sql）----------
+   ・初めて開いたときに匿名ログインして、その人専用のIDを作る（会員登録はいらない）。ログインの鍵は supabase-js がこの端末に持つ
+   ・ゲームは今まで通りブラウザの localStorage に書き、ここでその中身をサーバーへ写す。開いたときはサーバーの中身を localStorage に戻す
+   ・音の設定（arc_sfx など）は端末ごとのものなので写さない */
+const SAVE_KEY = k => k === 'arc_name' || k === 'partner' || /^(unlock_|tut_|lc_|walk_)/.test(k);
+const cloud = { uid: null, ready: false, pulled: false, last: '', busy: false, at: null };
+cloud.pulledP = new Promise(r => { cloud.donePull = () => { cloud.pulled = true; r(); }; });
+function saveSnap() {
+  const o = {};
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && SAVE_KEY(k)) o[k] = localStorage.getItem(k); } } catch (e) {}
+  return Object.fromEntries(Object.entries(o).sort(([a], [b]) => a < b ? -1 : 1));
+}
+function saveStatus(t, ok) { const el = $('save'); el.textContent = 'セーブ：' + t; el.classList.toggle('ok', !!ok); }
+function applySave(d, replace) {
+  if (!d || typeof d !== 'object') return;
+  try {
+    if (replace) Object.keys(saveSnap()).forEach(k => localStorage.removeItem(k));
+    for (const [k, v] of Object.entries(d)) if (SAVE_KEY(k) && typeof v === 'string') localStorage.setItem(k, v);
+  } catch (e) {}
+  const n = clean(d.arc_name || ''); if (n) { myName = n; $('name').value = n; me.name = n; track(); }
+}
+async function cloudInit() {
+  try {
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
+    cloud.uid = session.user.id;
+    const { data, error } = await sb.from('saves').select('data').eq('user_id', cloud.uid).maybeSingle();
+    if (error) throw error;
+    // サーバーにあればそれを使う（この端末にしか無いものは残して、あとでサーバーへ足す）。無ければ、この端末のデータをそのまま上げる
+    if (data) { applySave(data.data); cloud.last = JSON.stringify(data.data); }
+    cloud.ready = true; cloud.donePull(); saveStatus('サーバーに保存しています', true);
+    cloudPush();
+  } catch (e) {
+    console.warn('save', e); cloud.donePull();
+    saveStatus('サーバーにつながらないため、この端末だけに保存しています');
+  }
+}
+async function cloudPush() {
+  if (!cloud.ready || cloud.busy) return;
+  const d = saveSnap(), j = JSON.stringify(d); if (j === cloud.last) return;
+  cloud.busy = true;
+  try {
+    const { error } = await sb.from('saves').upsert({ user_id: cloud.uid, data: d, updated_at: new Date().toISOString() });
+    if (error) throw error;
+    cloud.last = j; cloud.at = new Date();
+    saveStatus(`サーバーに保存しました（${cloud.at.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}）`, true);
+  } catch (e) { console.warn('save', e); saveStatus('保存に失敗しました。あとでもう一度保存します'); }
+  finally { cloud.busy = false; }
+}
+// ゲーム（枠の中のページ）が localStorage に書いたら、少し待ってからサーバーへ。念のため 5 秒ごとにも確かめる（変わっていなければ送らない）
+let pushT = 0;
+addEventListener('storage', e => { if (e.key === null || SAVE_KEY(e.key)) { clearTimeout(pushT); pushT = setTimeout(cloudPush, 1500); } });
+setInterval(cloudPush, 5000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudPush(); });
+addEventListener('pagehide', cloudPush);
+
+// データ引き継ぎ
+{
+  const dlg = $('xferDlg'), msg = t => { $('xferMsg').textContent = t; };
+  const fmt = c => c.replace(/(.{4})(?=.)/g, '$1-');
+  $('xfer').addEventListener('click', () => { msg(''); $('xferCode').textContent = ''; $('xferIn').value = ''; dlg.showModal(); });
+  $('xferClose').addEventListener('click', () => dlg.close());
+  $('xferIssue').addEventListener('click', async () => {
+    if (!cloud.ready) { msg('サーバーにつながっていません。少し待ってから試してください。'); return; }
+    msg('発行しています…'); await cloudPush();      // 最新のデータを上げてから発行する
+    const { data, error } = await sb.rpc('issue_transfer_code');
+    if (error || !data) { msg('発行できませんでした。もう一度試してください。'); return; }
+    $('xferCode').textContent = fmt(data); msg('このコードを、別の端末の「データ引き継ぎ」で入力してください。');
+  });
+  $('xferClaim').addEventListener('click', async () => {
+    const c = $('xferIn').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (c.length !== 12) { msg('コードは12文字です。'); return; }
+    if (!cloud.ready) { msg('サーバーにつながっていません。少し待ってから試してください。'); return; }
+    msg('引き継いでいます…');
+    const { data, error } = await sb.rpc('claim_transfer_code', { code: c });
+    if (error || !data) { msg('コードが違うか、期限が切れています。'); return; }
+    const r = await sb.from('saves').select('data').eq('user_id', cloud.uid).maybeSingle();
+    if (r.error || !r.data) { msg('引き継ぎましたが、読み込めませんでした。ページを開き直してください。'); return; }
+    applySave(r.data.data, true); cloud.last = JSON.stringify(r.data.data);
+    msg('引き継ぎました！ ページを開き直します。'); setTimeout(() => location.reload(), 1200);
+  });
+}
+
 connect();
 // スマホでアプリを切り替えて戻ってきた時は、切れていればすぐつなぎ直す
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && sb && !live) join(); });
