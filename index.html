@@ -52,6 +52,14 @@
   #xferCode{font:700 24px/1.2 var(--latin);letter-spacing:.14em;color:var(--gold);margin:8px 0;user-select:all;overflow-wrap:anywhere}
   #xferMsg{min-height:1.4em;font-size:13px;font-weight:700;color:#ffd77a;margin-top:10px}
   #xferDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  #xferDlg #delAcct{display:block;color:#ff9db0;border-color:rgba(255,120,150,.4)}
+  /* 別の端末のデータと食い違ったとき */
+  #confDlg{width:min(440px,calc(100vw - 32px));box-sizing:border-box;padding:20px;color:var(--ink);background:#120a26;border:1px solid #ffd77a;border-radius:6px;font-family:var(--body)}
+  #confDlg::backdrop{background:rgba(4,2,12,.8)}
+  #confDlg h2{margin:0 0 8px;font-size:17px} #confDlg p{margin:0 0 10px;font-size:13px;line-height:1.7;color:var(--mute)}
+  #confDlg .opt{display:block;width:100%;text-align:left;margin-top:10px;padding:12px 14px;font:700 14px/1.5 var(--body);color:#fff;background:rgba(90,40,170,.45);border:1px solid rgba(200,140,255,.5);border-radius:4px;cursor:pointer}
+  #confDlg .opt small{display:block;font-weight:500;font-size:12px;color:#d9ccf2}
+  #confDlg .opt:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   #acct{font-size:13px;font-weight:700;color:#c9a8ff;margin:0 0 8px}
   #xferDlg .prov{display:flex;flex-wrap:wrap;gap:8px}
   #xferDlg .prov button{display:inline-flex;align-items:center;gap:8px}
@@ -142,11 +150,11 @@
     <label class="name">プレイヤー名 <input id="name" maxlength="12" autocomplete="nickname"></label>
     <button id="start" type="button">TAP TO START</button>
     <nav aria-label="画面へ直接移動">
-      <a href="lobby.html?v=20261129175112">ロビー</a>
-      <a href="walk.html?v=20261129175112">出撃：ノエルベルク</a>
-      <a href="gacha.html?v=20261129175112">ガチャ</a>
-      <a href="select.html?v=20261129175112">キャラ選択</a>
-      <a href="fortuna.html?v=20261129175112">新キャラPV</a>
+      <a href="lobby.html?v=20261129181718">ロビー</a>
+      <a href="walk.html?v=20261129181718">出撃：ノエルベルク</a>
+      <a href="gacha.html?v=20261129181718">ガチャ</a>
+      <a href="select.html?v=20261129181718">キャラ選択</a>
+      <a href="fortuna.html?v=20261129181718">新キャラPV</a>
     </nav>
     <p class="note">初回はキャラクターデータ（約12MB）の読み込みに少し時間がかかります。出撃中は、同じ時間に出撃しているプレイヤーと一緒に街を歩けます。名前はほかのプレイヤーに表示されます。</p>
     <div id="online">オンライン：準備中</div>
@@ -166,6 +174,7 @@
     <button class="d" type="button" data-prov="discord"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9 0 13.5.3 18a19.9 19.9 0 0 0 6 3l1.3-2.1c-.7-.3-1.4-.6-2-1l.5-.4a14.2 14.2 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.6zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Discord</span></button>
   </div>
   <button class="sub" id="logout" type="button" hidden>この端末からログアウト</button>
+  <button class="sub" id="delAcct" type="button">アカウントとデータを削除</button>
   <h3>引き継ぎコードで移す（連携しない場合）</h3>
   <h3 class="sr">この端末のデータを、別の端末へ</h3>
   <p>コードを発行して、別の端末で入力してください。コードは1回だけ・7日間使えます。</p>
@@ -177,6 +186,12 @@
   <button id="xferClaim" type="button">引き継ぐ</button>
   <div id="xferMsg" aria-live="polite"></div>
   <div class="row"><button id="xferClose" type="button">閉じる</button></div>
+</dialog>
+<dialog id="confDlg" aria-labelledby="confH">
+  <h2 id="confH">別の端末のデータがあります</h2>
+  <p>このアカウントには、別の端末で、もっと新しいデータが保存されています。どちらのデータで続けますか？ 選ばなかった方は消えます。</p>
+  <button class="opt" id="confSrv" type="button">別の端末のデータで続ける<small id="confSrvS"></small></button>
+  <button class="opt" id="confLoc" type="button">この端末のデータで上書きする<small id="confLocS"></small></button>
 </dialog>
 <iframe id="game" title="アークレイヴ" allow="autoplay; fullscreen"></iframe>
 
@@ -194,7 +209,7 @@ async function play(href) {
   if (!cloud.pulled) { $('save').textContent = 'セーブ：読み込み中…'; await Promise.race([cloud.pulledP, new Promise(r => setTimeout(r, 3000))]); }
   game.src = href; document.body.classList.add('playing');
 }
-$('start').addEventListener('click', () => play('lobby.html?v=20261129175112'));
+$('start').addEventListener('click', () => play('lobby.html?v=20261129181718'));
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); play(a.getAttribute('href')); }));
 
 /* ---- プレイヤー名（この端末に保存） ---- */
@@ -337,8 +352,11 @@ async function connect() {
    ・初めて開いたときに匿名ログインして、その人専用のIDを作る（会員登録はいらない）。ログインの鍵は supabase-js がこの端末に持つ
    ・ゲームは今まで通りブラウザの localStorage に書き、ここでその中身をサーバーへ写す。開いたときはサーバーの中身を localStorage に戻す
    ・音の設定（arc_sfx など）は端末ごとのものなので写さない */
-const SAVE_KEY = k => k === 'arc_name' || k === 'partner' || /^(unlock_|tut_|lc_|walk_)/.test(k);
-const cloud = { uid: null, ready: false, pulled: false, last: '', busy: false, at: null };
+// 写すもの：名前・相棒・解放・チュートリアル・カジノ（lc_）・街（walk_）・ホームのメールとミッション（home_）・クリスタル・ガチャ・フレンド・デイリー
+const SAVE_KEYS = new Set(['arc_name', 'partner', 'crystals', 'pity', 'ownedShino', 'arc_friends', 'arc_fout', 'arc_banter', 'daily', 'login_bonus']);
+const SAVE_KEY = k => SAVE_KEYS.has(k) || /^(unlock_|tut_|lc_|walk_|home_)/.test(k);
+// ver：この端末が最後に読み込んだ／保存したときの、サーバーの保存時刻（別の端末の新しいデータを上書きしないための目印）
+const cloud = { uid: null, ready: false, pulled: false, last: '', busy: false, at: null, ver: null, conflict: null };
 cloud.pulledP = new Promise(r => { cloud.donePull = () => { cloud.pulled = true; r(); }; });
 function saveSnap() {
   const o = {};
@@ -364,8 +382,9 @@ async function cloudInit() {
     if (back.code || /access_token|error/.test(location.hash)) { const ch = q.get('ch'); history.replaceState(null, '', location.pathname + (ch ? '?ch=' + encodeURIComponent(ch) : '')); }   // アドレスからログインの結果を消す
     if (!session) { const r = await sb.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
     cloud.uid = session.user.id; acctRender(session.user);
-    const { data, error } = await sb.from('saves').select('data').eq('user_id', cloud.uid).maybeSingle();
+    const { data, error } = await sb.from('saves').select('data,updated_at').eq('user_id', cloud.uid).maybeSingle();
     if (error) throw error;
+    cloud.ver = data?.updated_at || null;
     // ほかの端末のアカウントにログインし直したときは、この端末のデータをそのアカウントのデータで置き換える。
     // それ以外は、サーバーにあればそれを使い（この端末にしか無いものは残して足す）、無ければこの端末のデータをそのまま上げる
     if (data) { applySave(data.data, pend?.mode === 'signin'); cloud.last = JSON.stringify(data.data); }
@@ -377,18 +396,42 @@ async function cloudInit() {
     saveStatus('サーバーにつながらないため、この端末だけに保存しています');
   }
 }
-async function cloudPush() {
-  if (!cloud.ready || cloud.busy) return;
-  const d = saveSnap(), j = JSON.stringify(d); if (j === cloud.last) return;
+async function cloudPush(force) {
+  if (!cloud.ready || cloud.busy || (cloud.conflict && !force)) return;
+  const d = saveSnap(), j = JSON.stringify(d); if (j === cloud.last && !force) return;
   cloud.busy = true;
   try {
-    const { error } = await sb.from('saves').upsert({ user_id: cloud.uid, data: d, updated_at: new Date().toISOString() });
+    const { data: r, error } = await sb.rpc('save_put', { p_data: d, p_base: cloud.ver, p_force: !!force });
     if (error) throw error;
-    cloud.last = j; cloud.at = new Date();
+    // 別の端末で、もっと新しいデータが保存されていた → 保存を止めて、どちらを使うか聞く
+    if (!r.ok) { cloud.conflict = r; showConflict(r, d); saveStatus('別の端末のデータと食い違っています'); return; }
+    cloud.ver = r.at; cloud.conflict = null; cloud.last = j; cloud.at = new Date();
     saveStatus(`サーバーに保存しました（${cloud.at.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}）`, true);
   } catch (e) { console.warn('save', e); saveStatus('保存に失敗しました。あとでもう一度保存します'); }
   finally { cloud.busy = false; }
 }
+// 食い違ったとき：両方のデータの中身（クリスタル・円・コイン・解放キャラ）を見せて選んでもらう
+function saveSummary(d, at) {
+  const n = k => { try { const v = JSON.parse(d[k] ?? 'null'); return typeof v === 'number' ? v.toLocaleString() : '—'; } catch (e) { return '—'; } };
+  const ch = ['fortuna', 'eila'].filter(c => d['unlock_' + c]).length + 2;
+  return `${at ? new Date(at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' に保存／' : ''}クリスタル ${n('crystals')}・街の円 ${n('walk_coins')}・カジノコイン ${n('lc_coins')}・キャラ ${ch}人`;
+}
+function showConflict(r, local) {
+  const dlg = $('confDlg'); if (dlg.open) return;
+  $('confSrvS').textContent = saveSummary(r.data || {}, r.at);
+  $('confLocS').textContent = saveSummary(local) + '（この端末）';
+  dlg.showModal();
+}
+$('confDlg').addEventListener('cancel', e => e.preventDefault());      // Esc で閉じない（どちらかを選んでもらう）
+$('confSrv').addEventListener('click', () => {
+  const r = cloud.conflict; if (!r) return;
+  applySave(r.data, true); cloud.ver = r.at; cloud.last = JSON.stringify(r.data); cloud.conflict = null;
+  saveStatus('別の端末のデータを読み込みました', true); location.reload();     // 遊んでいるゲームも読み込み直す
+});
+$('confLoc').addEventListener('click', async () => {
+  $('confDlg').close(); await cloudPush(true);
+});
+
 // ゲーム（枠の中のページ）が localStorage に書いたら、少し待ってからサーバーへ。念のため 5 秒ごとにも確かめる（変わっていなければ送らない）
 let pushT = 0;
 addEventListener('storage', e => { if (e.key === null || SAVE_KEY(e.key)) { clearTimeout(pushT); pushT = setTimeout(cloudPush, 1500); } });
@@ -444,6 +487,17 @@ $('logout').addEventListener('click', async () => {
   try { Object.keys(saveSnap()).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   await sb.auth.signOut({ scope: 'local' }); location.reload();
 });
+$('delAcct').addEventListener('click', async () => {
+  if (!cloud.ready) { toast('サーバーにつながっていません。少し待ってから試してください。'); return; }
+  if (!confirm('アカウントと、サーバーのデータを全部削除しますか？\nGoogle・Discord との連携も消えます。元に戻せません。')) return;
+  if ((prompt('本当に削除するときは「削除」と入力してください') || '').trim() !== '削除') { toast('削除をやめました'); return; }
+  const { error } = await sb.rpc('delete_my_account');
+  if (error) { toast(`削除できませんでした（${error.message}）`); return; }
+  cloud.ready = false;
+  try { Object.keys(saveSnap()).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+  alert('アカウントとデータを削除しました。'); location.reload();
+});
 // ほかの端末で連携済みのアカウントに入るためのボタン（ゲストのときだけ出す）
 {
   const box = document.createElement('div'); box.className = 'prov'; box.id = 'signinBox';
@@ -474,7 +528,8 @@ $('logout').addEventListener('click', async () => {
     msg('引き継いでいます…');
     const { data, error } = await sb.rpc('claim_transfer_code', { code: c });
     if (error || !data) { msg('コードが違うか、期限が切れています。'); return; }
-    const r = await sb.from('saves').select('data').eq('user_id', cloud.uid).maybeSingle();
+    const r = await sb.from('saves').select('data,updated_at').eq('user_id', cloud.uid).maybeSingle();
+    if (r.data) cloud.ver = r.data.updated_at;
     if (r.error || !r.data) { msg('引き継ぎましたが、読み込めませんでした。ページを開き直してください。'); return; }
     applySave(r.data.data, true); cloud.last = JSON.stringify(r.data.data);
     msg('引き継ぎました！ ページを開き直します。'); setTimeout(() => location.reload(), 1200);
@@ -490,6 +545,14 @@ addEventListener('message', e => {
   if (e.source !== game.contentWindow) return;
   const m = e.data || {};
   if (m.type === 'net:hello') { post(status); sendPeers(); }
+  // ロビーのログインボーナス：日付はサーバー（日本時間）で決める。サーバーにつながらなければ { res: null } を返し、ロビー側で端末の日付を使う
+  else if (m.type === 'cloud:bonus') {
+    (async () => {
+      let res = null;
+      if (cloud.ready) { const { data, error } = await sb.rpc('claim_login_bonus'); if (!error) res = data; else console.warn('bonus', error); }
+      post({ type: 'cloud:bonus', id: m.id, res });
+    })();
+  }
   else if (m.type === 'net:presence' && m.patch && typeof m.patch === 'object') {
     const p = m.patch, area = validArea(p.area), say = validSay(p.area ? p.say : null), x = jsonCap(p.x, 3000);
     if (validSt(p.st)) pendingSt = p.st.map(v => Math.round(v * 100) / 100);

@@ -212,6 +212,15 @@
   #hp .it .ic{flex:none;width:44px;height:44px;display:grid;place-items:center;font-size:20px;background:rgba(63,240,255,.12);border:1px solid rgba(63,240,255,.35)}
   #hp .it .tx{flex:1;min-width:0} #hp .it .tx b{display:block;font-size:14px;line-height:1.45} #hp .it .tx small{display:block;font-size:11.5px;color:#9fc6dd;line-height:1.5;margin-top:2px}
   #hp .it.done{opacity:.5}
+  /* ログインボーナス */
+  #hp .lb{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  #hp .lb div{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:84px;padding:6px 4px;text-align:center;background:rgba(63,240,255,.06);border:1px solid rgba(63,240,255,.22)}
+  #hp .lb div small{font-size:11px;color:#9fc6dd} #hp .lb div b{font-size:15px} #hp .lb div i{font-style:normal;font-size:20px}
+  #hp .lb .got{opacity:.45} #hp .lb .got::after{content:'✓';position:absolute;top:2px;right:6px;color:#7dffb0;font-weight:700}
+  #hp .lb .now{border-color:#ffd77a;box-shadow:0 0 14px rgba(255,215,122,.45);background:rgba(255,215,122,.1)}
+  #hp .lb .d7{grid-column:span 2;background:linear-gradient(120deg,rgba(200,120,255,.18),rgba(63,240,255,.12))}
+  #hp .lbh{font-size:13px;color:#9fc6dd;margin:0 0 10px;line-height:1.6}
+  #hp .sec{font-size:12px;font-weight:700;letter-spacing:.12em;color:#ffd77a;margin:4px 0 8px}
   #hp .bt{flex:none;padding:9px 14px;min-height:40px;font:700 13px var(--jp);background:linear-gradient(120deg,#bff9ff,#3ff0ff);color:#03121c;text-align:center}
   #hp .bt:disabled{background:rgba(255,255,255,.12);color:#8aa6b8}
   #hp .bt.g{background:transparent;color:#bff3ff;border:1px solid rgba(63,240,255,.45)}
@@ -318,7 +327,7 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261129175112">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261129181718">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
@@ -327,11 +336,11 @@
       <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">氷晶の地下迷宮</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261129175112">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261129175112">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap" data-href="select.html?v=20261129181718">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261129181718">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
       <button class="gb panel tap" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261129175112">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261129181718">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -404,11 +413,12 @@ const LC = (() => {
     // ミッション
     progress(id) { const M = MISSIONS.find(x => x.id === id), m = mstate(); return boxOf(m, M)[id] || { v: 0, got: false }; },
     bump(id, v = 1, mode = 'add') { const M = MISSIONS.find(x => x.id === id); if (!M) return; const m = mstate(), b = boxOf(m, M), p = b[id] || { v: 0, got: false }; p.v = mode === 'max' ? Math.max(p.v, v) : p.v + v; b[id] = p; set('m', m); },
-    played(g) { const m = mstate(); if (!m.played.includes(g)) m.played.push(g); set('m', m); this.bump('allgames', m.played.length, 'max'); this.bump('play3', 1); },
+    played(g) { const m = mstate(); if (!m.played.includes(g)) m.played.push(g); set('m', m); this.bump('allgames', m.played.length, 'max'); this.bump('play3', 1); dailyMark('casino'); },
     claim(id) { const M = MISSIONS.find(x => x.id === id), m = mstate(), b = boxOf(m, M), p = b[id] || { v: 0, got: false }; if (p.got || p.v < M.goal) return 0; p.got = true; b[id] = p; set('m', m); this.add(M.reward); return M.reward; },
     claimable() { return MISSIONS.filter(M => { const p = this.progress(M.id); return !p.got && p.v >= M.goal; }).length; },
   };
 })();
+function dailyMark(id) { try { const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); let d = JSON.parse(localStorage.getItem('daily') || 'null'); if (!d || d.day !== day) d = { day, done: {}, got: [] }; if (!d.done[id]) { d.done[id] = 1; localStorage.setItem('daily', JSON.stringify(d)); } } catch (e) {} }   // デイリーミッションの印（ロビーで受け取る）
 LC.bump('login', 1, 'max');
 // ミッション一覧を el に描く（受け取ると onClaim(報酬) を呼ぶ）
 function lcMissions(el, onClaim) {
@@ -526,12 +536,12 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261129175112"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261129175112"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261129181718"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261129181718"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
-  ], () => { try { localStorage.setItem('tut_lobby1', '1'); } catch (e) {} }, { lastLabel: 'OK' });
+  ], () => { try { localStorage.setItem('tut_lobby1', '1'); } catch (e) {} setTimeout(lbAuto, 500); }, { lastLabel: 'OK' });
 }
 document.getElementById('tutLobbyBtn').addEventListener('click', ev => { ev.stopPropagation(); tLobbyStart(true); });
 
@@ -548,7 +558,7 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261129175112'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261129181718'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
@@ -1657,6 +1667,7 @@ const HP_MIS = [
 ];
 function hpMis() {
   const got = HS.get('home_mis', []), B = hpEl('hpB'); B.innerHTML = '';
+  hpDaily(B);
   let n = 0;
   for (const M of HP_MIS) {
     const ok = M.ok(), done = got.includes(M.id); if (done) n++;
@@ -1750,9 +1761,96 @@ function hpShop() {
   B.appendChild(hpItem('⚡', 'スタミナ回復', '準備中', (() => { const b = hpBtn('準備中', () => {}); b.disabled = true; return b; })()));
   hpEl('hpF').innerHTML = '<span>円は、街の宝箱やチュートリアルの報酬で手に入ります</span>';
 }
-const HP = { mail: ['メールボックス', 'MAIL', hpMail], mis: ['ミッション', 'MISSION', hpMis], news: ['お知らせ', 'NEWS', hpNews], story: ['ストーリー', 'STORY', hpStory], shop: ['ショップ', 'SHOP', hpShop] };
+/* ---------- ログインボーナス・デイリーミッション ----------
+   ・ログインボーナス：7日で1周（休んでもリセットしない）。何日目か・今日もう受け取ったかは、サーバーが日本時間で決める（タイトル画面を通して聞く）
+     サーバーにつながらないとき（このページを直接開いたときなど）は、端末の日付で決める
+   ・デイリーミッション：日本時間の0時にリセット。印は各ページの dailyMark() が付ける */
+const LB = [
+  { n: 300, k: 'crys' }, { n: 500, k: 'yen' }, { n: 500, k: 'crys' }, { n: 1000, k: 'yen' }, { n: 800, k: 'crys' }, { n: 1500, k: 'yen' }, { n: 3000, k: 'crys' },
+];
+const DM = [
+  { id: 'bonus', t: 'ログインボーナスを受け取る', n: 100, k: 'crys' },
+  { id: 'sortie', t: '街に出撃する', n: 300, k: 'yen' },
+  { id: 'casino', t: 'カジノでミニゲームを遊ぶ', n: 200, k: 'crys' },
+  { id: 'gacha', t: 'ガチャを1回まわす', n: 200, k: 'crys' },
+];
+const DM_ALL = { n: 500, k: 'crys' };      // 全部達成したらもらえる
+const jstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const rwText = r => r.k === 'crys' ? `✦ ${r.n.toLocaleString()}` : `${r.n.toLocaleString()}円`;
+const rwGive = r => { if (r.k === 'crys') crys.add(r.n); else yen.add(r.n); };
+const lbState = () => HS.get('login_bonus', { last: '', total: 0 });
+const lbToday = () => lbState().last === jstDay();
+function dailyState() { const day = jstDay(); let d = HS.get('daily', null); if (!d || d.day !== day) { d = { day, done: {}, got: [] }; HS.set('daily', d); } return d; }
+function dailyLeft() { const d = dailyState(); return DM.filter(M => d.done[M.id] && !d.got.includes(M.id)).length + (DM.every(M => d.got.includes(M.id)) && !d.got.includes('all') ? 1 : 0); }
+// タイトル画面（枠の外）に聞く。5秒で返事がなければ null
+function askBonus() {
+  return new Promise(res => {
+    if (window.parent === window) return res(null);
+    const id = Math.random().toString(36).slice(2), t = setTimeout(() => { removeEventListener('message', on); res(null); }, 5000);
+    function on(e) { const m = e.data || {}; if (e.source !== window.parent || m.type !== 'cloud:bonus' || m.id !== id) return; clearTimeout(t); removeEventListener('message', on); res(m.res || null); }
+    addEventListener('message', on); window.parent.postMessage({ type: 'cloud:bonus', id }, '*');
+  });
+}
+let lbBusy = false;
+async function lbClaim(btn) {
+  if (lbBusy || lbToday()) return; lbBusy = true; if (btn) { btn.disabled = true; btn.textContent = '確認中…'; }
+  try {
+    let r = await askBonus();
+    if (!r) { const s = lbState(); r = { ok: s.last !== jstDay(), total: s.last !== jstDay() ? s.total + 1 : s.total, today: jstDay() }; r.day = ((r.total - 1) % 7) + 1; }   // サーバーなし：端末の日付で
+    HS.set('login_bonus', { last: r.today || jstDay(), total: r.total });
+    if (r.ok) { const R = LB[r.day - 1]; rwGive(R); dailyMark('bonus'); toast(`ログインボーナス ${r.day}日目：${rwText(R)} を受け取りました！`); SFX.play?.('ui_coin', .7); }
+    else toast('今日のログインボーナスは、もう受け取っています');
+  } finally { lbBusy = false; misDot(); if (hpEl('hp').classList.contains('on') && hpEl('hpT').textContent === 'ログインボーナス') hpBonus(); }
+}
+function hpBonus() {
+  const B = hpEl('hpB'); B.innerHTML = '';
+  const s = lbState(), got = lbToday(), cyc = got ? ((s.total - 1) % 7) + 1 : (s.total % 7) + 1;   // 今日が何日目か
+  const h = document.createElement('p'); h.className = 'lbh';
+  h.innerHTML = `毎日ログインして受け取ろう。7日目は <b style="color:var(--mg)">✦ 3,000</b>！<br>休んでもリセットされません（通算 ${s.total} 日）`;
+  B.appendChild(h);
+  const g = document.createElement('div'); g.className = 'lb';
+  LB.forEach((R, i) => {
+    const d = i + 1, el = document.createElement('div');
+    el.className = (d < cyc || (got && d === cyc) ? 'got' : '') + (d === cyc ? ' now' : '') + (d === 7 ? ' d7' : '');
+    el.innerHTML = `<small>${d}日目</small><i>${R.k === 'crys' ? '✦' : '円'}</i><b>${rwText(R)}</b>`;
+    g.appendChild(el);
+  });
+  B.appendChild(g);
+  const F = hpEl('hpF'); F.innerHTML = `<span>${got ? '今日の分は受け取りました。また明日！' : `今日は ${cyc} 日目`}</span>`;
+  const b = hpBtn(got ? '受取済み' : '受け取る', btn => lbClaim(btn)); b.disabled = got; F.appendChild(b);
+}
+// デイリーミッション（ミッション画面の上に出す）
+function hpDaily(B) {
+  const d = dailyState(), sec = document.createElement('div'); sec.className = 'sec'; sec.textContent = `デイリー（毎日0時にリセット）`; B.appendChild(sec);
+  for (const M of DM) {
+    const ok = !!d.done[M.id], done = d.got.includes(M.id);
+    const b = hpBtn(done ? '受取済み' : ok ? '受け取る' : M.id === 'bonus' && !lbToday() ? '受け取りへ' : '未達成', () => {
+      if (M.id === 'bonus' && !ok) { hpOpen('bonus'); return; }
+      const g = dailyState(); if (!g.done[M.id] || g.got.includes(M.id)) return; g.got.push(M.id); HS.set('daily', g); rwGive(M); toast(`デイリー達成！ ${rwText(M)} を受け取りました`); hpMis();
+    });
+    b.disabled = done || (!ok && !(M.id === 'bonus' && !lbToday()));
+    B.appendChild(hpItem(done ? '✓' : '☀', M.t, `報酬：<b style="color:var(--mg)">${rwText(M)}</b>`, b, done));
+  }
+  const all = DM.every(M => d.got.includes(M.id)), allGot = d.got.includes('all');
+  const b = hpBtn(allGot ? '受取済み' : all ? '受け取る' : '未達成', () => { const g = dailyState(); if (g.got.includes('all') || !DM.every(M => g.got.includes(M.id))) return; g.got.push('all'); HS.set('daily', g); rwGive(DM_ALL); toast(`デイリー全達成！ ${rwText(DM_ALL)} を受け取りました`); hpMis(); });
+  b.disabled = allGot || !all;
+  B.appendChild(hpItem(allGot ? '✓' : '★', 'デイリーをすべて達成する', `報酬：<b style="color:var(--mg)">${rwText(DM_ALL)}</b>`, b, allGot));
+  const s2 = document.createElement('div'); s2.className = 'sec'; s2.textContent = 'ビギナー'; B.appendChild(s2);
+}
+function misDot() {
+  const got = HS.get('home_mis', []), beg = HP_MIS.filter(M => !got.includes(M.id) && M.ok()).length;
+  const n = beg + dailyLeft() + (lbToday() ? 0 : 1), dot = document.querySelector('#misBtn .dot'); if (dot) dot.style.display = n ? '' : 'none';
+}
+// その日はじめてロビーに来たら、ログインボーナスの画面を出す（はじめての人は、ロビーの案内が終わってから）
+function lbAuto() {
+  let seen = null; try { seen = localStorage.getItem('tut_lobby1'); } catch (e) {}
+  if (!seen || lbToday() || document.getElementById('tut')?.classList.contains('on') || hpEl('hp').classList.contains('on')) return;
+  hpOpen('bonus');
+}
+setTimeout(lbAuto, 900); misDot(); addEventListener('pageshow', misDot);
+const HP = { mail: ['メールボックス', 'MAIL', hpMail], mis: ['ミッション', 'MISSION', hpMis], news: ['お知らせ', 'NEWS', hpNews], story: ['ストーリー', 'STORY', hpStory], shop: ['ショップ', 'SHOP', hpShop], bonus: ['ログインボーナス', 'LOGIN BONUS', hpBonus] };
 function hpOpen(k) { const [t, e, fn] = HP[k]; hpEl('hpT').textContent = t; hpEl('hpE').textContent = e; fn(); hpEl('hpB').scrollTop = 0; hpEl('hp').classList.add('on'); }
-function hpClose() { hpEl('hp').classList.remove('on'); homeRes(); }
+function hpClose() { hpEl('hp').classList.remove('on'); homeRes(); misDot(); }
 hpEl('hpX').addEventListener('click', ev => { ev.stopPropagation(); hpClose(); });
 hpEl('hp').addEventListener('click', ev => { ev.stopPropagation(); if (ev.target.id === 'hp') hpClose(); });
 for (const [id, k] of [['mailBtn', 'mail'], ['misBtn', 'mis'], ['newsBtn', 'news'], ['storyBtn', 'story'], ['shopBtn', 'shop']]) hpEl(id).addEventListener('click', ev => { ev.stopPropagation(); hpOpen(k); });

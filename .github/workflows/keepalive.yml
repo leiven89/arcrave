@@ -1,0 +1,18 @@
+# Supabase の無料プランは、1週間アクセスが無いと一時停止する。毎日1回、軽い関数（ping）を呼んで防ぐ。
+# 鍵は公開用（publishable）のもので、ページにも載っているもの。
+name: Supabase keepalive
+on:
+  schedule:
+    - cron: '17 3 * * *'      # 毎日 12:17（日本時間）
+  workflow_dispatch: {}        # Actions の画面から手動でも動かせる
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Supabase
+        run: |
+          curl -fsS -X POST "https://btevfohvenliztvrxpnf.supabase.co/rest/v1/rpc/ping" \
+            -H "apikey: sb_publishable_cXg9te78Wuuo3HH61XaIWg_Gzm4AmE2" \
+            -H "Content-Type: application/json" -d '{}'
