@@ -119,11 +119,11 @@
     <label class="name">プレイヤー名 <input id="name" maxlength="12" autocomplete="nickname"></label>
     <button id="start" type="button">TAP TO START</button>
     <nav aria-label="画面へ直接移動">
-      <a href="lobby.html?v=20261129153539">ロビー</a>
-      <a href="walk.html?v=20261129153539">出撃：ノエルベルク</a>
-      <a href="gacha.html?v=20261129153539">ガチャ</a>
-      <a href="select.html?v=20261129153539">キャラ選択</a>
-      <a href="fortuna.html?v=20261129153539">新キャラPV</a>
+      <a href="lobby.html?v=20261129160348">ロビー</a>
+      <a href="walk.html?v=20261129160348">出撃：ノエルベルク</a>
+      <a href="gacha.html?v=20261129160348">ガチャ</a>
+      <a href="select.html?v=20261129160348">キャラ選択</a>
+      <a href="fortuna.html?v=20261129160348">新キャラPV</a>
     </nav>
     <p class="note">初回はキャラクターデータ（約12MB）の読み込みに少し時間がかかります。出撃中は、同じ時間に出撃しているプレイヤーと一緒に街を歩けます。名前はほかのプレイヤーに表示されます。</p>
     <div id="online">オンライン：準備中</div>
@@ -141,7 +141,7 @@ const CHANNEL = 'noelberg-v1' + ((new URLSearchParams(location.search).get('ch')
 const $ = id => document.getElementById(id);
 const game = $('game');
 function play(href) { game.src = href; document.body.classList.add('playing'); }
-$('start').addEventListener('click', () => play('lobby.html?v=20261129153539'));
+$('start').addEventListener('click', () => play('lobby.html?v=20261129160348'));
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); play(a.getAttribute('href')); }));
 
 /* ---- プレイヤー名（この端末に保存） ---- */
@@ -384,14 +384,20 @@ async function redeemInvite(code) {
   // 音を鳴らせるようになるまで、ロゴの演出を止めておく（止めたまま「タップして開始」の画面を出す）
   const gate = document.getElementById('lgGate'); document.body.classList.add('lg-wait');
   const release = () => { document.body.classList.remove('lg-wait'); gate?.remove(); };
+  // BGM はサビから始まる曲（tools/gen_title_bgm.py）。HIT 秒にサビの1拍目があり、LOOP 秒からフェードアウトするので、その手前で HIT に戻る
+  const BGM_HIT = 1.74, BGM_LOOP = 63.2, VOL = .42, DUCK = .3;
   async function start() {
     if (started || stopped) return; started = true;
     release(); const t1 = performance.now();      // ここからロゴの演出が始まる
     try { await ac.resume(); } catch (e) {}
-    load(BGM).then(b => { if (!b || stopped) return; bgm = ac.createBufferSource(); bgm.buffer = b; bgm.loop = true; bgm.connect(bgmG); bgm.start();
-      bgmG.gain.setValueAtTime(0, ac.currentTime); bgmG.gain.linearRampToValueAtTime(.4, ac.currentTime + 1.6); });
-    // タイトルコールは、ロゴが現れる瞬間（演出の開始から 0.65 秒）に合わせる
-    load(call).then(b => { if (!b || stopped) return; setTimeout(() => { const s = ac.createBufferSource(); s.buffer = b; s.connect(master); s.start(); }, Math.max(0, 650 - (performance.now() - t1))); });
+    // ロゴが現れる瞬間（演出の開始から 0.65 秒）に、タイトルコールとサビの1拍目を同時に鳴らす
+    const hit = ac.currentTime + Math.max(0, .65 - (performance.now() - t1) / 1000);
+    bgmG.gain.value = VOL;
+    load(BGM).then(b => { if (!b || stopped) return; const late = Math.max(0, ac.currentTime - hit);      // 読み込みが遅れたら、その分だけ先から鳴らして拍をそろえる
+      bgm = ac.createBufferSource(); bgm.buffer = b; bgm.loop = true; bgm.loopStart = BGM_HIT; bgm.loopEnd = Math.min(BGM_LOOP, b.duration); bgm.connect(bgmG); bgm.start(hit + late, BGM_HIT + late); });
+    load(call).then(b => { if (!b || stopped) return; const at = Math.max(hit, ac.currentTime), s = ac.createBufferSource(); s.buffer = b; s.connect(master); s.start(at);
+      // しゃべっている間だけ BGM を少し下げて、声を聞こえやすくする（1拍目は下げない）
+      const g = bgmG.gain; g.setValueAtTime(VOL, at + .15); g.linearRampToValueAtTime(DUCK, at + .4); g.setValueAtTime(DUCK, at + b.duration - .2); g.linearRampToValueAtTime(VOL, at + b.duration + .8); });
   }
   function stopBgm() {
     stopped = true; const t = ac.currentTime; bgmG.gain.cancelScheduledValues(t); bgmG.gain.setValueAtTime(bgmG.gain.value, t); bgmG.gain.linearRampToValueAtTime(0, t + 1.2);
