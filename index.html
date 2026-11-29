@@ -79,6 +79,15 @@
     background:rgba(20,10,40,.6);border:1px solid rgba(200,140,255,.5);border-radius:4px;padding:9px 12px;cursor:pointer}
   #snd:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   body.playing #snd,body.playing .lg-vig{display:none}
+  /* 音を鳴らせるようになるまで、ロゴの演出を止めておく */
+  body.lg-wait .lg-vig,body.lg-wait .lg-stage,body.lg-wait .lg-stage *,body.lg-wait .logo .sub,body.lg-wait .bottom{animation-play-state:paused!important}
+  #lgGate{position:fixed;inset:0;z-index:4;display:grid;place-content:center;gap:14px;width:100%;border:0;padding:0;cursor:pointer;color:#fff;text-align:center;
+    background:radial-gradient(ellipse 60% 40% at 50% 50%,rgba(90,30,170,.35),rgba(6,3,16,.55) 70%);font-family:var(--latin)}
+  #lgGate[hidden]{display:none}
+  #lgGate b{font-size:clamp(20px,4.4vw,34px);letter-spacing:.32em;padding-left:.32em;text-shadow:0 0 18px rgba(200,110,255,.9),0 0 42px rgba(150,60,255,.6);animation:lgBlink 1.6s ease-in-out infinite}
+  #lgGate small{font-size:13px;letter-spacing:.12em;opacity:.75}
+  #lgGate:focus-visible b{outline:2px solid var(--gold);outline-offset:10px}
+  @keyframes lgBlink{0%,100%{opacity:1}50%{opacity:.35}}
   /* ロゴに合わせて、開始ボタンと移動ボタンも紫に */
   #start{color:#fff;background:linear-gradient(120deg,#6a2cff,#c13cff 55%,#ff5ad8);box-shadow:0 0 30px rgba(190,70,255,.55),inset 0 0 0 1px rgba(255,255,255,.25);text-shadow:0 0 10px rgba(255,255,255,.5)}
   nav a{border-color:rgba(200,140,255,.38);background:rgba(30,12,56,.55)}
@@ -110,11 +119,11 @@
     <label class="name">プレイヤー名 <input id="name" maxlength="12" autocomplete="nickname"></label>
     <button id="start" type="button">TAP TO START</button>
     <nav aria-label="画面へ直接移動">
-      <a href="lobby.html?v=20261129140339">ロビー</a>
-      <a href="walk.html?v=20261129140339">出撃：ノエルベルク</a>
-      <a href="gacha.html?v=20261129140339">ガチャ</a>
-      <a href="select.html?v=20261129140339">キャラ選択</a>
-      <a href="fortuna.html?v=20261129140339">新キャラPV</a>
+      <a href="lobby.html?v=20261129153539">ロビー</a>
+      <a href="walk.html?v=20261129153539">出撃：ノエルベルク</a>
+      <a href="gacha.html?v=20261129153539">ガチャ</a>
+      <a href="select.html?v=20261129153539">キャラ選択</a>
+      <a href="fortuna.html?v=20261129153539">新キャラPV</a>
     </nav>
     <p class="note">初回はキャラクターデータ（約12MB）の読み込みに少し時間がかかります。出撃中は、同じ時間に出撃しているプレイヤーと一緒に街を歩けます。名前はほかのプレイヤーに表示されます。</p>
     <div id="online">オンライン：準備中</div>
@@ -132,7 +141,7 @@ const CHANNEL = 'noelberg-v1' + ((new URLSearchParams(location.search).get('ch')
 const $ = id => document.getElementById(id);
 const game = $('game');
 function play(href) { game.src = href; document.body.classList.add('playing'); }
-$('start').addEventListener('click', () => play('lobby.html?v=20261129140339'));
+$('start').addEventListener('click', () => play('lobby.html?v=20261129153539'));
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); play(a.getAttribute('href')); }));
 
 /* ---- プレイヤー名（この端末に保存） ---- */
@@ -358,6 +367,7 @@ async function redeemInvite(code) {
 </script>
 <div class="lg-vig" aria-hidden="true"></div>
 <button id="snd" type="button" aria-label="タイトルの音（BGM・タイトルコール）">♪ ON</button>
+<button id="lgGate" type="button" hidden><b>TOUCH SCREEN</b><small>タップ・クリック・キーで開始（音が出ます）</small></button>
 <script>
 /* タイトルの音：BGM（bgm/title.mp3）と、ランダムのタイトルコール（voice/title）。
    ブラウザは操作の前に音を出せないことが多いので、出せないときは最初のタップ・キー入力で鳴らす。ゲームが始まったら BGM は消える */
@@ -369,26 +379,37 @@ async function redeemInvite(code) {
   const ac = new AC(), master = ac.createGain(), bgmG = ac.createGain(); master.gain.value = on ? 1 : 0; bgmG.gain.value = 0; bgmG.connect(master); master.connect(ac.destination);
   const bufs = {}, load = u => bufs[u] ||= fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(a => ac.decodeAudioData(a)).catch(() => null);
   const call = CALLS[Math.floor(Math.random() * CALLS.length)]; load(BGM); load(call);
-  const t0 = performance.now(); let started = false, stopped = false, bgm = null;
+  let started = false, stopped = false, bgm = null;
   const label = () => { btn.textContent = on ? '♪ ON' : '♪ OFF'; };
-  const flare = () => { if (!stage) return; stage.classList.remove('flare'); void stage.offsetWidth; stage.classList.add('flare'); };
-  async function start(fromTap) {
+  // 音を鳴らせるようになるまで、ロゴの演出を止めておく（止めたまま「タップして開始」の画面を出す）
+  const gate = document.getElementById('lgGate'); document.body.classList.add('lg-wait');
+  const release = () => { document.body.classList.remove('lg-wait'); gate?.remove(); };
+  async function start() {
     if (started || stopped) return; started = true;
+    release(); const t1 = performance.now();      // ここからロゴの演出が始まる
     try { await ac.resume(); } catch (e) {}
     load(BGM).then(b => { if (!b || stopped) return; bgm = ac.createBufferSource(); bgm.buffer = b; bgm.loop = true; bgm.connect(bgmG); bgm.start();
       bgmG.gain.setValueAtTime(0, ac.currentTime); bgmG.gain.linearRampToValueAtTime(.4, ac.currentTime + 1.6); });
-    const wait = fromTap ? 120 : Math.max(0, 650 - (performance.now() - t0));      // 自動で鳴らせたときは、ロゴが現れる瞬間に合わせる
-    setTimeout(() => load(call).then(b => { if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1; s.buffer = b; s.connect(g); g.connect(master); s.start(); if (fromTap) flare(); }), wait);
+    // タイトルコールは、ロゴが現れる瞬間（演出の開始から 0.65 秒）に合わせる
+    load(call).then(b => { if (!b || stopped) return; setTimeout(() => { const s = ac.createBufferSource(); s.buffer = b; s.connect(master); s.start(); }, Math.max(0, 650 - (performance.now() - t1))); });
   }
   function stopBgm() {
     stopped = true; const t = ac.currentTime; bgmG.gain.cancelScheduledValues(t); bgmG.gain.setValueAtTime(bgmG.gain.value, t); bgmG.gain.linearRampToValueAtTime(0, t + 1.2);
     setTimeout(() => { try { bgm?.stop(); } catch (e) {} }, 1400);
   }
-  // 自動で鳴らせるか試す（以前このページで操作していれば鳴ることがある）
-  ac.resume().catch(() => {}); setTimeout(() => { if (ac.state === 'running') start(false); }, 250);
-  const first = () => start(true);
-  addEventListener('pointerdown', first, { capture: true, once: true }); addEventListener('keydown', first, { capture: true, once: true });
-  btn.addEventListener('click', () => { on = !on; label(); master.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .05); try { localStorage.setItem('arc_title_snd', on ? '1' : '0'); } catch (e) {} });
+  // 音をOFFにしている人には、開始の画面を出さない
+  if (!on) release();
+  else if (ac.state === 'running') start();
+  else {
+    // 自動で鳴らせるか試す（以前このサイトで操作していれば鳴ることがある）。だめなら開始の画面を出す
+    ac.resume().catch(() => {});
+    setTimeout(() => { if (started) return; if (ac.state === 'running') start(); else if (gate) { gate.hidden = false; gate.focus({ preventScroll: true }); } else release(); }, 200);
+  }
+  // click はスマホでも「操作」と認められる（pointerdown はタッチだと認められず、音が出ないことがある）
+  gate?.addEventListener('click', start);
+  addEventListener('keydown', e => { if (!started && on && !e.repeat && !['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) start(); }, true);
+  btn.addEventListener('click', () => { on = !on; label(); master.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .05); try { localStorage.setItem('arc_title_snd', on ? '1' : '0'); } catch (e) {}
+    if (on && !started) start(); else if (!on && !started) release(); });
   label();
   window.__titleSnd = () => ({ state: ac.state, started, stopped, call, on });      // 確認用
   new MutationObserver(() => { if (document.body.classList.contains('playing') && !stopped) stopBgm(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
