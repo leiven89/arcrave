@@ -2377,8 +2377,13 @@ function eFxTick(dt) {
   }
 }
 const EV = glow(1.9, .5, 3.4), EV_PALE = glow(2.4, 1.5, 3.6), EV_Y = glow(2.6, 2.1, .35);
-function eSnd(kind) {
+const E_SFX = { slash: 'eila_slash', charge: 'eila_charge', boom: 'eila_zero_fin', ignite: 'eila_ignite', cuts: 'eila_zero_cuts' }, eSfxBuf = {};      // エイラの効果音（tools/gen_eila_sfx.py）
+function eLoadSfx(n) { const ac = audio(); if (!ac) return Promise.resolve(null); return eSfxBuf[n] ||= fetch('sfx/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(a => a && ac.decodeAudioData(a)).catch(() => null); }
+function eSnd(kind, vol = .8) {
   const ac = audio(); if (!ac) return; const t = ac.currentTime + .01;
+  const b = E_SFX[kind] && eSfxBuf[E_SFX[kind]];
+  if (b && b.duration) { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = SND.on ? vol : 0; s.connect(g); g.connect(ac.destination); s.start(t); return; }
+  if (kind === 'ignite' || kind === 'cuts') return;
   if (kind === 'slash') { hiss(t, .12, .55, 'highpass', 2400, 1); tone('triangle', 1400, t, .08, .12); }
   else if (kind === 'charge') { tone('sawtooth', 120, t, .6, .12); hiss(t, .6, .25, 'bandpass', 800, 2); }
   else if (kind === 'boom') { tone('sine', 70, t, .5, .9); hiss(t, .3, .6, 'lowpass', 900, 1); tone('triangle', 900, t, .25, .18); }
@@ -2413,6 +2418,7 @@ function loadEila() {
     eApply(E_STANCE, 0); eila.update(0);
     c.icon = modelIcon(eila, eRoot);
     for (const n in E_SEL_VOICE) eLoadVoice(n);      // 声は先に読み込んでおく
+    for (const k in E_SFX) eLoadSfx(E_SFX[k]).then(b => { if (b) eSfxBuf[E_SFX[k]] = b; });      // 効果音も
     if (c.card) { c.card.classList.remove('lock', 'wait'); c.card.innerHTML = cardHTML(c); }
     // 光刀：右手の中指の付け根あたりで、鍔のすぐ手前を握る（街と同じもの）
     {
@@ -2441,7 +2447,7 @@ function selectEila(el) {
   env.userData.nameMesh.material.map = NAME_TEX.eila; env.userData.nameMesh.material.opacity = 0;
   pillar.material.color.copy(glow(1.1, .35, 1.9));
   ringMat.color.copy(glow(1.4, .5, 2.4)); ringMat.opacity = .5;
-  setShot('normal'); setFace({}); flash(.55, .35);
+  setShot('normal'); setFace({}); flash(.55, .35); eSnd('ignite', .7);
   eShow = { t: 0 }; eDrop = 0;
   selected = true;
 }
@@ -2481,9 +2487,9 @@ function eilaTick(dt, rdt, t) {
     P = f.t < 1.6 ? E_CROUCH : eBlendP(E_THROUGH, E_STANCE, eSS((f.t - 2.9) / .6));
     if (f.t < 1.4 && Math.random() < rdt * 20) eSlashLine(eAt(rand(-.5, .5), rand(.1, H * .8), rand(-.4, .4)), Math.PI / 2, rand(.3, .7), Math.random() < .25 ? EV_Y : EV, .3, .02);   // 出力上昇：立ちのぼる紫の線
     if (cross(.35)) { setCut('SKILL 3', '零距離破断', 'ZERO  BREAK', ROSTER.find(r => r.id === 'eila').icon); cutin.classList.remove('on'); void cutin.offsetWidth; cutin.classList.add('on'); timeScale = .2; }
-    if (cross(1.35)) { cutin.classList.remove('on'); timeScale = 1; eRoot.visible = false; flash(.35, .25); eSnd('slash'); }
+    if (cross(1.35)) { cutin.classList.remove('on'); timeScale = 1; eRoot.visible = false; flash(.35, .25); eSnd('cuts', .85); }
     for (let i = 0; i < 5; i++) if (cross(1.42 + i * .07)) {      // 消えている間に、周りへ斬撃線を刻む
-      eSnd('slash'); const a = i * 1.3 + .4;
+      if (!eSfxBuf.eila_zero_cuts) eSnd('slash'); const a = i * 1.3 + .4;
       eSlashLine(eAt(Math.sin(a) * .5, H * (.35 + (i % 3) * .15), .4 + Math.cos(a) * .3), rand(-1.2, 1.2), 2.2, i % 2 ? EV : EV_PALE, .5, .07, rand(-.6, .6));
       eSlashLine(eAt(Math.sin(a) * .5, H * (.35 + (i % 3) * .15), .41), rand(-1.2, 1.2), 1.6, EV_Y, .3, .015, rand(-.6, .6));
     }
@@ -2536,8 +2542,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129133650');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261129133650');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129134230');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261129134230');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================

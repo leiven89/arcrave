@@ -359,7 +359,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261129133650">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261129133650">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261129134230">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261129134230">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -1924,7 +1924,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129133650');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129134230');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -2377,6 +2377,7 @@ if (PARTNER === 'fortuna') {
 }
 if (PARTNER === 'eila') {
   SFX.preload(['atk_1', 'atk_2', 'atk_3', 'skill_s1', 'skill_s2', 'skill_s3', 'win'].map(n => 'voice/eila/' + n));      // 技の声は先に読み込む
+  SFX.preload(['eila_slash', 'eila_slash2', 'eila_slash_heavy', 'eila_dash', 'eila_dash_cut', 'eila_ripper', 'eila_charge', 'eila_lockon', 'eila_zero_cuts', 'eila_zero_fin', 'eila_mark', 'eila_mark_burst', 'eila_sheathe']);      // エイラの効果音（tools/gen_eila_sfx.py）
   $('awk').querySelector('b').textContent = '覚醒'; $('awk').querySelector('small').textContent = 'VIOLET  BLADE';
   for (const [id, ch, sm, al] of [['sk_atk', '刃', '紫閃', '通常攻撃 紫閃'], ['sk_s1', '影', 'ファントム', 'スキル1 ファントム・ダッシュ'], ['sk_s2', '七', 'セブンス', 'スキル2 セブンス・リッパー'], ['sk_s3', '零', 'ZERO', 'スキル3 ZERO BREAK']]) {
     const e = $(id); e.querySelector('i').textContent = ch; e.querySelector('small').textContent = sm; e.setAttribute('aria-label', al);
@@ -4153,13 +4154,14 @@ function eMark(d, a) {
   const m = d.eMark ||= { n: 0, t: 0 };
   const before = m.n; m.n = Math.min(E.mark.max, m.n + 1); m.t = E.mark.dur;
   eMarkSprites(d);
+  if (m.n > before) sfxAt('eila_mark', d.g.position, .45, 1 + m.n * .12);
   if (m.n > before) kSpark(new THREE.Vector3(d.g.position.x, (d.bar ? d.bar.position.y : 2.4) + .3, d.g.position.z), m.n >= E.mark.max ? ECOL.yellow : ECOL.violet, .5, .3);
 }
 function eConsumeMarks(d) {
   const m = d.eMark; if (!m || m.n < E.mark.max) return false;
   m.n = 0; m.t = 0;
   const p = new THREE.Vector3(d.g.position.x, 1.4, d.g.position.z);
-  burst(p, 20, 3.2, 3, 1.2, ECOL.violet); groundRing(new THREE.Vector3(p.x, 0, p.z), 2.2, .5, ECOL.yellow);
+  burst(p, 20, 3.2, 3, 1.2, ECOL.violet); groundRing(new THREE.Vector3(p.x, 0, p.z), 2.2, .5, ECOL.yellow); sfxAt('eila_mark_burst', p, .8);
   dmgText(p.clone().add(new THREE.Vector3(0, .5, 0)), '残光解放 +20%', 'ktag');
   return true;
 }
@@ -4237,7 +4239,7 @@ function eAct(dt, A, a, def, k0, k, local) {
         eSlash(A, h.roll, h.dir, aw ? 1.15 : 1, { color: h.x ? ECOL.pale : ECOL.violet });
         if (h.x && i === 1) { const xp = new THREE.Vector3(P.x + Math.sin(A.yaw) * 1.1, 1.05, P.z + Math.cos(A.yaw) * 1.1); eLine(xp, A.yaw + Math.PI / 2, .6, 2.0, ECOL.violet, .3, .06); eLine(xp, A.yaw + Math.PI / 2, -.6, 2.0, ECOL.violet, .3, .06); kSpark(xp, ECOL.violet, .5, .14); }      // X字の残光（2撃と同じ傾き。閃光は小さめにして振りを隠さない）
       }
-      sfxAt('shino_slash', P, local ? .7 : .45, h.fin ? .95 : 1.35 + i * .08);
+      sfxAt(h.fin ? 'eila_slash_heavy' : (n + i) % 2 ? 'eila_slash2' : 'eila_slash', P, local ? .8 : .5, h.fin ? 1 : 1 + i * .04);
       const knock = h.fin ? E.knock.small : n === 2 ? E.knock.light : 0;
       eCone(A, a, E.atkRange[n] * (h.fin ? 1.1 : 1), E.atkDeg[n], E.atk[n][i], { crit: !!h.fin, big: !!h.fin }, knock);
     });
@@ -4246,7 +4248,7 @@ function eAct(dt, A, a, def, k0, k, local) {
   // 技1：ファントム・ダッシュ
   if (a.name === 's1') {
     const D = E.dash;
-    if (k0 === 0) { sfxAt('shino_step', P, local ? .9 : .6, 1.25); eGhost(A, ECOL.violet, .45, .45); a.p0 = P.clone(); groundRing(P, 1.4, .35, ECOL.violet); kSpark(new THREE.Vector3(P.x, 1, P.z), ECOL.violet, 1.6, .2); }
+    if (k0 === 0) { sfxAt('eila_dash', P, local ? .9 : .6); eGhost(A, ECOL.violet, .45, .45); a.p0 = P.clone(); groundRing(P, 1.4, .35, ECOL.violet); kSpark(new THREE.Vector3(P.x, 1, P.z), ECOL.violet, 1.6, .2); }
     if (k > D.k0 && k0 < D.k1) {
       const u = Math.min(k, D.k1) - Math.max(k0, D.k0), dist = D.dist * u / (D.k1 - D.k0), steps = Math.max(1, Math.ceil(dist / .3));
       for (let i = 0; i < steps; i++) if (!kSlide(A, dist / steps)) { a.blocked = true; break; }      // 壁では止まる
@@ -4268,7 +4270,7 @@ function eAct(dt, A, a, def, k0, k, local) {
     // 斬撃は少し遅れて（通過した敵へ）
     if (crossed(.68)) {
       kUnstuck(A);
-      if (a.cuts?.length) sfxAt('shino_slash', P, local ? .8 : .5, 1.5);
+      if (a.cuts?.length) sfxAt('eila_dash_cut', P, local ? .9 : .55);
       for (const d of a.cuts || []) { eHitOne(A, a, d, D.dmg, { big: true }, E.knock.light); const cp = new THREE.Vector3(d.g.position.x, 1.2, d.g.position.z); eLine(cp, A.yaw, rand(-.5, .5), 2.6, ECOL.violet, .34, .08); eLine(cp, A.yaw, rand(-.5, .5), 2.0, ECOL.pale, .22, .03); }
     }
     return;
@@ -4285,7 +4287,7 @@ function eAct(dt, A, a, def, k0, k, local) {
       eLine(c.clone().add(new THREE.Vector3(rand(-.2, .2), rand(-.15, .15), rand(-.2, .2))), yy + Math.PI / 2 + rand(-.4, .4), rand(-1, 1), rand(1.2, 1.7), ECOL.violet, .2, .045);
       kSpark(c, ECOL.violet, rand(.6, .9), .14);
       if (Math.random() < .4) eLine(c.clone().add(new THREE.Vector3(rand(-.3, .3), rand(-.2, .2), rand(-.3, .3))), yy + rand(-.5, .5), rand(-1, 1), rand(.8, 1.4), ECOL.yellow, .14, .02);
-      sfxAt(i % 2 ? 'shino_slash' : 'karen_snap', P, local ? .5 : .3, 1.7 + i * .05);
+      if (i === 0) sfxAt('eila_ripper', P, local ? .85 : .5, 1.5);
       a.hs = new Set(); eCone(A, a, R.range, R.deg, R.light, {}, 0, a.hs);
     });
     if (crossed(.82)) {
@@ -4295,7 +4297,7 @@ function eAct(dt, A, a, def, k0, k, local) {
       for (let j = 0; j < 4; j++) eLine(fp, rand(0, Math.PI), rand(-1.2, 1.2), rand(1.6, 2.4), j % 2 ? ECOL.violet : ECOL.pale, .3, .04);     // 刻んだ斬撃線が一斉に光る
       kSpark(fp, ECOL.violet, 1.6, .22);
       groundRing(new THREE.Vector3(fp.x, 0, fp.z), 2.8, .5, ECOL.violet); groundRing(new THREE.Vector3(fp.x, 0, fp.z), 1.5, .35, ECOL.pale);
-      sfxAt('shino_skill1', P, local ? .9 : .6, 1.2);
+      sfxAt('eila_slash_heavy', P, local ? .95 : .6, .92);
       eCone(A, a, R.range + .2, R.deg, R.fin, { big: true, crit: true }, E.knock.mid);
     }
     return;
@@ -4303,7 +4305,7 @@ function eAct(dt, A, a, def, k0, k, local) {
   // 技3：ZERO BREAK
   if (a.name === 's3') {
     const Z = E.zero, d = a.tgt && a.tgt.deadT <= 0 ? a.tgt : null;
-    if (k0 === 0) { sfxAt('shino_charge', P, local ? .9 : .6, 1.3); groundRing(P, 1.6, .5, ECOL.violet); }
+    if (k0 === 0) { sfxAt('eila_charge', P, local ? .9 : .6); if (d) sfxAt('eila_lockon', P, local ? .6 : .35); groundRing(P, 1.6, .5, ECOL.violet); }
     // 予備動作：ロックオンライン（出力上昇）
     if (k < .2) {
       if (Math.random() < .8) kSpark(new THREE.Vector3(P.x + rand(-.5, .5), rand(.2, 1.6), P.z + rand(-.5, .5)), Math.random() < .8 ? ECOL.violet : ECOL.yellow, .3, .3);
@@ -4311,7 +4313,7 @@ function eAct(dt, A, a, def, k0, k, local) {
       if (d) { a.lockT = (a.lockT || 0) - dt; if (a.lockT <= 0) { a.lockT = .05; const q = d.g.position, mid = new THREE.Vector3((P.x + q.x) / 2, 1.0, (P.z + q.z) / 2); eLine(mid, Math.atan2(q.x - P.x, q.z - P.z), 0, Math.hypot(q.x - P.x, q.z - P.z), ECOL.violet, .09, .04); kSpark(new THREE.Vector3(q.x, 1.1, q.z), ECOL.violet, .7, .1); } }
     }
     if (crossed(.2)) {
-      sfxAt('shino_step', P, local ? .9 : .6, 1.4); eGhost(A, ECOL.deep, .5, .45);
+      sfxAt('eila_dash', P, local ? .9 : .6, 1.15); eGhost(A, ECOL.deep, .5, .45);
       if (!d || d.gone || d.state === 'rise' || P.distanceTo(d.g.position) > Z.range || !eClearPath(P, d.g.position)) a.noTgt = true;
       else {         // 対象の手前へ一気に詰める
         const q = d.g.position, dx = q.x - P.x, dz = q.z - P.z, l = Math.hypot(dx, dz) || 1, stop = Math.max(0, l - 1.1);
@@ -4339,7 +4341,7 @@ function eAct(dt, A, a, def, k0, k, local) {
       eLine(mid, Math.atan2(P.x - from.x, P.z - from.z), rand(-.3, .3), Math.max(1.2, from.distanceTo(P)), ECOL.violet, .28, .08);
       const qp = new THREE.Vector3(q.x, rand(.8, 1.5), q.z);
       eLine(qp, rand(0, Math.PI), rand(-1, 1), 2.4, ECOL.violet, .3, .08); kSpark(qp, ECOL.violet, 1.1, .15); kSpark(qp, ECOL.hot, .4, .1);
-      sfxAt('shino_slash', P, local ? .65 : .4, 1.5 + i * .06);
+      if (i === 0) sfxAt('eila_zero_cuts', P, local ? .85 : .5, 1.1);
       hit(d, Z.cut * ED, { remote: A !== player, mul: awMul(A) });      // ZERO BREAK 自身ではマーカーを増やさない（事前に3つ貯める）
     }
     // 最後に巨大な紫刃で一閃（3スタックで +20% して消費）
@@ -4358,7 +4360,7 @@ function eAct(dt, A, a, def, k0, k, local) {
       for (const yy of [A.yaw, A.yaw + Math.PI / 2]) { eLine(qc, yy, Math.PI / 2, 4.5, ECOL.violet, .45, .35); eLine(qc, yy, Math.PI / 2, 4.5, ECOL.hot, .3, .06); }
       eLine(new THREE.Vector3(q.x, 1.1, q.z), A.yaw + Math.PI / 2, .6, 3.6, ECOL.violet, .4, .1);
       kSpark(new THREE.Vector3(q.x, 1.2, q.z), ECOL.violet, 2.2, .26); kSpark(new THREE.Vector3(q.x, 1.2, q.z), ECOL.hot, .7, .14);
-      sfxAt('golem_slam', q, local ? .7 : .45, 1.4); sfxAt('shino_skill1', P, local ? .9 : .6, .9);
+      sfxAt('eila_zero_fin', q, local ? 1 : .6);
       hit(d, Z.fin * ED * (bonus ? 1 + Z.bonus : 1), { big: true, crit: true, remote: A !== player, mul: awMul(A) });
       eKnock(d, P, E.knock.mid);
       if (local) E_HS.t = .07;
@@ -4431,7 +4433,7 @@ function eFrame(dt) {
   const hud = $('eMarkHud'); if (hud) hud.textContent = near ? `残光 ${'◆'.repeat(near.n)}${'◇'.repeat(E.mark.max - near.n)}  ${near.t.toFixed(1)}s` : '';
   // ゴーレムを倒したら勝利ポーズ（仮）
   const dead = !!golem && golem.state === 'dead';
-  if (dead && !eGolemWasDead && !player.act && PV.hp > 0) { player.act = { name: 'win', t: 0 }; player.lastAct = 'win'; say('……任務完了。', { relaxed_eye: .3 }); }
+  if (dead && !eGolemWasDead && !player.act && PV.hp > 0) { player.act = { name: 'win', t: 0 }; player.lastAct = 'win'; say('……任務完了。', { relaxed_eye: .3 }); SFX.play('eila_sheathe', .7); }
   eGolemWasDead = dead;
   eBladeTick(dt);
 }
@@ -5351,7 +5353,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129133650', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129134230', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -5611,7 +5613,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129133650', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129134230', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -5960,7 +5962,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129133650', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129134230', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
