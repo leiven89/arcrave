@@ -42,25 +42,79 @@
   #game{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:#000;z-index:10}
   body.playing #game{display:block}
   body.playing .wrap,body.playing #sky{visibility:hidden}
+  /* ---- タイトルロゴの登場：横一文字の光 → プラズマが弾ける → ロゴがにじみから結像 → 光が走る ---- */
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .lg-vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 45% at 50% 40%,rgba(130,40,220,.32),rgba(60,10,120,.12) 45%,transparent 70%);opacity:0;animation:lgFade 1.6s .5s ease-out forwards}
+  .logo{position:relative;width:100%}
+  .lg-stage{position:relative;width:min(96vw,1120px);aspect-ratio:1672/941;margin:0 auto;display:grid;place-items:center;animation:lgShake .4s .62s linear both}
+  .lg-plasma{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;opacity:0;transform:scale(0,.04);
+    animation:lgPlasma 1.5s .22s cubic-bezier(.2,.8,.2,1) forwards,lgPulse 4.5s 1.72s ease-in-out infinite}
+  .lg-flash{position:absolute;left:50%;top:52.7%;width:26%;aspect-ratio:1;border-radius:50%;pointer-events:none;opacity:0;mix-blend-mode:screen;transform:translate(-50%,-50%) scale(0);
+    background:radial-gradient(circle,#fff 0,rgba(255,225,255,.95) 18%,rgba(205,110,255,.5) 42%,transparent 70%);animation:lgFlash .85s .5s ease-out forwards}
+  .lg-mark{position:relative;width:62%;transform:translateY(-1.5%)}
+  .lg-mark img{display:block;width:100%;height:auto}
+  .lg-logo{opacity:0;animation:lgLogo 1s .62s cubic-bezier(.16,1,.3,1) forwards}
+  .lg-g{position:absolute;inset:0;opacity:0;mix-blend-mode:screen;pointer-events:none}
+  .lg-g1{filter:hue-rotate(-60deg) brightness(1.6);animation:lgGlitchA .42s .62s steps(6) forwards}
+  .lg-g2{filter:hue-rotate(80deg) brightness(1.6);animation:lgGlitchB .42s .62s steps(6) forwards}
+  .lg-shine{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+    background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%) no-repeat;background-size:260% 100%;background-position:150% 0;
+    -webkit-mask:url(title/logo.webp) center/100% 100% no-repeat;mask:url(title/logo.webp) center/100% 100% no-repeat;animation:lgShine 6s 1.55s ease-in-out infinite}
+  .logo .sub{opacity:0;animation:lgFade .9s 1.5s ease-out forwards;margin-top:-.4em;text-shadow:0 0 14px rgba(150,70,255,.6)}
+  .bottom{opacity:0;animation:lgFade .9s 1.8s ease-out forwards}
+  .lg-stage.flare .lg-plasma{animation:lgFlare .9s ease-out,lgPulse 4.5s .9s ease-in-out infinite}
+  .lg-stage.flare .lg-flash{animation:lgFlash2 .8s ease-out}
+  @keyframes lgPlasma{0%{opacity:0;transform:scale(0,.04)}16%{opacity:1;transform:scale(1.06,.05);filter:brightness(3)}36%{transform:scale(1.03,1.1);filter:brightness(2.2)}100%{opacity:.9;transform:scale(1);filter:brightness(1)}}
+  @keyframes lgPulse{0%,100%{opacity:.9;transform:scale(1)}50%{opacity:.72;transform:scale(1.025)}}
+  @keyframes lgFlare{0%{opacity:.9;transform:scale(1);filter:brightness(1)}20%{opacity:1;transform:scale(1.06);filter:brightness(2.4)}100%{opacity:.9;transform:scale(1);filter:brightness(1)}}
+  @keyframes lgFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(0)}22%{opacity:1;transform:translate(-50%,-50%) scale(2.3)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.4)}}
+  @keyframes lgFlash2{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}25%{opacity:.85;transform:translate(-50%,-50%) scale(2)}100%{opacity:0;transform:translate(-50%,-50%) scale(3)}}
+  @keyframes lgLogo{0%{opacity:0;transform:scale(1.32);filter:blur(14px) brightness(3)}22%{opacity:1}55%{filter:blur(0) brightness(1.7)}100%{opacity:1;transform:scale(1);filter:blur(0) brightness(1) drop-shadow(0 0 16px rgba(190,90,255,.65))}}
+  @keyframes lgGlitchA{0%{opacity:0}17%{opacity:.85;transform:translate(-2.2%,.6%)}50%{opacity:.6;transform:translate(1.4%,-.4%)}83%{opacity:.4;transform:translate(-.6%,0)}100%{opacity:0;transform:none}}
+  @keyframes lgGlitchB{0%{opacity:0}17%{opacity:.8;transform:translate(2%,-.5%)}50%{opacity:.55;transform:translate(-1.2%,.5%)}83%{opacity:.35;transform:translate(.5%,0)}100%{opacity:0;transform:none}}
+  @keyframes lgShine{0%{background-position:150% 0}16%,100%{background-position:-60% 0}}
+  @keyframes lgShake{0%,100%{transform:none}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
+  @keyframes lgFade{to{opacity:1}}
+  #snd{position:fixed;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:5;font:700 12px/1 var(--latin);letter-spacing:.16em;color:var(--ink);
+    background:rgba(20,10,40,.6);border:1px solid rgba(200,140,255,.5);border-radius:4px;padding:9px 12px;cursor:pointer}
+  #snd:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  body.playing #snd,body.playing .lg-vig{display:none}
+  /* ロゴに合わせて、開始ボタンと移動ボタンも紫に */
+  #start{color:#fff;background:linear-gradient(120deg,#6a2cff,#c13cff 55%,#ff5ad8);box-shadow:0 0 30px rgba(190,70,255,.55),inset 0 0 0 1px rgba(255,255,255,.25);text-shadow:0 0 10px rgba(255,255,255,.5)}
+  nav a{border-color:rgba(200,140,255,.38);background:rgba(30,12,56,.55)}
+  nav a:hover,nav a:focus-visible{border-color:#d58cff}
+  @media (prefers-reduced-motion:reduce){
+    .lg-stage,.lg-plasma,.lg-flash,.lg-logo,.lg-g,.lg-shine,.logo .sub,.bottom,.lg-vig{animation:none!important}
+    .lg-plasma{opacity:.9;transform:none}.lg-logo,.logo .sub,.bottom,.lg-vig{opacity:1}
+  }
 </style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="wrap">
   <div class="logo">
-    <small>ARC RAVE // UNIT 09</small>
-    <h1>アークレイヴ</h1>
+    <h1 class="sr">アークレイヴ（ARCRAVE）</h1>
+    <div class="lg-stage" id="lgStage" aria-hidden="true">
+      <img class="lg-plasma" src="title/plasma.webp" alt="">
+      <div class="lg-flash"></div>
+      <div class="lg-mark">
+        <img class="lg-logo" src="title/logo.webp" alt="">
+        <img class="lg-g lg-g1" src="title/logo.webp" alt="">
+        <img class="lg-g lg-g2" src="title/logo.webp" alt="">
+        <div class="lg-shine"></div>
+      </div>
+    </div>
     <div class="sub">白夜に咲く、<b>氷の約束</b></div>
   </div>
   <div class="bottom">
     <label class="name">プレイヤー名 <input id="name" maxlength="12" autocomplete="nickname"></label>
     <button id="start" type="button">TAP TO START</button>
     <nav aria-label="画面へ直接移動">
-      <a href="lobby.html?v=20261129134230">ロビー</a>
-      <a href="walk.html?v=20261129134230">出撃：ノエルベルク</a>
-      <a href="gacha.html?v=20261129134230">ガチャ</a>
-      <a href="select.html?v=20261129134230">キャラ選択</a>
-      <a href="fortuna.html?v=20261129134230">新キャラPV</a>
+      <a href="lobby.html?v=20261129140339">ロビー</a>
+      <a href="walk.html?v=20261129140339">出撃：ノエルベルク</a>
+      <a href="gacha.html?v=20261129140339">ガチャ</a>
+      <a href="select.html?v=20261129140339">キャラ選択</a>
+      <a href="fortuna.html?v=20261129140339">新キャラPV</a>
     </nav>
     <p class="note">初回はキャラクターデータ（約12MB）の読み込みに少し時間がかかります。出撃中は、同じ時間に出撃しているプレイヤーと一緒に街を歩けます。名前はほかのプレイヤーに表示されます。</p>
     <div id="online">オンライン：準備中</div>
@@ -78,7 +132,7 @@ const CHANNEL = 'noelberg-v1' + ((new URLSearchParams(location.search).get('ch')
 const $ = id => document.getElementById(id);
 const game = $('game');
 function play(href) { game.src = href; document.body.classList.add('playing'); }
-$('start').addEventListener('click', () => play('lobby.html?v=20261129134230'));
+$('start').addEventListener('click', () => play('lobby.html?v=20261129140339'));
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); play(a.getAttribute('href')); }));
 
 /* ---- プレイヤー名（この端末に保存） ---- */
@@ -300,6 +354,44 @@ async function redeemInvite(code) {
   el.style.cssText = 'position:fixed;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:20;padding:12px 18px;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;font:700 14px/1.6 sans-serif;color:#1a0d02;background:linear-gradient(120deg,#fff1c4,#ffd77a);border-radius:4px;box-shadow:0 0 24px rgba(255,215,122,.6)';
   el.textContent = r ? `${r.who} さん、${r.name}の使用権を受け取りました！ キャラ選択で選べます。` : '招待コードが違うようです。キャラ選択画面の「招待コード」から入力してください。';
   document.body.appendChild(el); setTimeout(() => el.remove(), 9000);
+})();
+</script>
+<div class="lg-vig" aria-hidden="true"></div>
+<button id="snd" type="button" aria-label="タイトルの音（BGM・タイトルコール）">♪ ON</button>
+<script>
+/* タイトルの音：BGM（bgm/title.mp3）と、ランダムのタイトルコール（voice/title）。
+   ブラウザは操作の前に音を出せないことが多いので、出せないときは最初のタップ・キー入力で鳴らす。ゲームが始まったら BGM は消える */
+(() => {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const CALLS = ['call_shino.mp3', 'call_karen.mp3', 'call_fortuna.mp3', 'call_eila.mp3', 'title_all.wav'].map(n => 'voice/title/' + n);
+  const BGM = 'bgm/title.mp3', btn = document.getElementById('snd'), stage = document.getElementById('lgStage');
+  let on = true; try { on = localStorage.getItem('arc_title_snd') !== '0'; } catch (e) {}
+  const ac = new AC(), master = ac.createGain(), bgmG = ac.createGain(); master.gain.value = on ? 1 : 0; bgmG.gain.value = 0; bgmG.connect(master); master.connect(ac.destination);
+  const bufs = {}, load = u => bufs[u] ||= fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(a => ac.decodeAudioData(a)).catch(() => null);
+  const call = CALLS[Math.floor(Math.random() * CALLS.length)]; load(BGM); load(call);
+  const t0 = performance.now(); let started = false, stopped = false, bgm = null;
+  const label = () => { btn.textContent = on ? '♪ ON' : '♪ OFF'; };
+  const flare = () => { if (!stage) return; stage.classList.remove('flare'); void stage.offsetWidth; stage.classList.add('flare'); };
+  async function start(fromTap) {
+    if (started || stopped) return; started = true;
+    try { await ac.resume(); } catch (e) {}
+    load(BGM).then(b => { if (!b || stopped) return; bgm = ac.createBufferSource(); bgm.buffer = b; bgm.loop = true; bgm.connect(bgmG); bgm.start();
+      bgmG.gain.setValueAtTime(0, ac.currentTime); bgmG.gain.linearRampToValueAtTime(.4, ac.currentTime + 1.6); });
+    const wait = fromTap ? 120 : Math.max(0, 650 - (performance.now() - t0));      // 自動で鳴らせたときは、ロゴが現れる瞬間に合わせる
+    setTimeout(() => load(call).then(b => { if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1; s.buffer = b; s.connect(g); g.connect(master); s.start(); if (fromTap) flare(); }), wait);
+  }
+  function stopBgm() {
+    stopped = true; const t = ac.currentTime; bgmG.gain.cancelScheduledValues(t); bgmG.gain.setValueAtTime(bgmG.gain.value, t); bgmG.gain.linearRampToValueAtTime(0, t + 1.2);
+    setTimeout(() => { try { bgm?.stop(); } catch (e) {} }, 1400);
+  }
+  // 自動で鳴らせるか試す（以前このページで操作していれば鳴ることがある）
+  ac.resume().catch(() => {}); setTimeout(() => { if (ac.state === 'running') start(false); }, 250);
+  const first = () => start(true);
+  addEventListener('pointerdown', first, { capture: true, once: true }); addEventListener('keydown', first, { capture: true, once: true });
+  btn.addEventListener('click', () => { on = !on; label(); master.gain.setTargetAtTime(on ? 1 : 0, ac.currentTime, .05); try { localStorage.setItem('arc_title_snd', on ? '1' : '0'); } catch (e) {} });
+  label();
+  window.__titleSnd = () => ({ state: ac.state, started, stopped, call, on });      // 確認用
+  new MutationObserver(() => { if (document.body.classList.contains('playing') && !stopped) stopBgm(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
 </script>
 </body>
