@@ -359,7 +359,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261129022539">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261129022539">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261129132021">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261129132021">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -1924,7 +1924,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129022539');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129132021');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -4456,30 +4456,75 @@ function eFrame(dt) {
   eBladeTick(dt);
 }
 
-/* 短剣（Tripo 製。ファイル名は Eila_Katana のまま）。柄の中ほどが原点、刀身が +Z を向く。 */
+/* ---- エイラの光刀（仮・コードで作るモデル）：柄の中ほどが原点、刀身が +Z、刃（反りの外側）が +Y。単位 m（全長 約96cm） ----
+   刀身は紫に光る芯＋外側のにじみ、鍔は黒い金属に紫の光の輪、柄は黒に紫の巻き */
+function eMakeKatana() {
+  const g = new THREE.Group();
+  const Z0 = .125, L = .72, SORI = .024;      // 刀身の付け根・長さ・反り（切っ先が峰側へ寄る量）
+  // 刀身の形（横から見た輪郭：x＝刀身の向き、y＝刃側が +）。付け根は幅 2.8cm、切っ先へ向けて細く、最後は斜めに尖る
+  const N = 20, edge = [], spine = [];
+  for (let i = 0; i <= N; i++) { const t = i / N, z = Z0 + t * L * .9; edge.push([z, .015 - t * .004]); spine.push([z, -.012 + t * .003]); }
+  const sh = new THREE.Shape(); sh.moveTo(Z0, -.012);
+  for (const [x, y] of spine.slice(1)) sh.lineTo(x, y);
+  sh.quadraticCurveTo(Z0 + L * .985, -.008, Z0 + L, -.006);           // 切っ先（峰側はなだらか）
+  sh.quadraticCurveTo(Z0 + L * .95, .009, edge[N][0], edge[N][1]);   // 切っ先（刃側はふくらむ）
+  for (const [x, y] of edge.slice(0, -1).reverse()) sh.lineTo(x, y);
+  sh.lineTo(Z0, -.012);
+  const bend = geo => {            // 形を刀の向きに回し、反りをつける
+    geo.rotateY(-Math.PI / 2); geo.translate(.003, 0, 0);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) { const t = Math.max(0, (p.getZ(i) - Z0) / L); p.setY(i, p.getY(i) - SORI * t * t); }
+    p.needsUpdate = true; geo.computeVertexNormals(); return geo;
+  };
+  const blade = bend(new THREE.ExtrudeGeometry(sh, { depth: .006, bevelEnabled: true, bevelThickness: .0015, bevelSize: .0015, bevelSegments: 1, curveSegments: 6 }));
+  const glowMat = (r, gg, b, op) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, gg, b), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+  const core = new THREE.Mesh(blade, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 1.15, 3.6), toneMapped: false }));        // 光る芯（白みのある紫）
+  const halo = new THREE.Mesh(blade, glowMat(1.3, .25, 2.6, .45)); halo.scale.set(3.2, 1.6, 1.0); halo.position.y = .0015;              // 外側の紫のにじみ
+  const halo2 = new THREE.Mesh(blade, glowMat(.6, .08, 1.4, .25)); halo2.scale.set(6, 2.4, 1.01);
+  // 刃先に沿った明るい線（刃文の代わり）
+  const edgeLine = new THREE.Mesh(bend(new THREE.ExtrudeGeometry((() => { const s = new THREE.Shape(); s.moveTo(Z0 + .01, .012); for (let i = 1; i <= N; i++) { const t = i / N; s.lineTo(Z0 + .01 + t * (L * .9 - .01), .014 - t * .004); } for (let i = N; i >= 0; i--) { const t = i / N; s.lineTo(Z0 + .01 + t * (L * .9 - .01), .011 - t * .004); } return s; })(), { depth: .0075, bevelEnabled: false })), glowMat(3.2, 2.6, 4.0, .9));
+  edgeLine.position.x = -.00075;
+  // はばき・鍔・柄・柄頭
+  const metal = new THREE.MeshStandardMaterial({ color: 0x1a1024, metalness: .85, roughness: .32 });
+  const habaki = new THREE.Mesh(new THREE.BoxGeometry(.012, .032, .02), new THREE.MeshStandardMaterial({ color: 0x8a5cff, emissive: 0x5a20c0, emissiveIntensity: 1.2, metalness: .6, roughness: .3 })); habaki.position.set(0, .0015, Z0 + .008);
+  const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(.042, .042, .007, 8), metal); tsuba.rotation.x = Math.PI / 2; tsuba.rotation.y = Math.PI / 8; tsuba.position.z = Z0 - .006;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.038, .0028, 6, 32), glowMat(1.6, .45, 3.0, .95)); ring.position.z = Z0 - .006;
+  const tsuka = new THREE.Mesh(new THREE.CylinderGeometry(.0145, .0135, .235, 10), new THREE.MeshStandardMaterial({ color: 0x120a1c, roughness: .8 })); tsuka.rotation.x = Math.PI / 2; tsuka.position.z = Z0 - .0105 - .1175;
+  tsuka.scale.set(1, 1, 1.25);      // 断面を少し楕円に
+  g.add(core, halo, halo2, edgeLine, habaki, tsuba, ring, tsuka);
+  for (let i = 0; i < 7; i++) {      // 柄巻（紫の菱）
+    const w = new THREE.Mesh(new THREE.TorusGeometry(.0152, .0022, 4, 12), new THREE.MeshStandardMaterial({ color: 0x6a2cff, emissive: 0x3a0ca0, emissiveIntensity: .9, roughness: .5 }));
+    w.position.z = Z0 - .03 - i * .031; w.scale.set(1, 1.25, 1); g.add(w);
+  }
+  const kashira = new THREE.Mesh(new THREE.CylinderGeometry(.016, .015, .016, 10), metal); kashira.rotation.x = Math.PI / 2; kashira.position.z = Z0 - .245; kashira.scale.set(1, 1, 1.25);
+  const gem = new THREE.Mesh(new THREE.SphereGeometry(.006, 10, 8), glowMat(2.4, .8, 3.6, 1)); gem.position.z = Z0 - .254;
+  g.add(kashira, gem);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
+  const guard = new THREE.Object3D(), tip = new THREE.Object3D();
+  guard.position.set(0, 0, Z0); tip.position.set(0, -SORI - .006, Z0 + L);
+  g.add(guard, tip);
+  return { model: g, guard, tip };
+}
+/* 光刀を右手に持たせる（前の短剣 GLB は使わない。試作フォルダの weapon/ に残している） */
 const swordQuery = new URLSearchParams(location.search);
-const swordLength = Number(swordQuery.get('wlen') || .45);      // 短剣：モデルの大きさ（1 で全長 約97cm → .45 で 約44cm）
+const swordLength = Number(swordQuery.get('wlen') || 1);      // 光刀の大きさ（1 で全長 約96cm）
 const swordRoll = Number(swordQuery.get('wroll'));
 const eSword = { ready: false, pivot: null, guard: null, tip: null, tilt: 0 };
 function eLoadSword() {
   const hand = vrm.humanoid.getNormalizedBoneNode('rightHand');
   if (!hand) return;
-  new GLTFLoader().load('./eila_dagger.glb', ({ scene: model }) => {
-    const pivot = new THREE.Group();
+  {
+    const { model, guard, tip } = eMakeKatana(), pivot = new THREE.Group();
     const middle = vrm.humanoid.getNormalizedBoneNode('rightMiddleProximal');
     if (middle) pivot.position.copy(middle.position).multiplyScalar(.78);
     else pivot.position.set(-.07, 0, 0);
     pivot.position.y -= .023;
     model.scale.setScalar(Number.isFinite(swordLength) ? THREE.MathUtils.clamp(swordLength, .3, 2) : 1);
     model.rotation.set(0, swordQuery.get('wflip') === '1' ? Math.PI : 0, Number.isFinite(swordRoll) ? swordRoll : 0, 'YXZ');
-    const guard = new THREE.Object3D(), tip = new THREE.Object3D();
-    guard.position.set(0, -.016, .142);
-    tip.position.set(-.0007, -.0655, .7653);
-    model.add(guard, tip);
     pivot.add(model);
     hand.add(pivot);
     Object.assign(eSword, { ready: true, pivot, guard, tip, p0: pivot.position.clone(), scale: model.scale.x });
-  }, undefined, err => console.warn('[eila] 刀を読み込めませんでした', err));
+  }
 }
 function eSwordTick(dt, fighting) {
   if (!eSword.ready) return;
@@ -4495,7 +4540,7 @@ function eSwordTick(dt, fighting) {
    左手の光刃は通常2だけ（eBladeTick）。前腕の向きに伸びる。
    座標は胸の向きを基準にした [右, 上, 前]。位置の長さは腕の長さ（肩〜手首）を 1 とし、原点は両肩の中点
    ===================================================================== */
-const ESW_GRIP = { r: .06 };      // 短剣のモデル上で、右手が握る位置（モデル原点からの距離。刀身側が +。モデルの大きさを掛けて使う）
+const ESW_GRIP = { r: .06 };      // 光刀のモデル上で、右手が握る位置（柄の中ほどからの距離。鍔のすぐ手前。モデルの大きさを掛けて使う）
 const eTh = (deg, up = 0) => { const t = deg * Math.PI / 180; return [Math.sin(t), up, Math.cos(t)]; };   // 水平の向き：0°=前、+90°=右
 const ESW_LG = [-.12, -.3, .5];      // 左手の構え：胸の前で手を開く
 const ESW_BASE = {
@@ -4656,7 +4701,7 @@ function eBladeTick(dt) {
     if (onSword) b.base.copy(_eA); else b.base.copy(_eA).addScaledVector(_eDir, .06);
     b.tip.copy(b.base).addScaledVector(_eDir, L);
     b.g.visible = true; b.g.position.copy(b.base); b.g.quaternion.setFromUnitVectors(_eUp, _eDir);
-    const wid = (onSword ? .5 : 1) * (1 + (len - .75) * .6);      // 短剣の光は細く
+    const wid = (onSword ? .35 : 1) * (1 + (len - .75) * .6);      // 光刀は刀身自体が光るので、まとう光は細く
     b.g.scale.set(wid, L, wid);
     b.glow.material.opacity = .55 * b.on; b.core.material.opacity = b.on;
     // 振った軌跡：刃の先が速く動いたときだけ帯を残す（数は寿命で自然に上限がかかる）
@@ -5321,7 +5366,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129022539', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129132021', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -5581,7 +5626,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129022539', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129132021', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -5930,7 +5975,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129022539', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129132021', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
