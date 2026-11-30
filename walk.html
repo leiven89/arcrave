@@ -297,6 +297,8 @@
 .lcm .lcmt{flex:1;min-width:0}.lcm small{font-size:10px;letter-spacing:.15em;color:#c9a8ff;margin-right:6px}.lcm b{font-size:13px;color:#f6efe2}
 .lcm span{display:block;font-size:11px;color:#b9a98f;margin-top:2px}.lcm button{flex:none;min-width:78px;height:32px;font:700 12px sans-serif;border:1px solid rgba(255,215,122,.5);background:rgba(20,8,14,.7);color:#b9a98f;cursor:pointer}
 .lcm.ok button{background:linear-gradient(120deg,#fff1c4,#ffd77a);color:#1a0d02;border-color:#ffd77a}.lcm.got{opacity:.55}
+  #ecoBtn{height:40px;padding:0 11px;display:grid;place-items:center;font:800 12px var(--jp);letter-spacing:.05em;color:#bff3ff;cursor:pointer;opacity:.7}
+  #ecoBtn.on{color:#a6ffbe;opacity:1;box-shadow:inset 0 0 0 1px rgba(120,240,160,.55),0 0 12px rgba(120,240,160,.25)}
   #tutBtn{width:40px;height:40px;display:grid;place-items:center;font:800 17px var(--jp);color:#bff3ff;cursor:pointer}
   @media (max-aspect-ratio:1/1){ body #tut{top:236px} }
   @media (max-height:520px) and (min-aspect-ratio:1/1){ body #tut{width:min(400px,calc(100vw - 320px))} }
@@ -340,7 +342,7 @@
 <div id="stage"></div>
 <div id="fx"></div>
 <div id="top">
-  <button id="back" class="panel tap">◀ LOBBY</button><button id="tutBtn" class="panel tap" type="button" aria-label="チュートリアル" title="チュートリアル">？</button>
+  <button id="back" class="panel tap">◀ LOBBY</button><button id="tutBtn" class="panel tap" type="button" aria-label="チュートリアル" title="チュートリアル">？</button><button id="ecoBtn" class="panel tap" type="button" aria-pressed="false" title="省エネモード：30fps・画質ひかえめで、スマホの発熱と電池の減りをおさえる">省エネ</button>
   <div id="area"><small>AREA 01 // NOELBERG</small><b id="areaName">ノエルベルク</b></div>
 </div>
 <div id="cHud"><div class="chip"><i>◆</i><span>ルーチェコイン</span><b id="cCoin">0</b></div><button id="cMisB" type="button">ミッション<span id="cMisN"></span></button></div>
@@ -359,7 +361,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261130132409">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261130132409">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261130134106">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261130134106">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -1029,7 +1031,7 @@ const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 3
 const _db = renderer.getDrawingBufferSize(new THREE.Vector2());
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(_db.x, _db.y, { samples: 4, type: THREE.HalfFloatType }));
 composer.addPass(new RenderPass(scene, camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .6, .5, 1.0));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), .6, .5, 1.0); composer.addPass(bloomPass);
 composer.addPass(new OutputPass());
 
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
@@ -1671,6 +1673,21 @@ bakeBulbs();
 const moon = new THREE.DirectionalLight(0xdfe6ff, 1.15); moon.castShadow = true;
 moon.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 }); moon.shadow.normalBias = .03;
 scene.add(moon, moon.target);
+/* 省エネモード（発熱対策）：30fps・解像度1倍・光のにじみ（ブルーム）なし・影を粗く。設定は localStorage 'eco' に保存 */
+let ECO = (() => { try { return localStorage.getItem('eco') === '1'; } catch (e) { return false; } })();
+function applyEco() {
+  const pr = ECO ? 1 : Math.min(devicePixelRatio, MOBILE ? 1.25 : 1.5);
+  renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); composer.setPixelRatio(pr);
+  bloomPass.enabled = !ECO;
+  const ms = ECO ? 512 : (MOBILE ? 1024 : 2048);
+  if (moon.shadow.mapSize.x !== ms) { moon.shadow.mapSize.set(ms, ms); if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; } }
+  const b = $('ecoBtn'); b.classList.toggle('on', ECO); b.setAttribute('aria-pressed', ECO);
+}
+applyEco();
+$('ecoBtn').addEventListener('click', () => {
+  ECO = !ECO; try { localStorage.setItem('eco', ECO ? '1' : '0'); } catch (e) {}
+  applyEco(); netToast(ECO ? '省エネモード ON：30fps・画質ひかえめ（発熱をおさえます）' : '省エネモード OFF：通常の画質に戻しました');
+});
 scene.add(new THREE.HemisphereLight(0x8a9ad8, 0x40304a, .85));
 const warm = new THREE.DirectionalLight(0xffc890, .7); warm.position.set(-3, 4, -6); scene.add(warm);
 
@@ -1926,7 +1943,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130132409');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130134106');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -5356,7 +5373,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130132409', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130134106', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -5616,7 +5633,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130132409', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130134106', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -5965,7 +5982,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130132409', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130134106', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -6420,7 +6437,12 @@ if (DPARTY) document.querySelector('#dres a[href*="area=dungeon"]').remove();
 
 const clock = new THREE.Clock();
 let wallT = 0;
-function loop() { requestAnimationFrame(loop); tick(Math.min(clock.getDelta(), .05)); }
+let ecoAcc = 0;
+function loop() {
+  requestAnimationFrame(loop); let dt = clock.getDelta();
+  if (ECO) { ecoAcc += dt; if (ecoAcc < 1 / 30 - .004) return; dt = ecoAcc; ecoAcc = 0; }   // 省エネ：30fps に間引く（120Hz の画面でも 30 回だけ描く）
+  tick(Math.min(dt, .05));
+}
 function tick(dt) {
   if (E_HS.t > 0) { E_HS.t -= dt; dt *= .12; }      // エイラ：ZERO BREAK 最終段の短いヒットストップ（約0.07秒）
   wallT += dt; const t = wallT;
