@@ -49,6 +49,12 @@
   html.eila .sk i{text-shadow:0 0 10px rgba(190,120,255,.95)}
   html.eila #awk{background:radial-gradient(ellipse at center,rgba(170,90,255,.3),rgba(10,4,20,.78))}
   html.eila #sk_charge{display:none}
+  html.lucian #sub::before{content:"ルシアン";color:#e8c36a}
+  html.lucian .sk i{text-shadow:0 0 10px rgba(127,227,255,.95)}
+  html.lucian #awk{background:radial-gradient(ellipse at center,rgba(232,195,106,.28),rgba(5,4,12,.85))}
+  #lDark{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at center,rgba(5,4,12,.15) 20%,rgba(5,4,12,.82) 75%)}
+  #lDark.on{opacity:1}
+  #lTest{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:40;padding:3px 12px;font:700 11px var(--en);letter-spacing:.2em;color:#141a3a;background:#e8c36a;border-radius:3px;pointer-events:none}
   #eMarkHud{position:fixed;left:50%;top:30px;transform:translateX(-50%);z-index:40;font:700 12px var(--jp);color:#e6d4ff;text-shadow:0 1px 4px #000;pointer-events:none}
   #sub::before{content:"しの";display:block;font-family:var(--jp);font-size:11px;color:var(--cy);letter-spacing:.2em;margin-bottom:2px}
 
@@ -361,7 +367,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261130134106">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261130134106">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261130195139">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261130195139">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -402,11 +408,14 @@ import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
 // エイラも招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const EILA_OK = (() => { try { return !!localStorage.getItem('unlock_eila'); } catch (e) { return false; } })();
-const PARTNER = (() => { try { const p = localStorage.getItem('partner'); return p === 'karen' ? 'karen' : p === 'fortuna' && FORTUNA_OK ? 'fortuna' : p === 'eila' && EILA_OK ? 'eila' : 'shino'; } catch (e) { return 'shino'; } })();
-const chOf = c => c === 'karen' || c === 'fortuna' || c === 'eila' ? c : 'shino';      // 送られてきたキャラ名を確かめる
+// ルシアンも招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
+const LUCIAN_OK = (() => { try { return !!localStorage.getItem('unlock_lucian'); } catch (e) { return false; } })();
+const PARTNER =(() => { try { const p = localStorage.getItem('partner'); return p === 'karen' ? 'karen' : p === 'fortuna' && FORTUNA_OK ? 'fortuna' : p === 'eila' && EILA_OK ? 'eila' : p === 'lucian' && LUCIAN_OK ? 'lucian' : 'shino'; } catch (e) { return 'shino'; } })();
+const chOf = c => c === 'karen' || c === 'fortuna' || c === 'eila' || c === 'lucian' ? c : 'shino';      // 送られてきたキャラ名を確かめる
 document.documentElement.classList.toggle('karen', PARTNER === 'karen');
 document.documentElement.classList.toggle('fortuna', PARTNER === 'fortuna');
 document.documentElement.classList.toggle('eila', PARTNER === 'eila');
+document.documentElement.classList.toggle('lucian', PARTNER === 'lucian');
 // ダンジョン：walk.html?area=dungeon で開くと、街の代わりに地下迷宮になる
 const DUNGEON = new URLSearchParams(location.search).get('area') === 'dungeon';
 // カジノ：walk.html?area=casino で開くと、街の代わりにイベント会場のカジノになる（ほかのプレイヤーとも一緒に歩ける）
@@ -622,14 +631,14 @@ function shinoVoice(id) { const v = VOICE[id]; if (v && PARTNER === 'shino') SFX
 function sfxAt(n, pos, vol = 1, rate = 1) { const d = Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z); SFX.play(n, vol * Math.max(0, 1 - d / 24), rate); }
 // 技が始まった時の音
 function sfxAct(A, name) {
-  if (isF(A) || isE(A)) return;          // フォルトゥナ・エイラの音は技の中で鳴らす
+  if (isF(A) || isE(A) || isL(A)) return;          // フォルトゥナ・エイラ・ルシアンの音は技の中で鳴らす
   const k = isK(A), n = { s1: k ? 'karen_step' : null, s3: k ? 'karen_arpeggio' : 'shino_step', charge: k ? null : 'shino_charge' }[name];
   if (n) sfxAt(n, A.pos, A === player ? .9 : .6);
 }
 const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino' : 'noelberg';      // 同じ場所の人だけ表示する
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
-const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm' };
+const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm' };
 function fetchModel(id, onProgress) {
   return fetch(MODEL_URL[id] || MODEL_URL.shino).then(async r => {
     if (!r.ok) throw new Error(r.status + ' ' + r.url);
@@ -1816,7 +1825,7 @@ function animate(dt, t, st = player, turn = headTurn, hipsY = baseHipsY) {
   const w = st.walkW, run = st.runW;
   const G = gait(st.phase, run);
   const br = Math.sin(t * 1.6) * (1 - w);
-  const I0 = eSwordOn(st) ? E_IDLE : IDLE;      // エイラ（短剣あり）は短剣を構えた待機
+  const I0 = eSwordOn(st) ? E_IDLE : isL(st) ? L_IDLE : IDLE;      // エイラ（短剣あり）は短剣を構えた待機
   for (const n in I0) {
     const a = I0[n], b = G[n], bn = bone(n); if (!bn) continue;
     bn.rotation.set(lerp(a[0], b[0], w), lerp(a[1], b[1], w), lerp(a[2], b[2], w));
@@ -1836,8 +1845,9 @@ function animate(dt, t, st = player, turn = headTurn, hipsY = baseHipsY) {
     const c = side === 'left' && eSwordOn(st) ? lerp(c0, .95, st.eTwoW || 0) : c0;      // 左手の光刃が出ているときは拳
     for (const f of FINGERS) ['Proximal', 'Intermediate', 'Distal'].forEach((seg, i) => { const b = bone(side + f + seg); if (b) b.rotation.set(0, 0, sg * c * [1, 1.15, .8][i]); });
   }
+  lCarry(st);
   applyAction(st);
-  if (!eSwordPose(st, dt, br)) earIK((1 - Math.min(1, w * 1.6)) * (1 - (st.actW || 0)));      // エイラ（短剣あり）は右腕を短剣に、左腕を構えに合わせる
+  if (!eSwordPose(st, dt, br) && !isL(st)) earIK((1 - Math.min(1, w * 1.6)) * (1 - (st.actW || 0)));      // エイラ（短剣あり）は右腕を短剣に、左腕を構えに合わせる
 }
 
 /* =====================================================================
@@ -1869,6 +1879,7 @@ const EILA_VOICE = { 'はっ！': ['atk_1', 0.7, 0.03], 'そこ！': ['atk_2', 0
 function say(text, face = { relaxed_eye: .3, brow_relaxed: .4, happy_mouth: .3 }) {
   if (PARTNER === 'karen') { text = partnerLine(text)[0]; face = karenFace(face); }
   else if (PARTNER === 'fortuna') text = partnerLine(text)[0];
+  else if (PARTNER === 'lucian') { const e = LUCIAN_LINES[text] ?? (L_OWN.has(text) ? text : null); if (!e) return; text = e; }
   else if (PARTNER === 'eila') { const e = EILA_LINES[text] ?? (E_OWN.has(text) ? text : null); if (!e) return; text = e; }   // エイラ用のセリフだけ出す（しののセリフは出さない）
   clearTimeout(subT); speech = { chars: [...text], mora: toMora(text), i: 0, t: 0 };
   // 収録ボイスがあるセリフはそれを鳴らす（口パクは声が終わるまで続ける）
@@ -1900,6 +1911,11 @@ function updateFace(dt) {
   for (const n of ['happy_eye', 'relaxed_eye', 'brow_happy', 'brow_relaxed', 'happy_mouth', 'relaxed_mouth']) {
     let v = exT[n] ?? 0; if (n.endsWith('_mouth')) v *= (1 - mouthBusy);
     const w = set(n, v, 6); if (n.endsWith('_eye')) closed = Math.max(closed, w);
+  }
+  if (PARTNER === 'lucian') {
+    set('happy', Math.max(exT.happy_eye ?? 0, exT.brow_happy ?? 0) * .55 * (1 - mouthBusy * .4), 6);
+    set('relaxed', (exT.relaxed_eye ?? 0) * .7, 6); set('angry', exT.l_cold ?? 0, 6);
+    closed = Math.max(closed, exW.relaxed ?? 0, exW.happy ?? 0);
   }
   blinkT -= dt; if (blinkT < 0) { blinkV += dt * 14; if (blinkV > 2) { blinkV = 0; blinkT = rand(1.8, 4.5); } }
   em.setValue('blink', (blinkV ? (blinkV < 1 ? blinkV : 2 - blinkV) : 0) * (1 - closed));
@@ -1943,7 +1959,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130134106');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130195139');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -2341,7 +2357,7 @@ function netTick(dt, t) {
     if (r.act) actTick(dt, r);
     r.awakenT = Math.max(0, r.awakenT - dt);
     r.claws ||= makeClaws(); updateClaws((r.pos.z > TRAIN.z0 - .4 || !!r.act) && r.ch === 'shino', r.claws, r.vrm);
-    if (!r.aura) { r.aura = new THREE.Sprite(aura.material.clone()); r.aura.material.color.setRGB(...(r.ch === 'karen' ? [2.6, 1.3, .6] : r.ch === 'fortuna' ? [2.2, 1.5, 2.4] : [1.2, 2, 2.6])); r.aura.scale.copy(aura.scale); scene.add(r.aura); }
+    if (!r.aura) { r.aura = new THREE.Sprite(aura.material.clone()); r.aura.material.color.setRGB(...(r.ch === 'karen' ? [2.6, 1.3, .6] : r.ch === 'fortuna' ? [2.2, 1.5, 2.4] : r.ch === 'lucian' ? [2.4, 1.8, .8] : [1.2, 2, 2.6])); r.aura.scale.copy(aura.scale); scene.add(r.aura); }
     r.aura.material.opacity = damp(r.aura.material.opacity, r.awakenT > 0 ? .3 + Math.sin(t * 6) * .06 : r.charged ? .16 : 0, 5, dt);
     r.aura.position.set(r.pos.x, 1.1, r.pos.z); r.aura.visible = r.aura.material.opacity > .01;
     r.vrm.scene.position.set(r.pos.x, r.footY + (r.hopY || 0), r.pos.z); r.vrm.scene.rotation.y = r.yaw;
@@ -2374,6 +2390,7 @@ const SK_NAMES = {
   fortuna: { s1: 'スキル1《ルーレットショット》', s2: 'スキル2《ハットトリック》', s3: 'スキル3《コイントス・ステップ》', charge: '特殊《レイズ》', awaken: '覚醒《オールイン・ロイヤルフラッシュ》' },
   karen: { s1: 'スキル1《アドリブ・ステップ》', s2: 'スキル2《フェイク・フィナーレ》', s3: 'スキル3《トリック・アルペジオ》', charge: '特殊', awaken: '覚醒《カデンツァ・グランドショー》' },
   eila: { s1: 'スキル1《ファントム・ダッシュ》', s2: 'スキル2《セブンス・リッパー》', s3: 'スキル3《ZERO BREAK》', charge: '特殊', awaken: '覚醒' },
+  lucian: { s1: 'スキル1《マーズ・ストライク》', s2: 'スキル2《グラビティ・サーブ》', s3: 'スキル3《ルナ・ティータイム》', charge: '特殊《メテオ・シャワー》', awaken: '覚醒《イベント・ホライズン》' },
 };
 for (const id in SK) SK[id].name = SK_NAMES[PARTNER][id];
 if (PARTNER === 'karen') {
@@ -2393,6 +2410,14 @@ if (PARTNER === 'fortuna') {
     const e = $(id); e.querySelector('i').textContent = ch; e.querySelector('small').textContent = sm; e.setAttribute('aria-label', al);
   }
   SFX.preload(['call_s1', 'call_s2', 'call_s3', 'call_charge', 'call_awaken', 'jackpot', 'miss'].map(n => 'voice/fortuna/' + n));
+}
+if (PARTNER === 'lucian') {
+  $('awk').querySelector('b').textContent = '覚醒《イベント・ホライズン》'; $('awk').querySelector('small').textContent = 'EVENT  HORIZON';
+  $('sk_awaken').setAttribute('aria-label', '覚醒 イベント・ホライズン');
+  for (const [id, ch, sm, al] of [['sk_atk', '☄', 'コメット', '通常攻撃 コメット・サーブ'], ['sk_s1', '火', 'マーズ', 'スキル1 マーズ・ストライク'], ['sk_s2', '重', 'グラビティ', 'スキル2 グラビティ・サーブ'], ['sk_s3', '月', 'ルナ', 'スキル3 ルナ・ティータイム'], ['sk_charge', '流', 'メテオ', '特殊 メテオ・シャワー']]) {
+    const e = $(id); e.querySelector('i').textContent = ch; e.querySelector('small').textContent = sm; e.setAttribute('aria-label', al);
+  }
+  if (false) { const tag = document.createElement('div'); tag.id = 'lTest'; tag.textContent = 'TEST BUILD — LUCIAN ASTEL'; document.body.appendChild(tag); }
 }
 if (PARTNER === 'eila') {
   SFX.preload(['atk_1', 'atk_2', 'atk_3', 'skill_s1', 'skill_s2', 'skill_s3', 'win'].map(n => 'voice/eila/' + n));      // 技の声は先に読み込む
@@ -2770,7 +2795,7 @@ function hit(d, dmg, opt = {}) {
   else if (opt.def && !(d.defShownT > performance.now())) { d.defShownT = performance.now() + 1500; dmgText(p.clone().add(new THREE.Vector3(0, .35, 0)), '防御↓', 'ktag'); }
   if (opt.slow && !opt.freeze) dmgText(p.clone().add(new THREE.Vector3(0, .35, 0)), '鈍足', 'tag');
   if (opt.freeze) dmgText(p.clone().add(new THREE.Vector3(0, .35, 0)), '凍結', 'tag');
-  burst(p, opt.big ? 18 : 8, opt.big ? 3.5 : 2.2, 2.4, 1, opt.kc ? KBURST : PARTNER === 'eila' && !opt.remote ? ECOL.violet : ICE_COL);      // エイラの攻撃は紫の破片
+  burst(p, opt.big ? 18 : 8, opt.big ? 3.5 : 2.2, 2.4, 1, opt.kc ? KBURST : PARTNER === 'eila' && !opt.remote ? ECOL.violet : PARTNER === 'lucian' && !opt.remote ? LCOL.star : ICE_COL);      // エイラの攻撃は紫、ルシアンは星色の破片
   if (!toHost && d.hp <= 0) { d.hp = 0; d.deadT = 3; burst(p, 26, 4, 3.5, 1.4, PARTNER === 'eila' && !opt.remote ? ECOL.violet : ICE_COL); d.block.visible = false; }
   drawHp(d);
 }
@@ -2938,7 +2963,8 @@ function attack() {
   const n = CB.comboT > 0 ? (CB.combo % 3) + 1 : 1;
   if (PARTNER === 'eila') { if (n === 1) CB.eBridged = false; CB.combo = n; autoAim(E.aim); startAct('atk' + n); say(E_VOICE['atk' + n], { relaxed_eye: .15 }); return; }
   const walking = PARTNER === 'karen' && player.speed > .5;
-  CB.combo = n; if (!walking) autoAim(PARTNER === 'karen' ? 15 : PARTNER === 'fortuna' ? 12 : 5); startAct('atk' + n);
+  CB.combo = n; if (!walking) autoAim(PARTNER === 'karen' ? 15 : PARTNER === 'fortuna' ? 12 : PARTNER === 'lucian' ? 6 : 5); startAct('atk' + n);
+  if (PARTNER === 'lucian' && n === 3 && Math.random() < .5) say(pick(L_LINES.atk3), L_FACE);
   if (PARTNER === 'karen') say(K_ATK[n].line, { happy_eye: .35, brow_happy: .4, happy_mouth: .5 });
 }
 function useSkill(id) {
@@ -2947,6 +2973,7 @@ function useSkill(id) {
   if (PARTNER === 'karen') return kUseSkill(id);
   if (PARTNER === 'fortuna') return fUseSkill(id);
   if (PARTNER === 'eila') return eUseSkill(id);
+  if (PARTNER === 'lucian') return lUseSkill(id);
   if (CB.cd[id] > 0 || (player.act && !player.act.name.startsWith('atk'))) return;
   if (player.act) player.act = null;
   const enh = id !== 'charge' && enhanced();
@@ -2969,7 +2996,7 @@ function useAwaken() {
   if (player.act) player.act = null;
   CB.gauge = 0; startAct('awaken'); shinoVoice('awaken'); if (PARTNER === 'fortuna') fVoice('awaken');
   const c = $('awk'); c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 1700);
-  say('白夜に咲け……氷の約束。', { relaxed_eye: .1, brow_relaxed: .1 });
+  if (PARTNER !== 'lucian') say('白夜に咲け……氷の約束。', { relaxed_eye: .1, brow_relaxed: .1 });
 }
 
 // 技の途中で起きること（当たり・移動・効果）。A は技を出しているキャラ（自分 or ほかのプレイヤー）
@@ -2983,6 +3010,7 @@ function actTick(dt, A = player) {
   const P = A.pos, Y = A.yaw, aw = local ? CB.awakenT > 0 : (A.awakenT || 0) > 0;
   if (isE(A) && a.name !== 'awaken') eAct(dt, A, a, def, k0, k, local);      // エイラの覚醒は共通の処理（仮）
   else if (isF(A)) fAct(dt, A, a, def, k0, k, local);
+  else if (isL(A)) lAct(dt, A, a, def, k0, k, local);
   else if (isK(A) && KOWN.has(a.name)) kAct(dt, A, a, def, k0, k, local);
   else if (a.name.startsWith('atk')) {
     fwd(def.lunge, .25, .55);
@@ -3079,6 +3107,7 @@ aura.scale.set(2.2, 3.2, 1); scene.add(aura);
 if (PARTNER === 'karen') aura.material.color.setRGB(2.6, 1.3, .6);     // カレンの覚醒は暖色
 if (PARTNER === 'fortuna') aura.material.color.setRGB(2.2, 1.5, 2.4);   // フォルトゥナは金と紫
 if (PARTNER === 'eila') aura.material.color.setRGB(1.6, .5, 2.6);      // エイラは紫
+if (PARTNER === 'lucian') aura.material.color.setRGB(2.4, 1.8, .8);      // ルシアンは金
 const guardM = new THREE.Mesh(new THREE.IcosahedronGeometry(.95, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.3, 1.9), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, wireframe: true }));
 scene.add(guardM);
 
@@ -3281,7 +3310,7 @@ const K_ATK = [null,
   { dmg: 20, color: KCOL.red, size: .45, hand: -1, line: 'こっちこっち！' },
   { dmg: 35, color: KCOL.gold, size: .9, hand: 0, star: true, boom: 1.6, line: 'ざーんねん！' }];
 const K_ATK_RANGE = 15;
-const actOf = (A, name) => (isK(A) ? KACT : isF(A) ? FACT : isE(A) ? EACT : ACT)[name];
+const actOf = (A, name) => (isK(A) ? KACT : isF(A) ? FACT : isE(A) ? EACT : isL(A) ? LACT : ACT)[name];
 
 /* ---------- 見た目の部品：音符・紙吹雪・スポットライト・魔法陣 ---------- */
 const noteTex = ['♪', '♫', '♬'].map(ch => canvasTex(64, 64, (g, w, h) => { g.font = 'bold 50px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#fff'; g.shadowBlur = 8; g.fillStyle = '#fff'; g.fillText(ch, w / 2, h / 2 + 2); }));
@@ -3370,7 +3399,7 @@ function kNearest(A, from, range, yaw = null, deg = 360) {
   }
   return best;
 }
-function kHit(A, d, base, opt = {}) { hit(d, base, { ...opt, remote: A !== player, kc: !isF(A), mul: awMul(A) }); }
+function kHit(A, d, base, opt = {}) { hit(d, base, { ...opt, remote: A !== player, kc: !isF(A) && !isL(A), mul: awMul(A) }); }
 // 範囲攻撃（人形・敵・対戦相手・分身）。set があれば一度だけ当たる
 function kArea(A, x, z, r, base, opt = {}, set) {
   let n = 0;
@@ -3424,10 +3453,10 @@ function kShotsTick(dt) {
     if (!n) n = pvp(A, q => Math.hypot(q.x - S.pos.x, q.z - S.pos.z) < .75, S.dmg, { ...S.opt, kc: true, set: S.set, at: S.pos });
     if (n && S.boom) {                       // 星型の弾：当たったところで小爆発（まわりにも当たる）
       kArea(A, S.pos.x, S.pos.z, S.boom, S.dmg, S.opt, S.set);
-      groundRing(new THREE.Vector3(S.pos.x, 0, S.pos.z), S.boom, .45, KCOL.gold); confettiBurst(S.pos, 14, 2.2, 1.6); kSpark(S.pos, KCOL.gold, 1, .25);
+      const lc = isL(A); groundRing(new THREE.Vector3(S.pos.x, 0, S.pos.z), S.boom, .45, lc ? LCOL.pink : KCOL.gold); if (lc) burst(S.pos, 14, 3, 2.5, 1, LCOL.star); else confettiBurst(S.pos, 14, 2.2, 1.6); kSpark(S.pos, lc ? LCOL.pink : KCOL.gold, 1, .25);
     }
     if (n && S.onHit) S.onHit(S);
-    if (n || S.dist > S.range) { scene.remove(S.s); S.s.material.dispose(); kShots.splice(i, 1); if (isF(A)) kSpark(S.pos, S.s.material.color.toArray(), n ? .9 : .5, .3); else noteBurst(S.pos, n ? 5 : 2, 1.6, .3, .5); }
+    if (n || S.dist > S.range) { scene.remove(S.s); S.s.material.dispose(); kShots.splice(i, 1); if (isF(A) || isL(A)) kSpark(S.pos, S.s.material.color.toArray(), n ? .9 : .5, .3); else noteBurst(S.pos, n ? 5 : 2, 1.6, .3, .5); }
   }
 }
 // 手元から一発
@@ -3992,6 +4021,601 @@ function fFrame(dt) {
   for (const A of [player, ...remotes.values()]) {       // 覚醒中：金と紫の光が立ちのぼる
     if (!isF(A) || !(awOf(A))) continue;
     if (Math.random() < dt * 10) fSpark(new THREE.Vector3(A.pos.x + rand(-.6, .6), rand(.2, 1.8), A.pos.z + rand(-.6, .6)), Math.random() < .5 ? FCOL.gold : FCOL.violet, .3, .7);
+  }
+}
+
+/* =====================================================================
+   ルシアン・アステル（星の執事）。招待コードで解放
+   通常《コメット・サーブ》3段：銀のトレイから彗星を投げる。3段目は大きな彗星（当たると小爆発）
+   技1《マーズ・ストライク》：火星を落とし、地面に焼け跡を残す。長押しで火星が大きくなる（溜めている間は動けない）
+   技2《グラビティ・サーブ》：ブラックホール弾。敵に当たるか前方で広がり、敵を引き寄せて拘束し、連続ダメージ
+   技3《ルナ・ティータイム》：月を呼んで範囲の敵を浮かせ、殴る・蹴る・隕石を撃つ。最後にまとめて落とす
+   特殊《メテオ・シャワー》：前方に流れ星を降らせ、次の技を強化
+   覚醒《イベント・ホライズン》：周りが暗くなり、ブラックホールが敵を吸い寄せる。指を鳴らすと消し飛ぶ
+   ===================================================================== */
+const isL = A => A.ch === 'lucian';
+const LUC = {
+  cd: { s1: 8, s2: 11, s3: 13, charge: 10 },
+  // 通常：トレイ 45（行き・帰りで各1回）／横薙ぎ 80／ブラックホール 20×5 回＋はじけ 50。1体への合計 320（約2.0秒）
+  // ほかのキャラの1コンボ：しの 260（1.44秒）・カレン 225・フォルトゥナ 約175・エイラ 360。範囲攻撃なので、秒あたりはしのより少し低め
+  atk: [0, 45, 80, 20], orbPop: 50,
+  // 技1：溜めなしの火星／最大まで溜めたときの倍率／最大まで溜まる秒数／強化時の倍率／焼け跡（0.5 秒ごと）と残る秒数（溜めなし〜最大）
+  mars: 300, marsMax: 2.0, marsHold: 1.8, marsEnh: 1.5, scar: 26, scarLife: 4, scarLifeMax: 7,
+  // 技2：弾の最大距離／広がる半径／続く秒数／0.25 秒ごとのダメージ／最後のはじけ（強化時は Enh）
+  gRange: 10, gR: 2.6, gEnhR: 3.4, gLife: 2.4, gEnhLife: 3.2, gTick: 30, gTickEnh: 42, gPop: 90, gPopEnh: 140,
+  // 技3：浮かせる／パンチ×2／蹴り／回し蹴り／隕石×6／落下。半径と、強化時の倍率
+  moon: 80, punch: 35, kick: 45, spin: 60, rain: 20, land: 150, s3R: 4.5, s3REnh: 6, s3Enh: 1.4,
+  meteor: 52,
+  pull: 26, horizon: 820,
+};
+const LCOL = { cyan: [.9, 2.2, 2.9], pink: [2.6, .9, 2.2], gold: [2.6, 1.9, .7], red: [2.8, .7, .35], moon: [1.9, 2.0, 2.6], star: [1.6, 1.8, 2.8], violet: [1.3, .6, 2.4] };
+const L_IDLE = { ...IDLE,
+  neck: [0, 0, 0], head: [-.04, .05, -.04],
+  rightUpperArm: [0, .72, 1.02], rightLowerArm: [0, 2.05, 0], rightHand: [0, -.15, -.25],
+  leftUpperArm: [0, -.35, -1.15], leftLowerArm: [0, -1.5, 0], leftHand: [-1.45, 0, 0],
+};
+const L_TRAY = { leftUpperArm: L_IDLE.leftUpperArm, leftLowerArm: L_IDLE.leftLowerArm, leftHand: L_IDLE.leftHand };
+// 歩いている時も、左手のトレイは水平に持ったまま
+function lCarry(st) {
+  if (!isL(st)) return;
+  for (const n in L_TRAY) { const b = bone(n), p = L_TRAY[n]; if (b) b.rotation.set(p[0], p[1], p[2]); }
+}
+const L_LEG = { rightUpperLeg: [-.04, 0, .05], rightLowerLeg: [.12, 0, -.08], leftUpperLeg: [0, 0, -.05], leftLowerLeg: [0, 0, .08] };      // 脚を待機の形に戻す
+const L_GUARD = { rightUpperArm: [0, 1.1, .65], rightLowerArm: [0, 1.9, 0], leftUpperArm: [0, -1.1, -.65], leftLowerArm: [0, -1.9, 0], chest: [0, 0, 0] };      // 両こぶしを前に構える
+const LACT = {
+  ...ACT,
+  atk1: { dur: .55, hit: .32, poses: [           // 手のトレイを、円盤のように投げる
+    [0, { chest: [0, .35, 0], spine: [.05, .15, 0], leftUpperArm: [0, -1.25, -.55], leftLowerArm: [0, -1.7, 0], leftHand: [-1.45, 0, 0] }],
+    [.25, { chest: [0, .45, 0], spine: [.05, .2, 0], leftUpperArm: [0, -1.3, -.5], leftLowerArm: [0, -1.8, 0], leftHand: [-1.45, 0, 0] }],
+    [.42, { chest: [0, -.35, 0], spine: [.08, -.15, 0], leftUpperArm: [0, -.55, .05], leftLowerArm: [0, -.1, 0], leftHand: [-1.45, 0, 0] }],
+    [1, { chest: [0, -.15, 0], leftUpperArm: [0, -.4, -.7], leftLowerArm: [0, -.6, 0] }]] },
+  atk2: { dur: .5, hit: .38, poses: [            // 右手のブラックホールで横に薙ぐ
+    [0, { chest: [0, .4, 0], spine: [.05, .15, 0], rightUpperArm: [0, 1.55, .15], rightLowerArm: [0, 1.1, 0] }],
+    [.25, { chest: [0, .5, 0], spine: [.05, .2, 0], rightUpperArm: [0, 1.6, .1], rightLowerArm: [0, 1.2, 0] }],
+    [.5, { chest: [0, -.45, 0], spine: [.08, -.2, 0], rightUpperArm: [0, -.25, .05], rightLowerArm: [0, .1, 0], rightHand: [0, 0, -.2] }],
+    [1, { chest: [0, -.2, 0], rightUpperArm: [0, .3, .7], rightLowerArm: [0, .6, 0] }]] },
+  atk3: { dur: .95, hit: .3, poses: [            // 両手の間でブラックホールを大きくする
+    [0, { spine: [.05, 0, 0], rightUpperArm: [0, 1.15, .35], leftUpperArm: [0, -1.15, -.35], rightLowerArm: [0, .9, 0], leftLowerArm: [0, -.9, 0] }],
+    [.3, { spine: [.08, 0, 0], head: [.1, 0, 0], rightUpperArm: [0, 1.0, .1], leftUpperArm: [0, -1.0, -.1], rightLowerArm: [0, .5, 0], leftLowerArm: [0, -.5, 0] }],
+    [.8, { spine: [-.05, 0, 0], head: [-.05, 0, 0], rightUpperArm: [0, .55, -.15], leftUpperArm: [0, -.55, .15], rightLowerArm: [0, .15, 0], leftLowerArm: [0, -.15, 0] }],
+    [1, { rightUpperArm: [0, .72, 1.02], rightLowerArm: [0, 2.05, 0] }]] },
+  s1c: { dur: 99, hit: 0, poses: [               // 溜め：両手で火星を頭上に掲げる（この間は動けない）
+    [0, { head: [-.2, 0, 0], spine: [-.06, 0, 0], rightUpperArm: [0, .25, -1.2], leftUpperArm: [0, -.25, 1.2], rightLowerArm: [0, .5, 0], leftLowerArm: [0, -.5, 0] }]] },
+  s1: { dur: .6, hit: .25, poses: [               // 前へ投げ下ろす
+    [0, { head: [-.2, 0, 0], spine: [-.06, 0, 0], rightUpperArm: [0, .25, -1.2], leftUpperArm: [0, -.25, 1.2], rightLowerArm: [0, .5, 0], leftLowerArm: [0, -.5, 0] }],
+    [.3, { head: [.08, 0, 0], spine: [.18, 0, 0], rightUpperArm: [0, 1.3, .25], leftUpperArm: [0, -1.3, -.25], rightLowerArm: [0, .1, 0], leftLowerArm: [0, -.1, 0] }],
+    [1, { spine: [.05, 0, 0], rightUpperArm: [0, .72, 1.02], rightLowerArm: [0, 2.05, 0], leftUpperArm: [0, -.35, -1.15], leftLowerArm: [0, -1.5, 0] }]] },
+  s2: { dur: .65, hit: .4, poses: [              // 手のひらの上でブラックホールを作り、前へ押し出す
+    [0, { chest: [0, .25, 0], rightUpperArm: [0, .85, .55], rightLowerArm: [0, 1.5, 0], rightHand: [0, 0, .3] }],
+    [.3, { chest: [0, .3, 0], spine: [-.03, .1, 0], rightUpperArm: [0, .75, .45], rightLowerArm: [0, 1.7, 0], rightHand: [0, 0, .35] }],
+    [.45, { chest: [0, -.15, 0], spine: [.12, -.08, 0], rightUpperArm: [0, 1.45, -.05], rightLowerArm: [0, .1, 0], rightHand: [0, 0, -.25] }],
+    [1, { chest: [0, -.05, 0], rightUpperArm: [0, 1.0, .5], rightLowerArm: [0, .7, 0] }]] },
+  s3: { dur: 3.4, hit: 0, poses: [               // 月を呼ぶ → 浮いた敵へ跳んで、殴る・蹴る・回し蹴り → 隕石 → かかと落とし
+    [0, { ...L_LEG, head: [-.15, 0, 0], chest: [0, 0, 0], spine: [0, 0, 0], rightUpperArm: [0, .3, -1.15], rightLowerArm: [0, .4, 0], leftUpperArm: [0, -.35, -1.15], leftLowerArm: [0, -1.5, 0], _drop: [0], _spin: [0] }],
+    [.1, { ...L_LEG, head: [-.2, 0, 0], rightUpperArm: [0, .25, -1.25], rightLowerArm: [0, .3, 0], _drop: [0], _spin: [0] }],
+    [.15, { ...L_LEG, ...L_GUARD, head: [0, 0, 0], _drop: [-.35] }],
+    [.18, { ...L_LEG, ...L_GUARD, rightUpperArm: [0, 1.5, 0], rightLowerArm: [0, .05, 0], chest: [0, -.45, 0] }],
+    [.21, { ...L_LEG, ...L_GUARD }],
+    [.24, { ...L_LEG, ...L_GUARD, leftUpperArm: [0, -1.5, 0], leftLowerArm: [0, -.05, 0], chest: [0, .45, 0] }],
+    [.27, { ...L_LEG, ...L_GUARD, spine: [0, 0, 0] }],
+    [.3, { ...L_GUARD, rightUpperLeg: [-1.55, 0, .05], rightLowerLeg: [.1, 0, 0], leftUpperLeg: [.2, 0, -.05], leftLowerLeg: [.3, 0, 0], spine: [-.2, 0, 0], _drop: [-.45] }],
+    [.34, { ...L_LEG, ...L_GUARD, spine: [0, 0, 0], _spin: [0] }],
+    [.4, { ...L_GUARD, rightUpperLeg: [-1.3, 0, .5], rightLowerLeg: [.15, 0, 0], leftUpperLeg: [.15, 0, 0], leftLowerLeg: [.4, 0, 0], _spin: [Math.PI * 2], _drop: [-.5] }],
+    [.46, { ...L_LEG, chest: [0, 0, 0], rightUpperArm: [0, .5, -1.0], rightLowerArm: [0, .2, 0], leftUpperArm: [0, -.35, -1.15], leftLowerArm: [0, -1.5, 0], _drop: [-.6] }],
+    [.66, { ...L_LEG, rightUpperArm: [0, 1.35, -.3], rightLowerArm: [0, .05, 0], _drop: [-.6] }],
+    [.72, { rightUpperLeg: [-2.0, 0, .05], rightLowerLeg: [.05, 0, 0], leftUpperLeg: [.1, 0, 0], leftLowerLeg: [.2, 0, 0], spine: [-.15, 0, 0], rightUpperArm: [0, .2, .3], leftUpperArm: [0, -.2, -.3], rightLowerArm: [0, .3, 0], leftLowerArm: [0, -.3, 0], _drop: [-.7] }],
+    [.76, { rightUpperLeg: [-.3, 0, .05], rightLowerLeg: [.2, 0, 0], leftUpperLeg: [-.6, 0, 0], leftLowerLeg: [1.0, 0, 0], spine: [.35, 0, 0], _drop: [.05] }],
+    [.9, { ...L_LEG, spine: [.1, 0, 0], rightUpperArm: [0, .72, 1.02], rightLowerArm: [0, 2.05, 0], leftUpperArm: [0, -.35, -1.15], leftLowerArm: [0, -1.5, 0], _drop: [0] }],
+    [1, { ...L_LEG, spine: [0, 0, 0], chest: [0, 0, 0], head: [0, 0, 0], _spin: [Math.PI * 2], _drop: [0] }]] },
+  charge: { dur: 1.2, hit: .85, poses: [         // 天を仰いで、流れ星を呼ぶ
+    [0, { head: [-.2, 0, 0], spine: [-.08, 0, 0], rightUpperArm: [0, .15, -1.2], rightLowerArm: [0, .2, 0] }],
+    [.75, { head: [-.28, 0, 0], spine: [-.12, 0, 0], rightUpperArm: [0, .1, -1.35], rightLowerArm: [0, .1, 0], rightHand: [0, 0, -.3] }],
+    [1, { rightUpperArm: [0, .72, 1.02], rightLowerArm: [0, 2.05, 0] }]] },
+  awaken: { dur: 3.0, hit: 0, poses: [           // 胸に手を当ててうつむき → 両手を広げる → 指を鳴らす
+    [0, { head: [.2, 0, 0], rightUpperArm: [0, .72, 1.02], rightLowerArm: [0, 2.05, 0] }],
+    [.12, { head: [.3, 0, 0], spine: [.08, 0, 0], rightUpperArm: [0, .72, 1.02], rightLowerArm: [0, 2.05, 0] }],
+    [.3, { head: [.12, 0, 0], spine: [-.05, 0, 0], rightUpperArm: [0, .25, .35], leftUpperArm: [0, -.25, -.35], rightLowerArm: [0, .2, 0], leftLowerArm: [0, -.2, 0] }],
+    [.68, { head: [.15, 0, 0], spine: [-.05, 0, 0], rightUpperArm: [0, .3, .3], leftUpperArm: [0, -.3, -.3], rightLowerArm: [0, .25, 0], leftLowerArm: [0, -.25, 0] }],
+    [.76, { head: [.05, 0, 0], rightUpperArm: [0, 1.0, -.15], rightLowerArm: [0, 1.7, 0], rightHand: [0, 0, -.2], leftUpperArm: [0, -.35, -1.15], leftLowerArm: [0, -1.5, 0] }],
+    [.82, { head: [.08, 0, 0], rightUpperArm: [0, 1.05, -.05], rightLowerArm: [0, 1.5, 0], rightHand: [0, 0, .25], leftUpperArm: [0, -.35, -1.15], leftLowerArm: [0, -1.5, 0] }],
+    [1, { rightUpperArm: [0, .72, 1.02], rightLowerArm: [0, 2.05, 0] }]] },
+};
+const L_LINES = {
+  atk3: ['お待たせしました。', 'どうぞ、召し上がれ。'],
+  s1: ['お待たせしました。焼きたての火星です。', '本日のメインディッシュです。'],
+  s2: ['ブラックホール、お届けします。', '少々、吸い込まれていてください。'],
+  s3: ['少々、浮いていてください。', 'では、おもてなしを。'],
+  s1c: ['焼き加減、調整中です。', '少々お待ちを。……大きめにいたします。'],
+  charge: ['流れ星、ご用意します。', '……願い事、お決まりですか？'],
+};
+// しののセリフ → ルシアンのセリフ（ないものは出さない）
+const LUCIAN_LINES = {
+  'ここがノエルベルク……。雪、きれいやね。ちょっと歩こっか。': 'ここがノエルベルクですか。……雪の夜は嫌いじゃないです。参りましょう、ご主人さま。',
+  'うしろに訓練場があるけん、技の練習も、ほかの人との手合わせもできるよ。': 'うしろに訓練場があるそうですよ。ボクの華麗な技、ご覧になります？',
+  '訓練場……。ここでは、ほかのしのとも手合わせできるけん。': 'お掃除の時間です。ボク、掃除はちょっと苦手ですけど。',
+  '……動いた？ 気をつけて、来るよ。': 'おや、動きました。ご主人さま、ボクの後ろへ。',
+  'あの石の……こっち見とる。': '石の分際で、ご主人さまを見るなんて。',
+  '……かたかった。でも、うちの勝ち。': 'お見事でした、ボクが。……あ、ご主人さまも。',
+  'ふう……おとなしゅうしとって。': 'はい、片付きました。……ほこりは残りましたけど。',
+  '石でも、凍らせれば割れるけん。': '石でも、星が落ちれば割れますよ。',
+  'う……やられた……。': 'っ……執事の服が汚れるじゃないですか。',
+  '……つよかね。次は負けんけん。': '今のは演出です。……本当ですよ？',
+  'いたた……。もう一回、やろ。': 'もう一度。今度は完璧に。',
+  '白夜に咲け……氷の約束。': '――ご主人さまに手を出したね。じゃあ、星ごと消えてもらおうか。',
+};
+const L_OWN = new Set(Object.values(L_LINES).flat());
+const L_FACE = { happy_eye: .3, brow_happy: .3, happy_mouth: .5 };
+
+/* ---- 小物：銀のトレイ・ティーカップ ---- */
+const lSilver = new THREE.MeshStandardMaterial({ color: 0xd8dde8, metalness: .95, roughness: .22 });
+const lTrayGeo = new THREE.CylinderGeometry(.19, .17, .012, 36), lRimGeo = new THREE.TorusGeometry(.19, .008, 6, 40);
+const lCupMat = new THREE.MeshStandardMaterial({ color: 0x1c2250, metalness: .2, roughness: .35, emissive: 0x2a1a60, emissiveIntensity: .5 });
+const lCupGeo = new THREE.CylinderGeometry(.04, .03, .055, 16), lTeaGeo = new THREE.CircleGeometry(.036, 16);
+const lTeaMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(...LCOL.star), toneMapped: false });
+function lProps(A) {
+  if (A.lp) return A.lp;
+  const tray = new THREE.Group(); tray.add(new THREE.Mesh(lTrayGeo, lSilver)); const rim = new THREE.Mesh(lRimGeo, lSilver); rim.rotation.x = Math.PI / 2; rim.position.y = .006; tray.add(rim);
+  tray.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(tray);
+  const cup = new THREE.Group(); cup.add(new THREE.Mesh(lCupGeo, lCupMat)); const tea = new THREE.Mesh(lTeaGeo, lTeaMat); tea.rotation.x = -Math.PI / 2; tea.position.y = .022; cup.add(tea); cup.visible = false; scene.add(cup);
+  return A.lp = { tray, cup };
+}
+const _lh = new THREE.Vector3(), _lm = new THREE.Vector3();
+function lPropsTick(A) {
+  const v = vOf(A), P = lProps(A);
+  if (!v) { P.tray.visible = P.cup.visible = false; return; }
+  const n = A.act?.name, hide = n === 'awaken' || n === 'atk3' || n === 's1c' || n === 's1' || n === 's3' || A.lTrayOut;
+  v.humanoid.getRawBoneNode('leftHand').getWorldPosition(_lh); (v.humanoid.getRawBoneNode('leftMiddleProximal') || v.humanoid.getRawBoneNode('leftHand')).getWorldPosition(_lm);
+  P.tray.visible = !hide && (v.scene.visible !== false);
+  P.tray.position.copy(_lh).lerp(_lm, 1.6); P.tray.position.y += .035; P.tray.rotation.set(0, A.yaw, 0);
+  P.cup.visible = false;
+  if (P.cup.visible) { v.humanoid.getRawBoneNode('rightHand').getWorldPosition(_lh); (v.humanoid.getRawBoneNode('rightMiddleProximal') || v.humanoid.getRawBoneNode('rightHand')).getWorldPosition(_lm); P.cup.position.copy(_lh).lerp(_lm, .9); P.cup.rotation.set(0, A.yaw, 0); }
+}
+const lTrayPos = A => (A.lp && A.lp.tray.visible) ? A.lp.tray.position.clone().add(new THREE.Vector3(0, .08, 0)) : fHand(A);
+
+/* ---- 当たり ---- */
+function lArea(A, x, z, r, base, opt = {}, set) {
+  let n = 0;
+  for (const d of aliveDummies()) if (Math.hypot(d.g.position.x - x, d.g.position.z - z) < r + .3 && !(set && set.has(d))) { set?.add(d); hit(d, base, { ...opt, remote: A !== player, mul: awMul(A) }); n++; }
+  return n + pvp(A, q => Math.hypot(q.x - x, q.z - z) < r, base, { ...opt, set, at: { x, z } });
+}
+const lAhead = (A, dist) => new THREE.Vector3(A.pos.x + Math.sin(A.yaw) * dist, 0, A.pos.z + Math.cos(A.yaw) * dist);
+function lTarget(A, range, fallback) {
+  const q = kNearest(A, A.pos, range, A.yaw, 160);
+  return q ? new THREE.Vector3(q.x, 0, q.z) : lAhead(A, fallback);
+}
+function lGlow(p, col, size, life, parent) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(...col), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  s.position.copy(p); s.scale.setScalar(size); return s;
+}
+
+/* ---- 通常1：トレイ投げ（まっすぐ飛んで、回りながら手元へ戻る） ---- */
+const lTrays = [];
+function lTrayThrow(A, local) {
+  const P = lProps(A), m = P.tray.clone(); m.visible = true; scene.add(m);
+  const tq = kNearest(A, A.pos, 6, A.yaw, 160), yaw = tq ? Math.atan2(tq.x - A.pos.x, tq.z - A.pos.z) : A.yaw;
+  A.lTrayOut = true;
+  lTrays.push({ A, m, yaw, t: 0, set: new Set(), back: false, local });
+  sfxAt('shino_step', A.pos, local ? .6 : .4, 1.4);
+}
+function lTrayTick(dt) {
+  for (let i = lTrays.length - 1; i >= 0; i--) {
+    const T = lTrays[i], A = T.A; T.t += dt;
+    const u = Math.min(1, T.t / .6), f = new THREE.Vector3(Math.sin(T.yaw), 0, Math.cos(T.yaw));
+    const p = new THREE.Vector3(A.pos.x, 1.05, A.pos.z).addScaledVector(f, 4.4 * Math.sin(Math.PI * u));
+    T.m.position.copy(p); T.m.rotation.set(.15, T.t * 28, 0);
+    if (u >= .5 && !T.back) { T.back = true; T.set.clear(); }
+    if (u < 1) { lArea(A, p.x, p.z, .9, LUC.atk[1], {}, T.set); if (Math.random() < .7) kSpark(p, Math.random() < .5 ? LCOL.cyan : [2, 2, 2.3], .35, .25); }
+    else { scene.remove(T.m); A.lTrayOut = false; kSpark(lTrayPos(A), LCOL.cyan, .5, .2); sfxAt('ui_tap', A.pos, T.local ? .5 : .3, 1.4); lTrays.splice(i, 1); }
+  }
+}
+/* ---- 通常2：ブラックホールで横薙ぎ ---- */
+const lOrbGeo = new THREE.SphereGeometry(1, 20, 12), lOrbMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+function lMiniHole(size) {
+  const g = new THREE.Group(); g.add(new THREE.Mesh(lOrbGeo, lOrbMat));
+  const disk = new THREE.Mesh(new THREE.RingGeometry(1.15, 2.6, 48), new THREE.MeshBasicMaterial({ map: lDiskTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+  disk.rotation.x = -Math.PI / 2 + .4; g.add(disk); g.userData.disk = disk; g.scale.setScalar(size); return g;
+}
+function lSweep(A, local) {
+  const P = A.pos, Y = A.yaw;
+  slash({ at: P, yaw: Y, roll: .08, dir: 1, radius: 1.7, arc: 3.6, width: .8, y: 1.1, fwd: .2, dur: .4, color: LCOL.violet });
+  slash({ at: P, yaw: Y, roll: .08, dir: 1, radius: 1.95, arc: 3.4, width: .25, y: 1.1, fwd: .2, dur: .35, color: LCOL.gold });
+  const h = lMiniHole(.2); scene.add(h);
+  addFx(h, .32, (o, k) => { const a = Y + 1.6 - k * 3.2; o.position.set(P.x + Math.sin(a) * 1.7, 1.1, P.z + Math.cos(a) * 1.7); o.userData.disk.rotation.z += .4; if (Math.random() < .8) kSpark(o.position, LCOL.violet, .35, .3); if (k >= 1) o.userData.disk.geometry.dispose(); });
+  let hn = 0;
+  for (const d of aliveDummies()) if (inCone(d, 2.6, 220, P, Y)) { hn++; hit(d, LUC.atk[2], { remote: !local, mul: awMul(A) }); eKnock(d, P, -.25); }
+  pvp(A, q => coneAt(q, 2.6, 220, P, Y), LUC.atk[2], {});
+  sfxAt('shino_slash', P, local ? .7 : .45, .75); sfxAt('karen_note', P, local ? .3 : .2, .5);
+}
+/* ---- 通常3：ブラックホールを大きくして、まわりに連続ダメージ ---- */
+const lOrbs = [];
+function lOrbStart(A, local) {
+  const h = lMiniHole(.15); scene.add(h);
+  lOrbs.push({ A, h, t: 0, next: .08, n: 0, local, set: null });
+  sfxAt('karen_awaken', A.pos, local ? .45 : .3, 1.6);
+}
+function lOrbTick(dt) {
+  for (let i = lOrbs.length - 1; i >= 0; i--) {
+    const O = lOrbs[i], A = O.A; O.t += dt;
+    const c = new THREE.Vector3(A.pos.x + Math.sin(A.yaw) * .55, 1.15, A.pos.z + Math.cos(A.yaw) * .55);
+    const grow = Math.min(1, O.t / .45), R = 2.7;
+    O.h.position.copy(c); O.h.scale.setScalar(.12 + .33 * (1 - Math.pow(1 - grow, 3)) + .03 * Math.sin(O.t * 30)); O.h.userData.disk.rotation.z += dt * 12;
+    for (let k = 0; k < 2; k++) { const a = rand(0, 7), from = new THREE.Vector3(A.pos.x + Math.cos(a) * R, rand(.2, 2), A.pos.z + Math.sin(a) * R), s = lGlow(from, Math.random() < .5 ? LCOL.violet : LCOL.gold, .25); addFx(s, .3, (o, kk) => o.position.lerpVectors(from, c, kk)); }
+    if (O.t >= O.next && O.n < 5) {          // 吸い込みながら 5 回
+      O.next += .11; O.n++;
+      for (const d of aliveDummies()) { const dd = Math.hypot(d.g.position.x - A.pos.x, d.g.position.z - A.pos.z); if (dd < R + .3) { hit(d, LUC.atk[3], { remote: !O.local, mul: awMul(A) }); if (dd > 1) eKnock(d, A.pos, -.18); } }
+      pvp(A, q => Math.hypot(q.x - A.pos.x, q.z - A.pos.z) < R, LUC.atk[3], {});
+      groundRing(A.pos, R, .3, LCOL.violet);
+    }
+    if (O.t > .7) {                          // はじける
+      lArea(A, A.pos.x, A.pos.z, R, LUC.orbPop, { big: true, crit: true });
+      groundRing(A.pos, R + .6, .55, LCOL.gold); burst(c, 26, 4, 3, 1.2, LCOL.violet); burst(c, 12, 3, 2.5, 1, LCOL.gold);
+      sfxAt('karen_boom', A.pos, O.local ? .8 : .5, 1.1);
+      scene.remove(O.h); O.h.userData.disk.geometry.dispose(); O.h.userData.disk.material.dispose(); lOrbs.splice(i, 1);
+    }
+  }
+}
+
+/* ---- 技1：マーズ・ストライク（長押しで大きくなる。溜めている間は動けない） ---- */
+let lMarsTex = null;
+const lMars = [], lScars = [];
+function lPlanetTex(c0, c1, bands) {
+  return canvasTex(256, 128, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, c0); gr.addColorStop(.5, c1); gr.addColorStop(1, c0); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < bands; i++) { g.fillStyle = `rgba(0,0,0,${.08 + Math.random() * .12})`; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 8 + Math.random() * 26, 4 + Math.random() * 10, 0, 0, 7); g.fill(); }
+  });
+}
+const lMarsR = (enh, p) => (enh ? 1.15 : .85) * (1 + 1.1 * p);      // 火星の半径（p：溜め 0〜1）
+function lMarsMesh() {
+  lMarsTex ||= lPlanetTex('#7a1d0c', '#d8542a', 40);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshStandardMaterial({ map: lMarsTex, emissive: 0xff4a1a, emissiveIntensity: .7, roughness: .8 }));
+  const halo = lGlow(new THREE.Vector3(), LCOL.red, 4.2); halo.material.opacity = .55; m.add(halo); scene.add(m); return m;
+}
+function lMarsDispose(m) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); m.children.forEach(c => c.material.dispose()); }
+// 溜め（自分・ほかのプレイヤー共通）：A.lc に溜めている火星を持つ
+function lChargeStart(A, a) {
+  lChargeEnd(A);
+  A.lc = { m: lMarsMesh(), t: 0, enh: a.enh, ring: 0, full: false };
+  sfxAt('shino_charge', A.pos, A === player ? .7 : .45, .7);
+}
+function lChargeEnd(A) { if (A.lc) { lMarsDispose(A.lc.m); A.lc = null; } }
+function lChargeTick(dt, A) {
+  const C = A.lc; if (!C) return;
+  C.t = Math.min(LUC.marsHold, C.t + dt);
+  const p = C.t / LUC.marsHold, R = lMarsR(C.enh, p);
+  C.m.scale.setScalar(R * (1 + .03 * Math.sin(C.t * 20))); C.m.position.set(A.pos.x, 2.1 + R, A.pos.z); C.m.rotation.y += dt * 1.5;
+  if (Math.random() < .6) kSpark(C.m.position.clone().add(new THREE.Vector3(rand(-R, R), rand(-R, R) * .6, rand(-R, R))), Math.random() < .5 ? LCOL.red : LCOL.gold, .5, .4);
+  C.ring -= dt; if (C.ring <= 0) { C.ring = .35; groundRing(A.pos, 1 + p * 1.6, .4, LCOL.red); }
+  if (p >= 1 && !C.full) { C.full = true; burst(C.m.position, 20, 3, 2, 1.2, LCOL.gold); sfxAt('karen_star', A.pos, A === player ? .8 : .5, 1.5); if (A === player) showSkillName('最大火力', true, 'MAX'); }
+}
+// 離した（自分）：溜めた分だけ大きな火星を投げる
+function lReleaseS1() {
+  const a = player.act;
+  if (PARTNER !== 'lucian' || !a || a.name !== 's1c') return;
+  CB.cd.s1 = LUC.cd.s1 * cdMul();
+  player.act = null; startAct('s1', { enh: a.enh });
+  say(pick(L_LINES.s1), L_FACE);
+}
+addEventListener('keyup', e => { if (e.code === 'Digit1') lReleaseS1(); });
+addEventListener('pointerup', () => { if (!keys.Digit1) lReleaseS1(); });
+addEventListener('pointercancel', () => { if (!keys.Digit1) lReleaseS1(); });
+addEventListener('blur', () => lReleaseS1());
+function lMarsLaunch(A, a) {
+  if (!A.lc) lChargeStart(A, a);      // 溜めの合図が届かなかったとき（ほかのプレイヤー）
+  const C = A.lc, p = C.t / LUC.marsHold, tgt = lTarget(A, 11 + 3 * p, 5 + 2.5 * p);
+  A.lc = null;
+  lMars.push({ A, m: C.m, from: C.m.position.clone(), tgt, R: lMarsR(C.enh, p), p, t: 0, enh: C.enh, local: A === player });
+  sfxAt('karen_star', A.pos, A === player ? .7 : .45, .6);
+}
+const lScarTex = canvasTex(256, 256, (g, w, h) => {      // 焼け跡：黒く焦げた円
+  const c = w / 2, gr = g.createRadialGradient(c, c, 10, c, c, 128);
+  gr.addColorStop(0, 'rgba(14,6,4,.95)'); gr.addColorStop(.6, 'rgba(30,12,6,.8)'); gr.addColorStop(.85, 'rgba(40,18,10,.35)'); gr.addColorStop(1, 'rgba(40,18,10,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const lEmberTex = canvasTex(256, 256, (g, w, h) => {     // ひびの中で光る火
+  const c = w / 2; g.strokeStyle = '#fff'; g.lineCap = 'round';
+  for (let i = 0; i < 14; i++) { let x = c, y = c, a = Math.random() * 7; g.lineWidth = 2 + Math.random() * 3; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { a += rand(-.6, .6); const l = rand(10, 22); x += Math.cos(a) * l; y += Math.sin(a) * l; g.lineTo(x, y); } g.stroke(); }
+  g.globalCompositeOperation = 'destination-in'; const gr = g.createRadialGradient(c, c, 0, c, c, 120); gr.addColorStop(0, '#fff'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const lDecalGeo = new THREE.PlaneGeometry(2, 2);
+function lScar(A, p, r, life, local) {
+  const mk = (map, add, y) => { const m = new THREE.Mesh(lDecalGeo, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, color: add ? new THREE.Color(2.6, 1.0, .3) : 0xffffff, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !add })); m.rotation.set(-Math.PI / 2, 0, Math.random() * 7); m.position.set(p.x, y, p.z); m.scale.setScalar(r); scene.add(m); return m; };
+  lScars.push({ A, p: p.clone(), r, t: 0, life, next: .5, local, m: mk(lScarTex, false, .015), e: mk(lEmberTex, true, .02) });
+}
+function lMarsTick(dt) {
+  for (let i = lMars.length - 1; i >= 0; i--) {
+    const M = lMars[i]; M.t += dt;
+    const u = Math.min(1, M.t / .65), end = new THREE.Vector3(M.tgt.x, M.R * .5, M.tgt.z);
+    M.m.position.lerpVectors(M.from, end, u * u); M.m.position.y += 3.5 * u * (1 - u); M.m.rotation.y += dt * 3; M.m.rotation.x += dt * 1.5;
+    if (Math.random() < .9) kSpark(M.m.position.clone().add(new THREE.Vector3(rand(-.4, .4), M.R * .8, rand(-.4, .4))), Math.random() < .5 ? LCOL.red : LCOL.gold, .6 + M.p * .4, .45);
+    if (u >= 1) {
+      const p = M.tgt, r = (M.enh ? 3.2 : 2.6) * (1 + .6 * M.p), dmg = LUC.mars * (1 + (LUC.marsMax - 1) * M.p) * (M.enh ? LUC.marsEnh : 1);
+      lArea(M.A, p.x, p.z, r, dmg, { big: true, crit: M.enh || M.p >= 1 });
+      groundRing(p, r + .6, .7, LCOL.red); groundRing(p, r * .6, .5, LCOL.gold);
+      burst(new THREE.Vector3(p.x, .5, p.z), 30 + 20 * M.p, 5 + 2 * M.p, 4, 1.4, LCOL.red); burst(new THREE.Vector3(p.x, .5, p.z), 18, 3, 3, 1, LCOL.gold);
+      sfxAt('golem_slam', p, M.local ? 1 : .6, .9 - .2 * M.p); sfxAt('karen_boom', p, M.local ? .8 : .5, .8 - .15 * M.p);
+      lScar(M.A, p, r * .95, LUC.scarLife + (LUC.scarLifeMax - LUC.scarLife) * M.p, M.local);
+      lMarsDispose(M.m); lMars.splice(i, 1);
+    }
+  }
+  for (let i = lScars.length - 1; i >= 0; i--) {      // 焼け跡：上にいる敵に、少しずつダメージ
+    const F = lScars[i]; F.t += dt;
+    const fade = F.t > F.life - 1 ? Math.max(0, F.life - F.t) : 1;
+    F.m.material.opacity = fade; F.e.material.opacity = fade * (.55 + .3 * Math.sin(F.t * 5) + .15 * Math.sin(F.t * 13));
+    if (Math.random() < dt * 14 * fade) { const a = rand(0, 7), r = rand(0, F.r * .9); kSpark(new THREE.Vector3(F.p.x + Math.cos(a) * r, rand(.05, .5), F.p.z + Math.sin(a) * r), Math.random() < .6 ? LCOL.red : LCOL.gold, rand(.25, .5), .5); }
+    if (F.t >= F.next && F.t < F.life - .5) { F.next += .5; lArea(F.A, F.p.x, F.p.z, F.r, LUC.scar, {}); }
+    if (F.t > F.life) { for (const m of [F.m, F.e]) { scene.remove(m); m.material.dispose(); } lScars.splice(i, 1); }
+  }
+}
+
+/* ---- 技2：グラビティ・サーブ（ブラックホール弾） ----
+   前へ飛び、敵に当たるか最大距離で広がる。広がったブラックホールは敵を中心へ引き寄せて動けなくし、連続ダメージ。最後にはじける */
+const lGShots = [], lGFields = [];
+function lGShotStart(A, a) {
+  const from = fHand(A); from.y = Math.max(from.y, 1.1);
+  const tq = kNearest(A, A.pos, 11, A.yaw, 120), yaw = tq ? Math.atan2(tq.x - from.x, tq.z - from.z) : A.yaw;
+  const h = lMiniHole(.18); h.position.copy(from); scene.add(h);
+  lGShots.push({ A, h, pos: from, vel: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(13), dist: 0, enh: a.enh, local: A === player });
+  sfxAt('karen_star', A.pos, A === player ? .6 : .4, .7);
+}
+function lGOpen(S) {
+  const c = new THREE.Vector3(S.pos.x, 1.2, S.pos.z), R = S.enh ? LUC.gEnhR : LUC.gR;
+  S.h.position.copy(c);
+  lGFields.push({ A: S.A, h: S.h, c, R, t: 0, life: S.enh ? LUC.gEnhLife : LUC.gLife, next: .15, enh: S.enh, local: S.local, held: new Set() });
+  groundRing(c, R + .4, .7, LCOL.violet); burst(c, 20, 3, 2.5, 1, LCOL.violet);
+  sfxAt('karen_awaken', c, S.local ? .6 : .4, 1.3); sfxAt('karen_boom', c, S.local ? .5 : .3, .7);
+}
+function lGTick(dt) {
+  for (let i = lGShots.length - 1; i >= 0; i--) {
+    const S = lGShots[i]; const step = S.vel.length() * dt;
+    S.pos.addScaledVector(S.vel, dt); S.dist += step; S.h.position.copy(S.pos); S.h.userData.disk.rotation.z += dt * 14;
+    if (Math.random() < .8) kSpark(S.pos, Math.random() < .5 ? LCOL.violet : LCOL.gold, .3, .3);
+    const touch = aliveDummies().some(d => Math.hypot(d.g.position.x - S.pos.x, d.g.position.z - S.pos.z) < .9) || kFoes(S.A).some(q => Math.hypot(q.x - S.pos.x, q.z - S.pos.z) < .8);
+    if (touch || S.dist > LUC.gRange || (S.A === player && !inside(S.pos.x, S.pos.z, foeCols()))) { lGOpen(S); lGShots.splice(i, 1); }
+  }
+  for (let i = lGFields.length - 1; i >= 0; i--) {
+    const F = lGFields[i]; F.t += dt;
+    const grow = Math.min(1, F.t / .3), fade = F.t > F.life - .25 ? Math.max(.01, (F.life - F.t) / .25) : 1;
+    F.h.scale.setScalar((.18 + .42 * (1 - Math.pow(1 - grow, 3))) * fade + .03 * Math.sin(F.t * 25)); F.h.userData.disk.rotation.z += dt * 10;
+    for (let k = 0; k < 2; k++) { const a = rand(0, 7), r = rand(F.R * .8, F.R * 1.6), from = new THREE.Vector3(F.c.x + Math.cos(a) * r, rand(.1, 2.2), F.c.z + Math.sin(a) * r), s = lGlow(from, Math.random() < .5 ? LCOL.violet : LCOL.gold, .28); addFx(s, .45, (o, kk) => o.position.lerpVectors(from, F.c, kk * kk)); }
+    // 引き寄せて、動けなくする（範囲の外側 1.5 倍までは吸い込みだけ）
+    for (const d of aliveDummies()) {
+      const dd = Math.hypot(d.g.position.x - F.c.x, d.g.position.z - F.c.z);
+      if (dd > F.R * 1.5) continue;
+      if (dd > .5) eKnock(d, F.c, -Math.min(dd - .45, dt * (dd < F.R ? 6 : 3.5)));
+      if (dd < F.R + .3) { d.confT = Math.max(d.confT || 0, .2); if (!F.held.has(d)) { F.held.add(d); dmgText(new THREE.Vector3(d.g.position.x, 2, d.g.position.z), '拘束', 'ktag'); } }
+    }
+    if (F.t >= F.next && F.t < F.life - .2) {
+      F.next += .25;
+      lArea(F.A, F.c.x, F.c.z, F.R, F.enh ? LUC.gTickEnh : LUC.gTick, { slow: .6 });
+      groundRing(F.c, F.R, .3, LCOL.violet);
+    }
+    if (F.t > F.life) {                      // はじける
+      lArea(F.A, F.c.x, F.c.z, F.R + .4, F.enh ? LUC.gPopEnh : LUC.gPop, { big: true, crit: F.enh });
+      groundRing(F.c, F.R + 1, .6, LCOL.gold); burst(F.c, 30, 4.5, 3.5, 1.3, LCOL.violet); burst(F.c, 14, 3, 3, 1, LCOL.gold);
+      sfxAt('karen_boom', F.c, F.local ? .9 : .6, 1.05);
+      scene.remove(F.h); F.h.userData.disk.geometry.dispose(); F.h.userData.disk.material.dispose(); lGFields.splice(i, 1);
+    }
+  }
+}
+
+/* ---- 技3：ルナ・ティータイム（浮かせて、殴る・蹴る・隕石、最後に落とす） ---- */
+let lMoonTex = null;
+const lMoons = [], lFloats = new Map();
+function lMoonShow(c, R, life, local) {
+  lMoonTex ||= canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#e6ebf5'; g.fillRect(0, 0, w, h); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(90,100,130,${.12 + Math.random() * .18})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 2 + Math.random() * 12, 0, 7); g.fill(); } });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1.1, 32, 16), new THREE.MeshStandardMaterial({ map: lMoonTex, emissive: 0x8fa2d8, emissiveIntensity: .9, roughness: 1 }));
+  m.position.set(c.x, 2, c.z); scene.add(m);
+  const halo = lGlow(m.position, LCOL.moon, 3.2); scene.add(halo);
+  lMoons.push({ m, halo, c, R, t: 0, life });
+  groundRing(c, R, 1.2, LCOL.moon); sfxAt('karen_star', c, local ? .8 : .5, .6);
+}
+// 浮かせる：範囲の敵を持ち上げて止める。a.fl に浮かせた敵を覚えておく
+function lFloatUp(A, a, local) {
+  const R = a.enh ? LUC.s3REnh : LUC.s3R, c = lTarget(A, 9, 3.5);
+  a.c = c; a.R = R; a.mul = a.enh ? LUC.s3Enh : 1; a.fl = [];
+  lMoonShow(c, R, 3.4, local);
+  for (const d of aliveDummies()) if (Math.hypot(d.g.position.x - c.x, d.g.position.z - c.z) < R + .3) {
+    hit(d, LUC.moon * a.mul, { remote: !local, mul: awMul(A), big: true });
+    if (!d.puppet && d.state !== 'dead') { lFloats.set(d, { t: 0, A, local, drop: false, land: 0 }); a.fl.push(d); dmgText(new THREE.Vector3(d.g.position.x, 2, d.g.position.z), '浮遊', 'ktag'); }
+  }
+  pvp(A, q => Math.hypot(q.x - c.x, q.z - c.z) < R, LUC.moon * a.mul, { slow: 3, big: true, at: { x: c.x, z: c.z } });
+  groundRing(c, R + .5, .8, LCOL.moon); burst(new THREE.Vector3(c.x, .4, c.z), 24, 2.5, 4, 1, LCOL.moon);
+  sfxAt('shino_charge', c, local ? .7 : .4, 1.3);
+}
+const lFl = a => (a.fl || []).filter(d => lFloats.has(d) && d.deadT <= 0);
+const lFlPos = d => new THREE.Vector3(d.g.position.x, d.g.position.y + 1.1, d.g.position.z);
+// 浮いている敵ぜんぶに一撃（＋範囲内のほかのプレイヤー）
+function lBeat(A, a, base, col, opt = {}, snd = 'shino_slash', rate = 1) {
+  for (const d of lFl(a)) { hit(d, base * a.mul, { remote: A !== player, mul: awMul(A), ...opt }); const q = lFlPos(d); burst(q, opt.big ? 16 : 9, 3, 2, 1, col); kSpark(q, col, opt.big ? 1.4 : .9, .2); }
+  if (a.c) pvp(A, q => Math.hypot(q.x - a.c.x, q.z - a.c.z) < a.R, base * a.mul, opt);
+  sfxAt(snd, A.pos, A === player ? .7 : .45, rate);
+}
+// 浮いた敵のそばへ跳ぶ（自分だけ。ほかのプレイヤーは位置が送られてくる）
+function lFace(A, a) { const d = lFl(a)[0]; if (d) A.yaw = Math.atan2(d.g.position.x - A.pos.x, d.g.position.z - A.pos.z); }
+function lWarp(A, a) {
+  const ds = lFl(a); if (!ds.length) return;
+  const dist = x => Math.hypot(x.g.position.x - A.pos.x, x.g.position.z - A.pos.z), d = ds.reduce((b, x) => dist(x) < dist(b) ? x : b);
+  const q = d.g.position, l = dist(d) || 1, x = q.x - (q.x - A.pos.x) / l * 1.3, z = q.z - (q.z - A.pos.z) / l * 1.3;
+  for (let k = 0; k < 8; k++) kSpark(new THREE.Vector3(lerp(A.pos.x, x, k / 8), 1.2, lerp(A.pos.z, z, k / 8)), LCOL.star, .5, .35);
+  if (A !== player || inside(x, z, foeCols())) { A.pos.x = x; A.pos.z = z; }
+  A.yaw = Math.atan2(q.x - A.pos.x, q.z - A.pos.z);
+  sfxAt('shino_step', A.pos, A === player ? .7 : .45, 1.3);
+}
+function lRainOne(A, a) {      // 隕石：浮いた敵それぞれに1つずつ降らせる
+  for (const d of lFl(a)) { const to = lFlPos(d), from = to.clone().add(new THREE.Vector3(rand(-2.5, 2.5), 6, rand(-2.5, 2.5))), s = lGlow(from, Math.random() < .5 ? LCOL.cyan : LCOL.pink, .6); addFx(s, .18, (o, k) => { o.position.lerpVectors(from, to, k); kSpark(o.position, LCOL.star, .3, .2); }); }
+  (a.rq ||= []).push(a.t + .18);      // 0.18 秒後に当たる（技の時間で数える）
+}
+function lDropAll(A, a) {      // かかと落とし：浮いた敵をまとめて叩き落とす
+  for (const d of lFl(a)) { const F = lFloats.get(d); F.drop = true; F.land = LUC.land * a.mul; }
+  if (a.c) { groundRing(a.c, a.R, .6, LCOL.gold); pvp(A, q => Math.hypot(q.x - a.c.x, q.z - a.c.z) < a.R, LUC.land * a.mul, { big: true }); }
+  sfxAt('golem_slam', A.pos, A === player ? .9 : .6, 1.1);
+}
+function lMoonTick(dt) {
+  for (let i = lMoons.length - 1; i >= 0; i--) {
+    const M = lMoons[i]; M.t += dt;
+    const rise = Math.min(1, M.t / .7), fade = M.t > M.life - .5 ? Math.max(0, (M.life - M.t) / .5) : 1;
+    M.m.position.y = 2 + 3 * (1 - Math.pow(1 - rise, 3)); M.m.rotation.y += dt * .4; M.m.scale.setScalar(Math.max(.01, rise * fade)); M.halo.position.copy(M.m.position); M.halo.material.opacity = .3 * fade;
+    if (Math.random() < .4) { const a = rand(0, 7), r = rand(0, M.R); kSpark(new THREE.Vector3(M.c.x + Math.cos(a) * r, rand(.1, 2.4), M.c.z + Math.sin(a) * r), LCOL.moon, .25, .9); }
+    if (M.t > M.life) { scene.remove(M.m, M.halo); M.m.geometry.dispose(); M.m.material.dispose(); M.halo.material.dispose(); lMoons.splice(i, 1); }
+  }
+  for (const [d, F] of lFloats) {
+    F.t += dt;
+    if (d.deadT > 0 || d.state === 'dead') { d.g.position.y = 0; lFloats.delete(d); continue; }
+    d.confT = Math.max(d.confT || 0, .15);
+    if (F.drop || F.t > 5) {                 // 落ちる（技が途中で止まっても 5 秒で落ちる）
+      d.g.position.y -= dt * 14;
+      if (d.g.position.y <= 0) {
+        d.g.position.y = 0; lFloats.delete(d);
+        hit(d, F.land || LUC.land * .5, { remote: !F.local, mul: awMul(F.A), big: true, crit: !!F.land });
+        const g = new THREE.Vector3(d.g.position.x, 0, d.g.position.z); groundRing(g, 2, .5, LCOL.gold); burst(new THREE.Vector3(g.x, .3, g.z), 18, 3.5, 2.5, 1.2, LCOL.moon);
+      }
+      continue;
+    }
+    d.g.position.y = 1.5 * Math.sin(Math.min(1, F.t / .45) * Math.PI / 2) + .1 * Math.sin(F.t * 3);
+  }
+}
+
+/* ---- 特殊：メテオ・シャワー ---- */
+const lMeteors = [];
+function lMeteor(A, p, delay, local) {
+  const s = lGlow(new THREE.Vector3(p.x - 3, 8, p.z - 1), LCOL.cyan, .7); s.visible = false; scene.add(s);
+  lMeteors.push({ A, s, p, t: -delay, local });
+}
+function lMeteorTick(dt) {
+  for (let i = lMeteors.length - 1; i >= 0; i--) {
+    const M = lMeteors[i]; M.t += dt; if (M.t < 0) continue;
+    const u = Math.min(1, M.t / .35); M.s.visible = true;
+    M.s.position.set(M.p.x - 3 * (1 - u), 8 * (1 - u) + .2, M.p.z - 1 * (1 - u));
+    kSpark(M.s.position, Math.random() < .5 ? LCOL.cyan : LCOL.pink, .4, .3);
+    if (u >= 1) {
+      lArea(M.A, M.p.x, M.p.z, 1.3, LUC.meteor, {}); groundRing(M.p, 1.5, .4, LCOL.cyan); burst(new THREE.Vector3(M.p.x, .3, M.p.z), 8, 2.2, 2.2, .8, LCOL.star);
+      sfxAt('karen_note', M.p, M.local ? .4 : .25, .6);
+      scene.remove(M.s); M.s.material.dispose(); lMeteors.splice(i, 1);
+    }
+  }
+}
+
+/* ---- 覚醒：イベント・ホライズン ---- */
+const lDiskTex = canvasTex(256, 256, (g, w, h) => {
+  const c = w / 2, gr = g.createRadialGradient(c, c, 40, c, c, 128);
+  gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(.25, 'rgba(255,190,80,.95)'); gr.addColorStop(.6, 'rgba(255,110,40,.5)'); gr.addColorStop(1, 'rgba(120,40,160,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 30; i++) { g.strokeStyle = `rgba(0,0,0,${Math.random() * .5})`; g.lineWidth = 2 + Math.random() * 4; g.beginPath(); g.arc(c, c, 50 + Math.random() * 75, Math.random() * 7, Math.random() * 7 + 1.5); g.stroke(); }
+});
+const lHoles = [];
+let lDarkEl = null;
+function lDark(on) {
+  if (!lDarkEl) { lDarkEl = document.createElement('div'); lDarkEl.id = 'lDark'; document.body.appendChild(lDarkEl); }
+  lDarkEl.classList.toggle('on', on);
+}
+function lHoleStart(A, local) {
+  const c = lAhead(A, 4.6); c.y = 1.7;
+  const g = new THREE.Group(); g.position.copy(c); scene.add(g);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshBasicMaterial({ color: 0x000000 })); g.add(core);
+  const disk = new THREE.Mesh(new THREE.RingGeometry(1.15, 3.2, 64), new THREE.MeshBasicMaterial({ map: lDiskTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+  disk.rotation.x = -Math.PI / 2 + .38; g.add(disk);
+  const halo = lGlow(new THREE.Vector3(), LCOL.gold, 6.5); halo.material.opacity = .5; g.add(halo);
+  g.scale.setScalar(.01);
+  lHoles.push({ A, g, core, disk, halo, c, t: 0, next: .4, local, snapped: false });
+  if (local || Math.hypot(A.pos.x - player.pos.x, A.pos.z - player.pos.z) < 18) lDark(true);
+  sfxAt('karen_awaken', A.pos, local ? 1 : .7, .75);
+  if (local) { CB.awakenT = 12; CB.charged = false; for (const id in CB.cd) CB.cd[id] = 0; }
+  else { A.awakenT = 12; A.charged = false; netToast(`${A.name} さんが ${SK_NAMES.lucian.awaken}！`); }
+}
+function lHoleTick(dt) {
+  for (let i = lHoles.length - 1; i >= 0; i--) {
+    const H = lHoles[i]; H.t += dt;
+    if (!H.snapped) {
+      const u = Math.min(1, H.t / .6); H.g.scale.setScalar(.01 + (1 - Math.pow(1 - u, 3)) * (1 + .04 * Math.sin(H.t * 9)));
+      H.disk.rotation.z += dt * 4; H.halo.material.rotation -= dt;
+      // 吸い寄せる：まわりの光が中心へ落ちていく
+      for (let k = 0; k < 3; k++) {
+        const a = rand(0, 7), r = rand(4, 8), from = new THREE.Vector3(H.c.x + Math.cos(a) * r, rand(.2, 3.4), H.c.z + Math.sin(a) * r), s = lGlow(from, Math.random() < .5 ? LCOL.gold : LCOL.violet, .3), lf = rand(.4, .7);
+        addFx(s, lf, (o, kk) => { o.position.lerpVectors(from, H.c, kk * kk); o.material.opacity = 1 - kk * .5; });
+      }
+      if (H.t >= H.next && H.t < 2.2) {
+        H.next += .2;
+        for (const d of aliveDummies()) { const dd = Math.hypot(d.g.position.x - H.c.x, d.g.position.z - H.c.z); if (dd < 9) { hit(d, LUC.pull, { remote: !H.local, mul: awMul(H.A) }); if (dd > 1.2) eKnock(d, H.c, -Math.min(.45, dd - 1.1)); } }
+        pvp(H.A, q => Math.hypot(q.x - H.c.x, q.z - H.c.z) < 9, LUC.pull, { at: { x: H.c.x, z: H.c.z } });
+      }
+      if (H.t > 2.28) {                      // 指を鳴らす：消し飛ぶ
+        H.snapped = true; H.snapT = H.t;
+        lArea(H.A, H.c.x, H.c.z, 5, LUC.horizon, { big: true, crit: true });
+        groundRing(new THREE.Vector3(H.c.x, 0, H.c.z), 7.5, 1, LCOL.gold); groundRing(new THREE.Vector3(H.c.x, 0, H.c.z), 4.5, .8, LCOL.violet);
+        burst(H.c, 60, 7, 5, 1.6, LCOL.gold); burst(H.c, 30, 4, 4, 1.2, LCOL.violet);
+        sfxAt('karen_snap', H.A.pos, H.local ? 1 : .6); sfxAt('karen_finale', H.c, H.local ? 1 : .7, .8);
+        if (H.local) { showSkillName('EVENT HORIZON', true, '消滅'); }
+        lDark(false);
+      }
+    } else {
+      const u = Math.min(1, (H.t - H.snapT) / .25); H.g.scale.setScalar(Math.max(.01, 1 - u)); H.disk.rotation.z += dt * 20;
+      if (u >= 1) { scene.remove(H.g); H.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } if (o.isSprite) o.material.dispose(); }); lHoles.splice(i, 1); }
+    }
+  }
+}
+
+/* ---- 技の途中で起きること ---- */
+function lAct(dt, A, a, def, k0, k, local) {
+  const t = a.t, t0 = t - dt, at = x => t0 < x && t >= x;
+  if (a.name.startsWith('atk')) {
+    const n = +a.name[3];
+    if (n === 1 && at(def.dur * def.hit)) lTrayThrow(A, local);
+    if (n === 2 && at(def.dur * def.hit)) lSweep(A, local);
+    if (n === 3 && at(def.dur * def.hit)) lOrbStart(A, local);
+  } else if (a.name === 's1c') {
+    if (!A.lc) lChargeStart(A, a);
+    lChargeTick(dt, A);
+    if (local && A.lc && A.lc.t >= LUC.marsHold && t > LUC.marsHold + .8) lReleaseS1();      // 最大のまま 0.8 秒たったら自動で投げる
+  } else if (a.name === 's1') { if (at(def.dur * def.hit)) lMarsLaunch(A, a); }
+  else if (a.name === 's2') { if (at(def.dur * def.hit)) lGShotStart(A, a); }
+  else if (a.name === 's3') {
+    if (at(.3)) lFloatUp(A, a, local);
+    if (at(.5) && local) lWarp(A, a);
+    for (const x of [.6, .8, 1.0, 1.32, 2.5]) if (at(x) && local) lFace(A, a);
+    if (at(.62)) lBeat(A, a, LUC.punch, LCOL.cyan, {}, 'shino_slash', 1.4);
+    if (at(.82)) lBeat(A, a, LUC.punch, LCOL.pink, {}, 'shino_slash', 1.25);
+    if (at(1.02)) lBeat(A, a, LUC.kick, LCOL.gold, { big: true }, 'karen_boom', 1.5);
+    if (at(1.36)) lBeat(A, a, LUC.spin, LCOL.gold, { big: true }, 'karen_boom', 1.2);
+    for (let j = 0; j < 6; j++) if (at(1.6 + j * .11)) lRainOne(A, a);
+    while (a.rq?.length && t >= a.rq[0]) { a.rq.shift(); lBeat(A, a, LUC.rain, LCOL.star, {}, 'karen_note', .7); }
+    if (at(2.58)) { lDropAll(A, a); if (local) say('……ご退場ください。', { relaxed_eye: .3, l_cold: .3 }); }
+  }
+  else if (a.name === 'charge') {
+    if (at(.1)) { a.seed ??= local ? (myAct.n || 0) : 0; const rng = fRng(a.seed * 17 + 5), c = lAhead(A, 4); for (let j = 0; j < 9; j++) { const ang = rng() * 7, r = Math.sqrt(rng()) * 3.4; lMeteor(A, new THREE.Vector3(c.x + Math.cos(ang) * r, 0, c.z + Math.sin(ang) * r), j * .09, local); } sfxAt('karen_star', A.pos, local ? .7 : .45, 1.4); }
+    if (at(.85)) { if (local) CB.charged = true; else A.charged = true; groundRing(A.pos, 2.4, .6, LCOL.cyan); burst(new THREE.Vector3(A.pos.x, 1.2, A.pos.z), 12, 1.6, 2, 1, LCOL.star); }
+  } else if (a.name === 'awaken') {
+    if (at(.2)) lHoleStart(A, local);
+    if (at(.24 * def.dur) && local) say('白夜に咲け……氷の約束。', { relaxed_eye: .35, l_cold: .5 });
+  }
+}
+
+/* ---- 技を出す（自分） ---- */
+function lUseSkill(id) {
+  const cur = player.act;
+  if (cur && !cur.name.startsWith('atk')) return;
+  if (CB.cd[id] > 0) return;
+  const enh = id !== 'charge' && (CB.charged || CB.awakenT > 0);
+  if (enh && CB.awakenT <= 0) CB.charged = false;
+  autoAim(12);
+  player.act = null;
+  if (id === 's1') {                 // 技1は長押しで溜める。離したときにクールタイムが始まる
+    startAct('s1c', { enh }); showSkillName(SK.s1.name + '（溜め中は動けない）', enh);
+    say(pick(L_LINES.s1c), L_FACE);
+    return;
+  }
+  CB.cd[id] = LUC.cd[id] * cdMul();
+  startAct(id, { enh });
+  showSkillName(SK[id].name, enh);
+  say(pick(L_LINES[id]), L_FACE);
+}
+function lFrame(dt) {
+  lTrayTick(dt); lOrbTick(dt); lMarsTick(dt); lGTick(dt); lMoonTick(dt); lMeteorTick(dt); lHoleTick(dt);
+  for (const A of [player, ...remotes.values()]) {
+    if (!isL(A)) continue;
+    lPropsTick(A);
+    if (A.lc && !(A.act && (A.act.name === 's1c' || A.act.name === 's1'))) lChargeEnd(A);
+    if (A === player && A.act?.name === 's1c') { const iy = inputYaw(); if (iy !== null) { let d = iy - A.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); A.yaw += d * (1 - Math.exp(-dt * 8)); } }
+    if (awOf(A) && Math.random() < dt * 12) kSpark(new THREE.Vector3(A.pos.x + rand(-.6, .6), rand(.2, 1.9), A.pos.z + rand(-.6, .6)), Math.random() < .5 ? LCOL.gold : LCOL.cyan, .3, .8);
   }
 }
 
@@ -4729,7 +5353,7 @@ function kFrame(dt, t) {
     CB.kqT -= dt / cdMul();
     if (CB.kqT <= 0) { CB.kq++; CB.kqT = CB.kq < KAREN.step.max ? KAREN.step.cd : 0; }
   }
-  kShotsTick(dt); kClonesTick(dt); kTrailsTick(dt); fFrame(dt); eFrame(dt);
+  kShotsTick(dt); kClonesTick(dt); kTrailsTick(dt); fFrame(dt); eFrame(dt); lFrame(dt);
   if (CASINO) cFrame(dt, t);
   for (const m of confetti) if (m.visible) {
     const u = m.userData; u.life += dt; u.v.y -= 5 * dt; u.v.multiplyScalar(1 - dt * 1.6); m.position.addScaledVector(u.v, dt);
@@ -5373,7 +5997,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130134106', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130195139', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -5633,7 +6257,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130134106', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130195139', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -5982,7 +6606,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130134106', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130195139', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }

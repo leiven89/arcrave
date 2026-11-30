@@ -152,11 +152,11 @@
     <label class="name">プレイヤー名 <input id="name" maxlength="12" autocomplete="nickname"></label>
     <button id="start" type="button">TAP TO START</button>
     <nav aria-label="画面へ直接移動">
-      <a href="lobby.html?v=20261130134106">ロビー</a>
-      <a href="walk.html?v=20261130134106">出撃：ノエルベルク</a>
-      <a href="gacha.html?v=20261130134106">ガチャ</a>
-      <a href="select.html?v=20261130134106">キャラ選択</a>
-      <a href="fortuna.html?v=20261130134106">新キャラPV</a>
+      <a href="lobby.html?v=20261130195139">ロビー</a>
+      <a href="walk.html?v=20261130195139">出撃：ノエルベルク</a>
+      <a href="gacha.html?v=20261130195139">ガチャ</a>
+      <a href="select.html?v=20261130195139">キャラ選択</a>
+      <a href="fortuna.html?v=20261130195139">新キャラPV</a>
     </nav>
     <p class="note">初回はキャラクターデータ（約12MB）の読み込みに少し時間がかかります。出撃中は、同じ時間に出撃しているプレイヤーと一緒に街を歩けます。名前はほかのプレイヤーに表示されます。</p>
     <div id="online">オンライン：準備中</div>
@@ -211,7 +211,7 @@ async function play(href) {
   if (!cloud.pulled) { $('save').textContent = 'セーブ：読み込み中…'; await Promise.race([cloud.pulledP, new Promise(r => setTimeout(r, 3000))]); }
   game.src = href; document.body.classList.add('playing');
 }
-$('start').addEventListener('click', () => play('lobby.html?v=20261130134106'));
+$('start').addEventListener('click', () => play('lobby.html?v=20261130195139'));
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); play(a.getAttribute('href')); }));
 
 /* ---- プレイヤー名（この端末に保存） ---- */
@@ -307,7 +307,7 @@ async function join() {
       if (id === myId || !Array.isArray(metas) || !metas.length) continue;
       const m = metas[metas.length - 1] || {}; seen.add(id);
       const old = peers.get(id); if (!old || !old.present) fresh = true;
-      peers.set(id, { st: old?.st || null, stAt: old?.stAt || 0, pv: old?.pv || null, act: old?.act || null, name: clean(m.name) || old?.name || 'プレイヤー', area: validArea(m.area), ch: m.ch === 'karen' || m.ch === 'fortuna' || m.ch === 'eila' ? m.ch : 'shino', x: jsonCap(m.x, 3000), dg: old?.dg || null, say: validSay(m.say), present: true, goneAt: 0 });
+      peers.set(id, { st: old?.st || null, stAt: old?.stAt || 0, pv: old?.pv || null, act: old?.act || null, name: clean(m.name) || old?.name || 'プレイヤー', area: validArea(m.area), ch: m.ch === 'karen' || m.ch === 'fortuna' || m.ch === 'eila' || m.ch === 'lucian' ? m.ch : 'shino', x: jsonCap(m.x, 3000), dg: old?.dg || null, say: validSay(m.say), present: true, goneAt: 0 });
     }
     for (const [id, p] of peers) if (!seen.has(id) && p.present) { p.present = false; p.goneAt = now; }
     if (fresh) sendSt(true);          // 新しく来た人に自分の位置をすぐ届ける
@@ -415,7 +415,7 @@ async function cloudPush(force) {
 // 食い違ったとき：両方のデータの中身（クリスタル・円・コイン・解放キャラ）を見せて選んでもらう
 function saveSummary(d, at) {
   const n = k => { try { const v = JSON.parse(d[k] ?? 'null'); return typeof v === 'number' ? v.toLocaleString() : '—'; } catch (e) { return '—'; } };
-  const ch = ['fortuna', 'eila'].filter(c => d['unlock_' + c]).length + 2;
+  const ch = ['fortuna', 'eila', 'lucian'].filter(c => d['unlock_' + c]).length + 2;
   return `${at ? new Date(at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' に保存／' : ''}クリスタル ${n('crystals')}・街の円 ${n('walk_coins')}・カジノコイン ${n('lc_coins')}・キャラ ${ch}人`;
 }
 function showConflict(r, local) {
@@ -559,7 +559,7 @@ addEventListener('message', e => {
     const p = m.patch, area = validArea(p.area), say = validSay(p.area ? p.say : null), x = jsonCap(p.x, 3000);
     if (validSt(p.st)) pendingSt = p.st.map(v => Math.round(v * 100) / 100);
     pendingPv = validPv(p.pv);
-    const chr = p.ch === 'karen' || p.ch === 'fortuna' || p.ch === 'eila' ? p.ch : 'shino';           // 使っているキャラ（しの／カレン）
+    const chr = p.ch === 'karen' || p.ch === 'fortuna' || p.ch === 'eila' || p.ch === 'lucian' ? p.ch : 'shino';           // 使っているキャラ（しの／カレン）
     const changed = area !== me.area || chr !== me.ch || JSON.stringify(say) !== JSON.stringify(me.say) || JSON.stringify(x) !== JSON.stringify(me.x);
     me.ch = chr; me.x = x;
     pendingDg = area && area.startsWith('dg:') ? jsonCap(p.dg, 6000) : null;
@@ -610,13 +610,14 @@ window.__shell = { peers, me, setStatus, sendPeers, myId, netLog, get sb() { ret
    コードそのものは載せず、SHA-256 の値だけを照らし合わせる。受け取ると、この端末のブラウザに記録される */
 const INVITES = {"1362674e7ddd750293090aa677e29de270dc6ebd5cc6fdcf618d1ba8e96b845b": "レイブン", "e42a893134b8df414af91697d6a453dc5f3771ac3e567292d7ee471dbf04ba46": "レイたそ", "0394dee641660c0d7e33c254321e803589329d5bfb50c41dbe055cafeef31113": "はるさーめん"};
 const INVITES_EILA = {"7f907cf531d38b844c80ed61014b37653a76189e6e2f6782fcf62c8ac4f55c06": "レイブン", "7a0f17dfa65f328b322a9691d1de36639ae56b6cc921bf7a3d28dfa6825fb586": "レイたそ", "aff6fbd344c03a6500647bfeebd30811b467b6d47c4611a69deffebc65f432fc": "はるさーめん"};      // エイラ・ハヤセ（EH- で始まるコード）
-const INVITE_CH = { fortuna: 'フォルトゥナ・レイズ', eila: 'エイラ・ハヤセ' };
+const INVITES_LUCIAN = {"fe3ca8946b5d5d82ea837d3325baa8fc00642f63d66efcf7a02a2dd2546d3d1a": "レイブン", "46f741d42cc3620d5d4c3378a482a232158966f95450dcc4f05243232ef61101": "レイたそ", "bd1a34031bbc80c62551267ec827a1175f004ec7bda2ad5c78d50c6b8671a8ad": "はるさーめん"};      // ルシアン・アステル（LA- で始まる）
+const INVITE_CH = { fortuna: 'フォルトゥナ・レイズ', eila: 'エイラ・ハヤセ', lucian: 'ルシアン・アステル' };
 // 当たれば { who: 受け取った人, ch: 'fortuna' | 'eila', name: キャラ名 } を返す
 async function redeemInvite(code) {
   const c = String(code || '').trim().toUpperCase(); if (!c) return null;
   try {
     const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c)))].map(b => b.toString(16).padStart(2, '0')).join('');
-    for (const [ch, T] of [['fortuna', INVITES], ['eila', INVITES_EILA]]) {
+    for (const [ch, T] of [['fortuna', INVITES], ['eila', INVITES_EILA], ['lucian', INVITES_LUCIAN]]) {
       const who = T[h]; if (who) { localStorage.setItem('unlock_' + ch, who); return { who, ch, name: INVITE_CH[ch] }; }
     }
   } catch (e) {}
