@@ -50,7 +50,11 @@
   body.noui #ui *{pointer-events:none !important}
 
   /* ---------- 上部 ---------- */
-  #lv{position:fixed;left:26px;top:22px;display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px}
+  #lv{position:fixed;left:26px;top:22px;display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;cursor:pointer}
+  #lv .dot{position:absolute;right:6px;top:6px}
+  #lv .exp{font:600 10px var(--en);color:rgba(255,255,255,.55);margin-top:3px;letter-spacing:.05em}
+  #storyBtn.soon{opacity:.45} #storyBtn.soon small::after{content:' ・ 準備中'}
+  .lvrw .it.lock{opacity:.5}
   .hex{width:54px;height:60px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,var(--cy),var(--cy2));display:grid;place-items:center;color:#04101e;font-family:var(--en);font-weight:700;font-size:24px;line-height:1}
   .hex small{display:block;font-size:9px;letter-spacing:.1em;text-align:center}
   #lv .who small{font-size:10px;color:var(--cy);display:block}
@@ -287,9 +291,10 @@
 <div class="frame"></div>
 
 <div id="ui">
-  <div id="lv" class="panel tiltL">
-    <div class="hex"><div><small>LV</small>42</div></div>
-    <div class="who"><small class="en">OPERATOR</small><b>プレイヤー</b><div class="bar"><i style="width:68%"></i></div></div>
+  <div id="lv" class="panel tiltL tap" role="button" aria-label="プレイヤーレベルと報酬">
+    <div class="hex"><div><small>LV</small><span id="lvN">1</span></div></div>
+    <div class="who"><small class="en">OPERATOR</small><b id="lvName">プレイヤー</b><div class="bar"><i id="lvBar" style="width:0%"></i></div><div class="exp" id="lvExp"></div></div>
+    <span class="dot" id="lvDot" style="display:none"></span>
   </div>
 
   <div id="crumb" class="en"><i></i>SECTOR-07 // ROOFTOP-B // <span id="clock">--:--</span></div>
@@ -327,7 +332,7 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261130204540">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261130211700">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
@@ -336,11 +341,11 @@
       <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">氷晶の地下迷宮</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261130204540">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261130204540">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
-      <button class="gb panel tap" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261130211700">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261130211700">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap soon" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261130204540">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261130211700">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -536,8 +541,8 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261130204540"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261130204540"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261130211700"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261130211700"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
@@ -558,7 +563,7 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261130204540'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261130211700'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
@@ -1699,7 +1704,7 @@ function hpMis() {
   let n = 0;
   for (const M of HP_MIS) {
     const ok = M.ok(), done = got.includes(M.id); if (done) n++;
-    const b = hpBtn(done ? '受取済み' : ok ? '受け取る' : '未達成', () => { const g = HS.get('home_mis', []); if (g.includes(M.id) || !M.ok()) return; g.push(M.id); HS.set('home_mis', g); crys.add(M.r); toast(`ミッション達成！ ✦${M.r.toLocaleString()}`); hpMis(); });
+    const b = hpBtn(done ? '受取済み' : ok ? '受け取る' : '未達成', () => { const g = HS.get('home_mis', []); if (g.includes(M.id) || !M.ok()) return; g.push(M.id); HS.set('home_mis', g); crys.add(M.r); addExp(50); toast(`ミッション達成！ ✦${M.r.toLocaleString()}`); hpMis(); });
     b.disabled = done || !ok;
     B.appendChild(hpItem(done ? '✓' : '◎', M.t, `報酬：<b style="color:var(--mg)">✦ ${M.r.toLocaleString()}</b>`, b, done));
   }
@@ -1708,6 +1713,9 @@ function hpMis() {
 }
 // --- お知らせ
 const HP_NEWS = [
+  { d: '2026.12.01', tag: 'EVENT', t: '期間限定ガチャ「紫電一閃、零の誓い」開催！', b: 'エイラ・ハヤセ のピックアップガチャを開催中です。引くと、エイラをパートナーとして使えるようになります。（雪代しの のガチャは終了しました）' },
+  { d: '2026.12.01', tag: 'NEW', t: 'プレイヤーレベルを追加しました', b: '街で敵を倒す・ダンジョンをクリアする・ミッションやログインボーナスを受け取る・ガチャを引くと経験値がたまります。5レベルごとに報酬があります。左上のプレートから確認できます。' },
+  { d: '2026.12.01', tag: 'INFO', t: 'ストーリーについて', b: 'ストーリーは内容を作り直すため、いったんお休みします。公開をお楽しみに。' },
   { d: '2026.11.28', tag: 'NEW', t: 'チュートリアルを追加しました', b: 'ロビーではボタンの使いかたを、街では実際に操作しながら基本を覚えられます。街のチュートリアルを最後まで終えると 1,000円 のプレゼントがあります。' },
   { d: '2026.11.28', tag: 'FIX', t: 'iPad・スマホのタップを改善しました', b: 'スティックを押さえながらボタンを押した時や、少し指がずれた時にも反応するようになりました。' },
   { d: '2026.11.28', tag: 'EVENT', t: '「ルーチェ・ドーロ開幕祭」開催中！', b: 'カジノのミニゲーム（スロット・ハイ＆ロー・シャッフル）でルーチェコインを集めよう。運命のルーレットで★に止まるか、コインで契約すると、新キャラ「フォルトゥナ」が仲間になります。ルーレットは10回目で必ず★に止まります。' },
@@ -1826,7 +1834,7 @@ async function lbClaim(btn) {
     let r = await askBonus();
     if (!r) { const s = lbState(); r = { ok: s.last !== jstDay(), total: s.last !== jstDay() ? s.total + 1 : s.total, today: jstDay() }; r.day = ((r.total - 1) % 7) + 1; }   // サーバーなし：端末の日付で
     HS.set('login_bonus', { last: r.today || jstDay(), total: r.total });
-    if (r.ok) { const R = LB[r.day - 1]; rwGive(R); dailyMark('bonus'); toast(`ログインボーナス ${r.day}日目：${rwText(R)} を受け取りました！`); SFX.play?.('ui_coin', .7); }
+    if (r.ok) { const R = LB[r.day - 1]; rwGive(R); addExp(30); dailyMark('bonus'); toast(`ログインボーナス ${r.day}日目：${rwText(R)} を受け取りました！`); SFX.play?.('ui_coin', .7); }
     else toast('今日のログインボーナスは、もう受け取っています');
   } finally { lbBusy = false; misDot(); if (hpEl('hp').classList.contains('on') && hpEl('hpT').textContent === 'ログインボーナス') hpBonus(); }
 }
@@ -1854,13 +1862,13 @@ function hpDaily(B) {
     const ok = !!d.done[M.id], done = d.got.includes(M.id);
     const b = hpBtn(done ? '受取済み' : ok ? '受け取る' : M.id === 'bonus' && !lbToday() ? '受け取りへ' : '未達成', () => {
       if (M.id === 'bonus' && !ok) { hpOpen('bonus'); return; }
-      const g = dailyState(); if (!g.done[M.id] || g.got.includes(M.id)) return; g.got.push(M.id); HS.set('daily', g); rwGive(M); toast(`デイリー達成！ ${rwText(M)} を受け取りました`); hpMis();
+      const g = dailyState(); if (!g.done[M.id] || g.got.includes(M.id)) return; g.got.push(M.id); HS.set('daily', g); rwGive(M); addExp(30); toast(`デイリー達成！ ${rwText(M)} を受け取りました`); hpMis();
     });
     b.disabled = done || (!ok && !(M.id === 'bonus' && !lbToday()));
     B.appendChild(hpItem(done ? '✓' : '☀', M.t, `報酬：<b style="color:var(--mg)">${rwText(M)}</b>`, b, done));
   }
   const all = DM.every(M => d.got.includes(M.id)), allGot = d.got.includes('all');
-  const b = hpBtn(allGot ? '受取済み' : all ? '受け取る' : '未達成', () => { const g = dailyState(); if (g.got.includes('all') || !DM.every(M => g.got.includes(M.id))) return; g.got.push('all'); HS.set('daily', g); rwGive(DM_ALL); toast(`デイリー全達成！ ${rwText(DM_ALL)} を受け取りました`); hpMis(); });
+  const b = hpBtn(allGot ? '受取済み' : all ? '受け取る' : '未達成', () => { const g = dailyState(); if (g.got.includes('all') || !DM.every(M => g.got.includes(M.id))) return; g.got.push('all'); HS.set('daily', g); rwGive(DM_ALL); addExp(50); toast(`デイリー全達成！ ${rwText(DM_ALL)} を受け取りました`); hpMis(); });
   b.disabled = allGot || !all;
   B.appendChild(hpItem(allGot ? '✓' : '★', 'デイリーをすべて達成する', `報酬：<b style="color:var(--mg)">${rwText(DM_ALL)}</b>`, b, allGot));
   const s2 = document.createElement('div'); s2.className = 'sec'; s2.textContent = 'ビギナー'; B.appendChild(s2);
@@ -1876,13 +1884,60 @@ function lbAuto() {
   hpOpen('bonus');
 }
 setTimeout(lbAuto, 900); misDot(); addEventListener('pageshow', misDot);
-const HP = { mail: ['メールボックス', 'MAIL', hpMail], mis: ['ミッション', 'MISSION', hpMis], news: ['お知らせ', 'NEWS', hpNews], story: ['ストーリー', 'STORY', hpStory], shop: ['ショップ', 'SHOP', hpShop], bonus: ['ログインボーナス', 'LOGIN BONUS', hpBonus] };
-function hpOpen(k) { const [t, e, fn] = HP[k]; hpEl('hpT').textContent = t; hpEl('hpE').textContent = e; fn(); hpEl('hpB').scrollTop = 0; hpEl('hp').classList.add('on'); }
-function hpClose() { hpEl('hp').classList.remove('on'); homeRes(); misDot(); }
+const HP = { lv: ['レベル報酬', 'LEVEL', hpLevel], mail: ['メールボックス', 'MAIL', hpMail], mis: ['ミッション', 'MISSION', hpMis], news: ['お知らせ', 'NEWS', hpNews], story: ['ストーリー', 'STORY', hpStory], shop: ['ショップ', 'SHOP', hpShop], bonus: ['ログインボーナス', 'LOGIN BONUS', hpBonus] };
+function hpOpen(k) { hpEl('hpB').classList.remove('lvrw'); const [t, e, fn] = HP[k]; hpEl('hpT').textContent = t; hpEl('hpE').textContent = e; fn(); hpEl('hpB').scrollTop = 0; hpEl('hp').classList.add('on'); }
+function hpClose() { hpEl('hpB').classList.remove('lvrw'); hpEl('hp').classList.remove('on'); homeRes(); misDot(); }
 hpEl('hpX').addEventListener('click', ev => { ev.stopPropagation(); hpClose(); });
 hpEl('hp').addEventListener('click', ev => { ev.stopPropagation(); if (ev.target.id === 'hp') hpClose(); });
-for (const [id, k] of [['mailBtn', 'mail'], ['misBtn', 'mis'], ['newsBtn', 'news'], ['storyBtn', 'story'], ['shopBtn', 'shop']]) hpEl(id).addEventListener('click', ev => { ev.stopPropagation(); hpOpen(k); });
+hpEl('storyBtn').addEventListener('click', ev => { ev.stopPropagation(); toast('ストーリーは準備中です。公開まで、もう少し待っていてね。'); });      // ストーリーはいったん閉じる
+hpEl('lv').addEventListener('click', ev => { ev.stopPropagation(); hpOpen('lv'); });
+for (const [id, k] of [['mailBtn', 'mail'], ['misBtn', 'mis'], ['newsBtn', 'news'], ['shopBtn', 'shop']]) hpEl(id).addEventListener('click', ev => { ev.stopPropagation(); hpOpen(k); });
 homeRes(); addEventListener('pageshow', homeRes);
+
+/* ---------- プレイヤーレベル ----------
+   経験値（home_exp）は、街で敵を倒す（人形 5・ゴーレム 40）・ダンジョンをクリアする（150）・
+   デイリー（30）・デイリー全達成（50）・ビギナーミッション（50）・ログインボーナス（30）・ガチャ（1回 10）でたまる。
+   5 レベルごとに報酬（home_lvgot に受け取ったレベルを記録）。home_ で始まるのでクラウドセーブにも乗る */
+const LV_MAX = 99;
+const lvNeed = lv => 60 + lv * 40;                 // lv から lv+1 に上がるのに必要な経験値
+function lvOf(exp) { let lv = 1; while (lv < LV_MAX && exp >= lvNeed(lv)) { exp -= lvNeed(lv); lv++; } return { lv, cur: exp, need: lv < LV_MAX ? lvNeed(lv) : 0 }; }
+const getExp = () => Math.max(0, Number(localStorage.getItem('home_exp')) || 0);
+function addExp(n) { try { localStorage.setItem('home_exp', String(getExp() + n)); } catch (e) {} lvRender(true); }
+const LV_RW = lv => lv % 10 === 0 ? [{ k: 'crys', n: 1000 + lv * 50 }, { k: 'yen', n: 1000 }] : [{ k: 'crys', n: 500 + lv * 20 }];   // 5 レベルごとの報酬
+const lvGot = () => HS.get('home_lvgot', []);
+function lvClaimable() { const { lv } = lvOf(getExp()), got = lvGot(), out = []; for (let l = 5; l <= lv; l += 5) if (!got.includes(l)) out.push(l); return out; }
+function lvClaim(l) { const got = lvGot(); if (got.includes(l) || lvOf(getExp()).lv < l) return false; got.push(l); HS.set('home_lvgot', got); LV_RW(l).forEach(rwGive); return true; }
+function lvRender(announce) {
+  const L = lvOf(getExp());
+  hpEl('lvN').textContent = L.lv;
+  hpEl('lvName').textContent = (localStorage.getItem('arc_name') || '').trim().slice(0, 12) || 'プレイヤー';
+  hpEl('lvBar').style.width = (L.need ? Math.round(L.cur / L.need * 100) : 100) + '%';
+  hpEl('lvExp').textContent = L.need ? `EXP ${L.cur.toLocaleString()} / ${L.need.toLocaleString()}` : 'MAX';
+  hpEl('lvDot').style.display = lvClaimable().length ? '' : 'none';
+  const seen = HS.get('home_lvseen', 1);
+  if (L.lv > seen) { HS.set('home_lvseen', L.lv); if (announce) { toast(`レベルアップ！ Lv.${L.lv}` + (lvClaimable().length ? '　報酬を受け取れます' : '')); SFX.play?.('ui_clear', .6); } }
+}
+function hpLevel() {
+  const L = lvOf(getExp()), got = lvGot(), B = hpEl('hpB'); B.innerHTML = ''; B.classList.add('lvrw');
+  const h = document.createElement('p'); h.className = 'lbh';
+  h.innerHTML = `<b style="font-size:1.3em">Lv.${L.lv}</b>　${L.need ? `次のレベルまで あと <b>${(L.need - L.cur).toLocaleString()}</b> EXP` : '最大レベルです'}<br><small>街で敵を倒す・ダンジョンをクリア・ミッションやログインボーナスの受け取り・ガチャで経験値がたまります</small>`;
+  B.appendChild(h);
+  const top = Math.max(10, Math.ceil((L.lv + 1) / 5) * 5 + 5);      // 届いたところ＋この先2つまで見せる
+  for (let l = 5; l <= top; l += 5) {
+    const done = got.includes(l), ok = L.lv >= l;
+    const b = hpBtn(done ? '受取済み' : ok ? '受け取る' : `Lv.${l}で解放`, () => { if (lvClaim(l)) { toast(`Lv.${l} 報酬：${LV_RW(l).map(rwText).join('・')} を受け取りました`); SFX.play?.('ui_coin', .7); hpLevel(); lvRender(false); } });
+    b.disabled = done || !ok;
+    const it = hpItem(done ? '✓' : ok ? '★' : '🔒', `Lv.${l} 到達報酬`, `報酬：<b style="color:var(--mg)">${LV_RW(l).map(rwText).join('　')}</b>`, b, done);
+    if (!ok) it.classList.add('lock');
+    B.appendChild(it);
+  }
+  const F = hpEl('hpF'), left = lvClaimable(); F.innerHTML = `<span>受け取れる報酬 ${left.length} 件</span>`;
+  const all = hpBtn('一括受け取り', () => { let n = 0; for (const l of lvClaimable()) if (lvClaim(l)) n++; if (n) { toast(`レベル報酬を ${n} 件受け取りました`); SFX.play?.('ui_coin', .7); } hpLevel(); lvRender(false); });
+  all.disabled = !left.length; F.appendChild(all);
+}
+lvRender(false);
+addEventListener('pageshow', () => lvRender(true));
+addEventListener('storage', e => { if (!e.key || e.key === 'arc_name' || e.key === 'home_exp') lvRender(false); });     // 名前を変えた・クラウドセーブを読み込んだ
 
 const voiceBtn = document.getElementById('voiceBtn');
 voiceBtn.addEventListener('click', ev => {

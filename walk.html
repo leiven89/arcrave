@@ -367,7 +367,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261130204540">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261130204540">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261130211700">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261130211700">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -1959,7 +1959,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130204540');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130211700');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -2796,9 +2796,11 @@ function hit(d, dmg, opt = {}) {
   if (opt.slow && !opt.freeze) dmgText(p.clone().add(new THREE.Vector3(0, .35, 0)), '鈍足', 'tag');
   if (opt.freeze) dmgText(p.clone().add(new THREE.Vector3(0, .35, 0)), '凍結', 'tag');
   burst(p, opt.big ? 18 : 8, opt.big ? 3.5 : 2.2, 2.4, 1, opt.kc ? KBURST : PARTNER === 'eila' && !opt.remote ? ECOL.violet : PARTNER === 'lucian' && !opt.remote ? LCOL.star : ICE_COL);      // エイラの攻撃は紫、ルシアンは星色の破片
-  if (!toHost && d.hp <= 0) { d.hp = 0; d.deadT = 3; burst(p, 26, 4, 3.5, 1.4, PARTNER === 'eila' && !opt.remote ? ECOL.violet : ICE_COL); d.block.visible = false; }
+  if (!toHost && d.hp <= 0) { if (!opt.remote) addExp(d.boss ? 300 : d.golem ? 40 : 5); d.hp = 0; d.deadT = 3; burst(p, 26, 4, 3.5, 1.4, PARTNER === 'eila' && !opt.remote ? ECOL.violet : ICE_COL); d.block.visible = false; }
   drawHp(d);
 }
+// プレイヤー経験値（ロビーの左上のレベル。人形 5・ゴーレム 40・ボス 300・ダンジョンクリア 150）
+function addExp(n) { try { localStorage.setItem('home_exp', String((Number(localStorage.getItem('home_exp')) || 0) + n)); } catch (e) {} }
 // 前方の扇形
 function inCone(d, range, deg, from = player.pos, yaw = player.yaw) { return coneAt(d.g.position, range, deg, from, yaw); }
 function coneAt(q, range, deg, from, yaw) {
@@ -5997,7 +5999,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130204540', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130211700', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -6246,6 +6248,7 @@ function dSummon() {
   showSkillName('氷霊召喚'); setTimeout(() => say('氷霊を呼んだ……！ 先に数を減らそ。', { surprised_eye: .3 }), 300);
 }
 function dClear() {
+  addExp(150);              // プレイヤー経験値（ダンジョンクリア）
   SFX.play('ui_clear', .9);
   DG.cleared = true;
   const sec = wallT - DG.startT, best = store.get('dungeon_best', 0), nb = !best || sec < best;
@@ -6257,7 +6260,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130204540', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130211700', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -6606,7 +6609,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130204540', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130211700', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
