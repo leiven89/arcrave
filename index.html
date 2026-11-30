@@ -152,11 +152,11 @@
     <label class="name">プレイヤー名 <input id="name" maxlength="12" autocomplete="nickname"></label>
     <button id="start" type="button">TAP TO START</button>
     <nav aria-label="画面へ直接移動">
-      <a href="lobby.html?v=20261130195139">ロビー</a>
-      <a href="walk.html?v=20261130195139">出撃：ノエルベルク</a>
-      <a href="gacha.html?v=20261130195139">ガチャ</a>
-      <a href="select.html?v=20261130195139">キャラ選択</a>
-      <a href="fortuna.html?v=20261130195139">新キャラPV</a>
+      <a href="lobby.html?v=20261130204540">ロビー</a>
+      <a href="walk.html?v=20261130204540">出撃：ノエルベルク</a>
+      <a href="gacha.html?v=20261130204540">ガチャ</a>
+      <a href="select.html?v=20261130204540">キャラ選択</a>
+      <a href="fortuna.html?v=20261130204540">新キャラPV</a>
     </nav>
     <p class="note">初回はキャラクターデータ（約12MB）の読み込みに少し時間がかかります。出撃中は、同じ時間に出撃しているプレイヤーと一緒に街を歩けます。名前はほかのプレイヤーに表示されます。</p>
     <div id="online">オンライン：準備中</div>
@@ -201,8 +201,6 @@
 /* ===== オンライン設定：Supabase の Project URL と anon（公開用）key を入れる ===== */
 const SUPABASE_URL = 'https://btevfohvenliztvrxpnf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_cXg9te78Wuuo3HH61XaIWg_Gzm4AmE2';   // 公開用の鍵（ページに載せてよいもの）
-// ?ch=名前 を付けて開くと、別の部屋になる（ほかの人に見られずに試す時など）
-const CHANNEL = 'noelberg-v1' + ((new URLSearchParams(location.search).get('ch') || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 20).replace(/^(.)/, '-$1'));
 
 const $ = id => document.getElementById(id);
 const game = $('game');
@@ -211,7 +209,7 @@ async function play(href) {
   if (!cloud.pulled) { $('save').textContent = 'セーブ：読み込み中…'; await Promise.race([cloud.pulledP, new Promise(r => setTimeout(r, 3000))]); }
   game.src = href; document.body.classList.add('playing');
 }
-$('start').addEventListener('click', () => play('lobby.html?v=20261130195139'));
+$('start').addEventListener('click', () => play('lobby.html?v=20261130204540'));
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); play(a.getAttribute('href')); }));
 
 /* ---- プレイヤー名（この端末に保存） ---- */
@@ -237,19 +235,24 @@ function setStatus(available, connected) {
   el.textContent = !available ? 'オンライン：オフライン（一人で探索）' : connected ? 'オンライン：つながりました' : 'オンライン：つないでいます…';
 }
 
-/* ---- Supabase Realtime ----
-   presence：名前・いる場所・セリフ（出入りがわかる）
-   broadcast：位置・向き・速さ（1秒に5回まで） */
+/* ---- オンラインの中継（Cloudflare Workers：net_server/ のサーバーに WebSocket でつなぐ）----
+   ・名前・いる場所・キャラ・フレンド用の情報（x）は全員に届く（フレンド一覧・パーティ招待）
+   ・位置・技・ダンジョン・セリフは、同じ部屋の人にだけ届く（街とカジノは 10 人ずつの部屋に分かれる）
+   ・位置は、動いている間は 1 秒に 5 回まで、止まっていれば 3 秒ごと
+   ・サーバーの無料枠を使い切った日などでつながらない時は、一人で遊べる（あとで自動でつなぎ直す） */
+const NET_URL_DEFAULT = 'wss://arcrave-net.arcrav.workers.dev/ws';     // 中継サーバー（net_server/ を npx wrangler deploy したもの）
+// 手元で試すとき（localhost のページだけ）：?net=ws://127.0.0.1:8787/ws で手元のサーバーにつなぐ
+const NET_URL = (() => { const q = new URLSearchParams(location.search).get('net'); return q && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^wss?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/ws$/.test(q) ? q : NET_URL_DEFAULT; })();
+const WORLD = (new URLSearchParams(location.search).get('ch') || '').replace(/[^a-z0-9_-]/gi, '').slice(0, 20);   // ?ch=名前：別の世界（ほかの人に見られずに試す時など）
 const myId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).replace(/-/g, '').slice(0, 16);
 const me = { name: myName, area: null, say: null, ch: 'shino', x: null };
 const validArea = a => (a === 'noelberg' || a === 'lobby' || a === 'casino' || (typeof a === 'string' && /^dg:[a-z0-9]{4,12}$/.test(a))) ? a : null;   // 街・ロビー・パーティのダンジョン
 const jsonCap = (v, max) => { if (!v || typeof v !== 'object') return null; try { const s = JSON.stringify(v); return s.length <= max ? JSON.parse(s) : null; } catch (e) { return null; } };   // フレンド・パーティ・ダンジョンの同期（大きさだけ確かめて中継）
-let pendingDg = null, lastDgSent = '', dgT = 0;
-/* ほかのプレイヤー：presence が一瞬抜けたり遅れたりしても消さない。
-   位置の通信（broadcast）にも名前と場所を載せて、どちらか一方が届けば表示できるようにする。 */
-const peers = new Map();         // id → {name, area, say, st, stAt, present, goneAt}
-const GRACE = 8000;              // presence から消えても、この間は残す（ミリ秒）
-let sb = null, ch = null, live = false, pendingSt = null, lastStSent = '', stKeep = 0, peersT = 0, statusT = 0, retryT = 0, joinNo = 0;
+const validCh = c => c === 'karen' || c === 'fortuna' || c === 'eila' || c === 'lucian' ? c : 'shino';
+let pendingDg = null, lastDgSent = '';
+let sb = null;                   // Supabase（ログインとクラウドセーブ）
+const peers = new Map();         // id → {name, area, ch, x, say, r(部屋), st, stAt, pv, act, dg}
+let ws = null, live = false, myRoom = null, pendingSt = null, lastStSent = '', stKeep = 0, peersT = 0, statusT = 0, retryT = 0, tries = 0, lastPong = 0;
 const validSt = st => Array.isArray(st) && st.length === 4 && st.every(v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 1000);
 const validSay = s => (s && typeof s.s === 'string') ? { s: s.s.slice(0, 120), n: Number(s.n) || 0 } : null;
 const ACTS = ['atk1', 'atk2', 'atk3', 's1', 's2', 's3', 'charge', 'awaken'];
@@ -258,97 +261,91 @@ let lastActN = null;
 // 対戦の HP：[HP, 倒れた回数, 状態(1:凍結 2:無敵)]
 const validPv = v => Array.isArray(v) && v.length === 3 && v.every(x => typeof x === 'number' && isFinite(x) && x >= 0 && x < 1e7) ? v.map(Math.round) : null;
 let pendingPv = null;
-function visiblePeers() {
-  const now = Date.now();
-  return [...peers].filter(([, p]) => p.area && (p.present || now - p.stAt < GRACE));
-}
 function sendPeers() {
   clearTimeout(peersT);
-  peersT = setTimeout(() => post({ type: 'net:peers', peers: visiblePeers().map(([id, p]) => ({ peer: id, name: p.name, guest: false, presence: { area: p.area, ch: p.ch || 'shino', st: p.st || null, say: p.say, act: p.act || null, pv: p.pv || null, x: p.x || null, dg: p.dg || null } })) }), 30);
+  // 位置・技・ダンジョンは同じ部屋の人のものだけ渡す（ゲームは位置のある人だけを表示する）
+  peersT = setTimeout(() => post({ type: 'net:peers', peers: [...peers].filter(([, p]) => p.area).map(([id, p]) => { const same = !!myRoom && p.r === myRoom; return { peer: id, name: p.name, guest: false, presence: { area: p.area, ch: p.ch || 'shino', st: same ? p.st || null : null, say: same ? p.say : null, act: same ? p.act || null : null, pv: same ? p.pv || null : null, x: p.x || null, dg: same ? p.dg || null : null } }; }) }), 30);
 }
-setInterval(() => {               // しばらく音沙汰のない人だけを片付ける
-  const now = Date.now(); let ch2 = false;
-  for (const [id, p] of peers) if (!p.present && now - Math.max(p.goneAt || 0, p.stAt || 0) > GRACE) { peers.delete(id); ch2 = true; }
-  if (ch2) sendPeers();
-}, 1000);
-function track() { if (ch && live) ch.track({ name: me.name, area: me.area, say: me.say, ch: me.ch || 'shino', x: me.x }).catch(() => {}); }
+const wsSend = m => { if (ws && ws.readyState === 1) try { ws.send(JSON.stringify(m)); } catch (e) {} };
+const myP = () => ({ name: me.name, area: me.area, say: me.say, ch: me.ch || 'shino', x: me.x });
+function track() { if (live) wsSend({ t: 'p', p: myP() }); }
 function sendSt(force) {
-  if (!ch || !live || !me.area || !pendingSt) return;
+  if (!live || !me.area || !pendingSt) return;
   const key = JSON.stringify([pendingSt, pendingPv]);
   if (!force && key === lastStSent && stKeep > 0) return;
-  lastStSent = key; stKeep = 10;            // 動いていなくても2秒ごとに送る
-  ch.send({ type: 'broadcast', event: 'st', payload: { id: myId, st: pendingSt, pv: pendingPv, n: me.name, a: me.area } }).catch(() => {});
+  lastStSent = key; stKeep = 15;            // 動いていなくても3秒ごとに送る
+  wsSend({ t: 'st', st: pendingSt, pv: pendingPv });
 }
-function sendBye() { if (ch && live) ch.send({ type: 'broadcast', event: 'st', payload: { id: myId, a: null } }).catch(() => {}); }
+function sendBye() {}             // 場所が空になったことは track() で伝わる
 setInterval(() => { stKeep--; sendSt(false); }, 200);
 // パーティのダンジョン：変わった時だけ、1秒に10回まで送る
-setInterval(() => { if (!pendingDg || !ch || !live) return; const dk = JSON.stringify(pendingDg); if (dk === lastDgSent) return; lastDgSent = dk; ch.send({ type: 'broadcast', event: 'dg', payload: { id: myId, d: pendingDg } }).catch(() => {}); }, 100);
+setInterval(() => { if (!pendingDg || !live) return; const dk = JSON.stringify(pendingDg); if (dk === lastDgSent) return; lastDgSent = dk; wsSend({ t: 'dg', d: pendingDg }); }, 100);
 
 // 画面表示は、2秒以上つながらない時だけ「つないでいます…」にする（一瞬の切断で表示がちらつかない）
 function setLive(v, why) {
   if (v === live) return;
   live = v; logNet(v ? 'つながりました' : `切れました（${why}）`);
   clearTimeout(statusT);
-  if (v) { setStatus(true, true); track(); sendSt(true); }
+  if (v) { setStatus(true, true); sendSt(true); }
   else statusT = setTimeout(() => { if (!live) setStatus(true, false); }, 2000);
 }
 function scheduleRetry(ms) { clearTimeout(retryT); retryT = setTimeout(() => { if (!live) join(); }, ms); }
-async function join() {
-  const no = ++joinNo;
-  if (ch) { try { await sb.removeChannel(ch); } catch (e) {} ch = null; }
-  if (no !== joinNo) return;
-  if (joinNo > 1) { reconnects++; logNet(`つなぎ直し ${reconnects}回目`); }
-  const c = sb.channel(CHANNEL, { config: { presence: { key: myId }, broadcast: { self: false, ack: false } } });
-  ch = c;
-  c.on('presence', { event: 'sync' }, () => {
-    if (c !== ch) return;
-    const state = c.presenceState(), seen = new Set(), now = Date.now(); let fresh = false;
-    for (const [id, metas] of Object.entries(state)) {
-      if (id === myId || !Array.isArray(metas) || !metas.length) continue;
-      const m = metas[metas.length - 1] || {}; seen.add(id);
-      const old = peers.get(id); if (!old || !old.present) fresh = true;
-      peers.set(id, { st: old?.st || null, stAt: old?.stAt || 0, pv: old?.pv || null, act: old?.act || null, name: clean(m.name) || old?.name || 'プレイヤー', area: validArea(m.area), ch: m.ch === 'karen' || m.ch === 'fortuna' || m.ch === 'eila' || m.ch === 'lucian' ? m.ch : 'shino', x: jsonCap(m.x, 3000), dg: old?.dg || null, say: validSay(m.say), present: true, goneAt: 0 });
-    }
-    for (const [id, p] of peers) if (!seen.has(id) && p.present) { p.present = false; p.goneAt = now; }
-    if (fresh) sendSt(true);          // 新しく来た人に自分の位置をすぐ届ける
-    sendPeers();
-  });
-  c.on('broadcast', { event: 'st' }, ({ payload }) => {
-    if (c !== ch || !payload || typeof payload.id !== 'string' || payload.id === myId) return;
-    const id = payload.id.slice(0, 40); let p = peers.get(id);
-    if (payload.a === null) { if (p) { p.area = null; sendPeers(); } return; }     // 出撃画面から離れた
-    if (!validSt(payload.st)) return;
-    if (!p) { p = { name: 'プレイヤー', area: null, say: null, present: false, goneAt: Date.now() }; peers.set(id, p); }
-    p.st = payload.st; p.stAt = Date.now();
-    const pv = validPv(payload.pv); if (pv) p.pv = pv;
-    if (validArea(payload.a)) p.area = validArea(payload.a);
-    if (!p.present && clean(payload.n)) p.name = clean(payload.n);
-    sendPeers();
-  });
-  c.on('broadcast', { event: 'dg' }, ({ payload }) => {        // パーティのダンジョン：敵の状態・攻撃
-    if (c !== ch || !payload || typeof payload.id !== 'string' || payload.id === myId) return;
-    const p = peers.get(payload.id.slice(0, 40)); if (!p) return;
-    p.dg = jsonCap(payload.d, 6000); sendPeers();
-  });
-  c.on('broadcast', { event: 'act' }, ({ payload }) => {
-    if (c !== ch || !payload || typeof payload.id !== 'string') return;
-    const p = peers.get(payload.id.slice(0, 40)), act = validAct(payload.act);
-    if (p && act) { p.act = act; sendPeers(); }
-  });
-  c.subscribe((s, err) => {
-    if (c !== ch) return;
-    if (s === 'SUBSCRIBED') { setLive(true); clearTimeout(retryT); }
-    else { if (!live) logNet(`つながりません（${s}）`); setLive(false, s === 'TIMED_OUT' ? '時間切れ' : s === 'CLOSED' ? '閉じられた' : (err?.message || s)); scheduleRetry(s === 'CLOSED' ? 1500 : 6000); }
-  });
+function upsert(id, p, r) {
+  const old = peers.get(id) || {};
+  const same = r && r === old.r;
+  peers.set(id, { ...old, name: clean(p?.name) || old.name || 'プレイヤー', area: validArea(p?.area), ch: validCh(p?.ch), x: jsonCap(p?.x, 3000), say: validSay(p?.say), r: r || null,
+    st: same ? old.st : null, pv: same ? old.pv : null, act: same ? old.act : null, dg: same ? old.dg : null });
+  return peers.get(id);
 }
+function onNet(m) {
+  if (!m || typeof m !== 'object') return;
+  const id = typeof m.id === 'string' ? m.id.slice(0, 40) : null;
+  if (m.t === 'all' && Array.isArray(m.list)) {        // いる人の一覧（入ったとき・部屋が変わったとき）
+    myRoom = m.me?.r || null; const seen = new Set();
+    for (const it of m.list) {
+      if (!it || typeof it.id !== 'string' || it.id === myId) continue;
+      const p = upsert(it.id.slice(0, 40), it.p, it.r); seen.add(it.id.slice(0, 40));
+      if (validSt(it.st) && it.r === myRoom) { p.st = it.st; p.stAt = Date.now(); p.pv = validPv(it.pv); }
+    }
+    for (const k of [...peers.keys()]) if (!seen.has(k)) peers.delete(k);
+    setLive(true); sendSt(true); sendPeers(); return;
+  }
+  if (m.t === 'resync') { tries = 0; wsSend({ t: 'hi', id: myId, p: myP() }); return; }     // サーバーが眠って起きた：名乗り直す
+  if (m.t === 'r') { myRoom = m.r || null; sendPeers(); return; }
+  if (!id || id === myId) return;
+  if (m.t === 'p') { upsert(id, m.p, m.r); sendPeers(); return; }
+  if (m.t === 'gone') { peers.delete(id); sendPeers(); return; }
+  const p = peers.get(id); if (!p) return;
+  if (m.t === 'st' && validSt(m.st)) { p.st = m.st; p.stAt = Date.now(); const pv = validPv(m.pv); if (pv) p.pv = pv; sendPeers(); }
+  else if (m.t === 'act') { const a = validAct(m.act); if (a) { p.act = a; sendPeers(); } }
+  else if (m.t === 'dg') { p.dg = jsonCap(m.d, 6000); sendPeers(); }
+}
+function join() {
+  clearTimeout(retryT);
+  if (ws) { const o = ws; ws = null; try { o.onclose = null; o.close(); } catch (e) {} }
+  if (tries > 0) { reconnects++; logNet(`つなぎ直し ${reconnects}回目`); }
+  let s;
+  try { s = new WebSocket(NET_URL + (WORLD ? '?w=' + WORLD : '')); } catch (e) { logNet('つながりません'); tries++; return scheduleRetry(15000); }
+  ws = s;
+  s.onopen = () => { if (s !== ws) return; tries = 0; lastPong = Date.now(); s.send(JSON.stringify({ t: 'hi', id: myId, p: myP() })); };
+  s.onmessage = e => { if (s !== ws) return; if (e.data === 'pong') { lastPong = Date.now(); return; } let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
+  s.onclose = () => {
+    if (s !== ws) return; ws = null; myRoom = null; peers.clear(); sendPeers();
+    if (!live) logNet('つながりません'); setLive(false, '閉じられた');
+    tries++; scheduleRetry(Math.min(120000, 2000 * 2 ** Math.min(tries, 6)));      // 2秒・4秒・8秒…最大2分おきにつなぎ直す
+  };
+}
+// 25 秒ごとに ping（サーバーは眠ったまま pong を返す）。70 秒返事がなければ切ってつなぎ直す
+setInterval(() => { if (!ws || ws.readyState !== 1) return; try { ws.send('ping'); } catch (e) {} if (Date.now() - lastPong > 70000) ws.close(); }, 25000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !ws && NET_URL) join(); });    // スマホで戻ってきたら、すぐつなぎ直す
 async function connect() {
-  if (!SUPABASE_URL || !SUPABASE_KEY) { setStatus(false, false); cloud.donePull(); return; }
-  setStatus(true, false);
+  if (NET_URL) { setStatus(true, false); join(); } else setStatus(false, false);
+  if (!SUPABASE_URL || !SUPABASE_KEY) { cloud.donePull(); return; }
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
-    sb = createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 20 }, heartbeatIntervalMs: 15000, timeout: 20000 } });
-    cloudInit().finally(join);     // ログインしてから、オンラインの部屋に入る
-  } catch (e) { console.warn('online', e); logNet('通信ライブラリを読み込めません'); setStatus(false, false); cloud.donePull(); saveStatus('サーバーにつながらないため、この端末だけに保存しています'); }
+    sb = createClient(SUPABASE_URL, SUPABASE_KEY);      // ログインとクラウドセーブだけに使う（オンラインの中継は上の Cloudflare）
+    cloudInit();
+  } catch (e) { console.warn('cloud', e); cloud.donePull(); saveStatus('サーバーにつながらないため、この端末だけに保存しています'); }
 }
 /* ---------- セーブデータ（Supabase の saves 表。tools/supabase_saves.sql）----------
    ・初めて開いたときに匿名ログインして、その人専用のIDを作る（会員登録はいらない）。ログインの鍵は supabase-js がこの端末に持つ
@@ -559,13 +556,13 @@ addEventListener('message', e => {
     const p = m.patch, area = validArea(p.area), say = validSay(p.area ? p.say : null), x = jsonCap(p.x, 3000);
     if (validSt(p.st)) pendingSt = p.st.map(v => Math.round(v * 100) / 100);
     pendingPv = validPv(p.pv);
-    const chr = p.ch === 'karen' || p.ch === 'fortuna' || p.ch === 'eila' || p.ch === 'lucian' ? p.ch : 'shino';           // 使っているキャラ（しの／カレン）
+    const chr = validCh(p.ch);           // 使っているキャラ（しの／カレン）
     const changed = area !== me.area || chr !== me.ch || JSON.stringify(say) !== JSON.stringify(me.say) || JSON.stringify(x) !== JSON.stringify(me.x);
     me.ch = chr; me.x = x;
     pendingDg = area && area.startsWith('dg:') ? jsonCap(p.dg, 6000) : null;
 
     const act = validAct(p.act);
-    if (act && act.n !== lastActN) { lastActN = act.n; if (ch && live && area) ch.send({ type: 'broadcast', event: 'act', payload: { id: myId, act } }).catch(() => {}); }
+    if (act && act.n !== lastActN) { lastActN = act.n; if (live && area) wsSend({ t: 'act', act }); }
     const left = me.area && !area;
     me.area = area; me.say = say;
     if (left) sendBye();
