@@ -332,7 +332,7 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261130213453">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261130215321">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
@@ -341,11 +341,11 @@
       <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">氷晶の地下迷宮</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261130213453">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261130213453">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap" data-href="select.html?v=20261130215321">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261130215321">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
       <button class="gb panel tap soon" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261130213453">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261130215321">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -541,8 +541,8 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261130213453"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261130213453"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261130215321"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261130215321"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
@@ -563,7 +563,7 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261130213453'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261130215321'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
@@ -1654,7 +1654,7 @@ document.querySelectorAll('.plus').forEach(el => el.addEventListener('click', ev
 
 /* ---------- ホームのパネル：メール・ミッション・お知らせ・ストーリー・ショップ ---------- */
 const HS = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
-const crys = { get: () => HS.get('crystals', 30000), add(n) { HS.set('crystals', crys.get() + n); homeRes(); } };
+const crys = { get: () => HS.get('crystals', 3000), add(n) { HS.set('crystals', crys.get() + n); homeRes(); } };
 const yen = { get: () => HS.get('walk_coins', 200), add(n) { HS.set('walk_coins', Math.max(0, yen.get() + n)); homeRes(); } };
 function homeRes() {
   document.getElementById('crysV').textContent = crys.get().toLocaleString();
@@ -1694,7 +1694,7 @@ const HP_MIS = [
   { id: 'tut', t: '街のチュートリアルを完了する', ok: () => HS.get('tut_town1', null) === 'done' || localStorage.getItem('tut_town1') === 'done', r: 500 },
   { id: 'chara', t: 'キャラ選択でパートナーを決める', ok: () => !!localStorage.getItem('partner'), r: 300 },
   { id: 'chest', t: '街で宝箱を1つ開ける', ok: () => { try { return Object.keys(localStorage).some(k => k.startsWith('walk_chest_')); } catch (e) { return false; } }, r: 300 },
-  { id: 'gacha', t: 'ガチャを1回まわす', ok: () => HS.get('pity', 0) > 0 || HS.get('ownedShino', false), r: 300 },
+  { id: 'gacha', t: 'ガチャを1回まわす', ok: () => HS.get('gacha_total', 0) > 0 || HS.get('pity', 0) > 0 || HS.get('ownedShino', false), r: 300 },
   { id: 'casino', t: 'カジノでミニゲームを遊ぶ', ok: () => { const m = HS.get('lc_m', null); return !!(m && m.played && m.played.length); }, r: 300 },
   { id: 'fortuna', t: 'フォルトゥナを仲間にする', ok: () => !!localStorage.getItem('unlock_fortuna'), r: 1000 },
 ];

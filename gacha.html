@@ -287,7 +287,7 @@
     <button id="back" class="panel tap">◀ LOBBY</button>
     <div class="ttl"><b>召喚</b><small>SUMMON</small></div>
     <div class="sp"></div>
-    <div class="chip panel"><span class="ic">◆</span><span id="crys">0</span><div class="plus tap" id="addCrys">+</div></div>
+    <div class="chip panel"><span class="ic">◆</span><span id="crys">0</span></div>
   </div>
 
   <div id="kv">
@@ -450,10 +450,10 @@ function applyBanner() {
   q('#period', '開催期間：2026/12/01 〜 2026/12/15 03:59　｜　期間限定ガチャ');
   q('#side .prof h2', '<small>ヴァイオレットガーディアンズ隊長</small>エイラ・ハヤセ');
   q('#side .prof dl', '<dt>ROLE</dt><dd>ラピッドストライカー</dd><dt>TYPE</dt><dd>近接・高速・単体特化</dd><dt>所属</dt><dd>ヴァイオレットガーディアンズ</dd>');
-  q('#side .pity p', '100連で★5確定。PU以外だった場合、次の★5確定時は必ず エイラ・ハヤセ が排出されます。');
-  q('#test', '※テスト版：現在は エイラ・ハヤセ が確定で排出されます（引くと使えるようになります）');
-  q('#rates tr.sub td', '└ PU エイラ・ハヤセ');
-  q('#rates p', '・10回召喚は★4以上を1体保証。★5の基本排出率3%は維持されます。<br>・天井：100連で★5確定。そこでピックアップが出なかった場合、次の★5確定時は必ず エイラ・ハヤセ が排出されます（最大200連で1体確保）。<br>・エイラ・ハヤセ は招待コードでも解放できます。<br><span style="color:#ffe6a0">※現在はテスト版のため、すべての召喚で エイラ・ハヤセ が確定で排出されます。</span>');
+  q('#side .pity p', '★5 は エイラ・ハヤセ。100回目までに必ず出ます（出たら数え直し）。');
+  q('#test', '※すでに持っているエイラが出たときは ◆300 に変わります');
+  q('#rates table', '<tr><th>レアリティ</th><th style="text-align:right">排出率</th></tr><tr><td class="s5">★5 Mythic</td><td class="r s5">3.0%</td></tr><tr class="sub"><td>└ PU エイラ・ハヤセ</td><td class="r">3.0%</td></tr><tr><td class="s4">★4 Epic</td><td class="r s4">17.0%</td></tr><tr><td class="s3">★3 Rare</td><td class="r s3">80.0%</td></tr>');
+  q('#rates p', '・10回召喚は★4以上を1体保証します。<br>・天井：★5 が出ないまま100回目になると、必ず エイラ・ハヤセ が出ます。★5 が出たら数え直します。<br>・すでに持っているエイラ・ハヤセ が出たときは ◆300 に変わります。<br>・エイラ・ハヤセ は招待コードでも解放できます。<br>・β版のため、排出率や報酬は今後変わる場合があります。');
   q('#detail h3', 'ヴァイオレットガーディアンズ隊長　エイラ・ハヤセ');
   q('#detail table', '<tr><td>ロール</td><td>ラピッドストライカー</td></tr><tr><td>戦闘タイプ</td><td>近接・高速・単体特化</td></tr><tr><td>所属</td><td>ヴァイオレットガーディアンズ</td></tr><tr><td>必殺技</td><td>零距離破断</td></tr>');
   q('#detail p', '紫の光刀を振るう、ヴァイオレットガーディアンズの隊長。冷静で合理的だが、仲間を守ることにだけは誰よりも熱い。');
@@ -1110,21 +1110,23 @@ function updateFace(dt) {
    ===================================================================== */
 const R4 = [['蒼雷の籠手', '⚡'], ['紅蓮の双剣', '🗡'], ['星詠みの杖', '✦'], ['霧隠れの外套', '☁'], ['白狼の護符', '🐺']];
 const R3 = [['訓練用ブレード', '⚔'], ['強化チップ', '◈'], ['回復アンプル', '✚'], ['シールドモジュール', '⬡'], ['索敵ドローン', '◉'], ['冷却コア', '❄']];
-let crystals = store.get('crystals', 30000), pity = store.get('pity', 0), owned = store.get('ownedShino', false);
+let crystals = store.get('crystals', 3000), pity = store.get('pity', 0), owned = store.get('ownedShino', false);
 function refreshUI() {
   $('crys').textContent = crystals.toLocaleString();
   $('pityLeft').textContent = 100 - pity;
   $('pityBar').style.width = pity + '%';
   $('pull1').disabled = crystals < 300; $('pull10').disabled = crystals < 3000;
 }
+const RATE5 = .03, RATE4 = .17, PITY = 100;
 function roll(n) {
-  // ★5PU は確定（テスト版）。10連は残り9枠を通常抽選し、★4以上1体保証（PUで満たされる）
-  const res = [];
-  for (let i = 0; i < n - 1; i++) {
-    const r = Math.random();
-    if (r < .17 / .97) { const [nm, ic] = pick(R4); res.push({ r: 4, nm, ic }); } else { const [nm, ic] = pick(R3); res.push({ r: 3, nm, ic }); }
+  const res = [], item = (L, r) => { const [nm, ic] = pick(L); return { r, nm, ic }; };
+  for (let i = 0; i < n; i++) {
+    pity++;
+    const x = Math.random(), r = pity >= PITY || x < RATE5 ? 5 : x < RATE5 + RATE4 ? 4 : 3;
+    if (r === 5) pity = 0;                      // ★5 が出たら天井を数え直す
+    res.push(r === 5 ? { r: 5, nm: BNR.name, pu: true } : item(r === 4 ? R4 : R3, r));
   }
-  res.splice(Math.floor(Math.random() * n), 0, { r: 5, nm: BNR.name, pu: true });
+  if (n >= 10 && !res.some(x => x.r >= 4)) res[res.length - 1] = item(R4, 4);      // 10連は★4以上を1つ保証
   return res;
 }
 let pending = 0;
@@ -1139,17 +1141,25 @@ function dailyMark(id) { try { const day = new Date(Date.now() + 9 * 3600e3).toI
 let lastResult = [];
 function doPull() {
   const n = pending; $('confirm').classList.add('hide');
-  crystals -= n * 300; pity += n; if (pity >= 100) pity -= 100;
-  store.set('crystals', crystals); store.set('pity', pity);
+  crystals -= n * 300;
   dailyMark('gacha');
+  const had = !!(BNR.unlock && localStorage.getItem(BNR.unlock));
   lastResult = roll(n);
+  // すでに持っているキャラが出たら ✦300 に変える（その回で初めて出た1体は NEW）
+  let first = !had && BNR.unlock;
+  for (const r of lastResult) if (r.r === 5 && BNR.unlock) { if (first) first = false; else { r.dup = true; crystals += 300; } }
+  store.set('crystals', crystals); store.set('pity', pity); store.set('gacha_total', store.get('gacha_total', 0) + n);
   refreshUI();
   addExp(n * 10);                 // プレイヤー経験値（1回につき 10）
   showReady();
 }
 // 引く前の画面：タップすると召喚演出が始まる
 function showReady() { mode = 'ready'; $('banner').classList.add('hide'); $('ready').classList.remove('hide'); setEnv('dark'); vrm.scene.visible = false; }
-$('ready').addEventListener('click', () => { if (mode !== 'ready') return; $('ready').classList.add('hide'); flash(.6, .5); startSummon(); });
+$('ready').addEventListener('click', () => {
+  if (mode !== 'ready') return; $('ready').classList.add('hide');
+  if (lastResult.some(r => r.r === 5)) { flash(.6, .5); startSummon(); }
+  else { flash(.45, .4); mode = 'results'; showResults(); }      // ★5 がいない：結果だけ見せる
+});
 function addExp(n) { try { localStorage.setItem('home_exp', String((Number(localStorage.getItem('home_exp')) || 0) + n)); } catch (e) {} }
 
 /* =====================================================================
@@ -1462,7 +1472,7 @@ function showResults() {
   lastResult.forEach((r, i) => {
     const d = document.createElement('div'); d.className = 'rc r' + r.r;
     const art = r.r === 5 ? `<img src="${iconURL}" alt="">` : `<div class="art">${r.ic}</div>`;
-    d.innerHTML = `<div class="in"><div class="f">${art}${r.pu ? '<span class="newb">NEW</span>' : ''}<div class="st">${'★'.repeat(r.r)}</div><div class="nm">${r.nm}</div></div><div class="b">◆</div></div>`;
+    d.innerHTML = `<div class="in"><div class="f">${art}${r.dup ? '<span class="newb">✦300</span>' : r.pu ? '<span class="newb">NEW</span>' : ''}<div class="st">${'★'.repeat(r.r)}</div><div class="nm">${r.nm}</div></div><div class="b">◆</div></div>`;
     g.appendChild(d);
     setTimeout(() => d.classList.add('open'), 250 + i * 140);
   });
@@ -1491,8 +1501,7 @@ $('ratesBtn').addEventListener('click', () => $('rates').classList.remove('hide'
 $('detailBtn').addEventListener('click', () => $('detail').classList.remove('hide'));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.add('hide')));
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.add('hide'); }));
-$('addCrys').addEventListener('click', () => { crystals += 10000; store.set('crystals', crystals); refreshUI(); toast('テスト用クリスタル ◆10,000 を追加しました'); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130213453');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130215321');
 $('skip').addEventListener('click', e => { e.stopPropagation(); skipSummon(); });
 $('summon').addEventListener('click', () => { if (S?.done) finishSummon(); });
 $('rClose').addEventListener('click', backToBanner);
