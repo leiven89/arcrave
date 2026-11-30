@@ -367,7 +367,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261130215321">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261130215321">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261130231540">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261130231540">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -1876,6 +1876,8 @@ function toMora(text) {
 let speech = null, subT, mouthBusy = 0, blinkT = 2, blinkV = 0;
 // エイラの収録ボイス（字幕 → [ファイル, 音量, 頭の無音を飛ばす秒]。tools/gen_eila_voice.py・Eleven v4）
 const EILA_VOICE = { 'はっ！': ['atk_1', 0.7, 0.03], 'そこ！': ['atk_2', 0.7, 0.03], '終わりだ！': ['atk_3', 0.7, 0.11], '遅い。': ['skill_s1', 0.85, 0.13], '七つ、刻む。': ['skill_s2', 0.85, 0], '零距離――破断！': ['skill_s3', 0.85, 0], '……任務完了。': ['win', 0.85, 0.11], '後方に訓練場。人形とゴーレムで技の確認ができる。': ['town_02', 0.85, 0.08], '訓練場に入った。……始めよう。': ['town_03', 0.85, 0.01], '目標、起動。迎撃する。': ['battle_01', 0.85, 0.01], '……こちらを捕捉したか。': ['battle_02', 0.85, 0.1], '目標沈黙。……悪くない。': ['battle_03', 0.85, 0.19], '終わりだ。……次。': ['battle_04', 0.85, 0.11], '硬いだけなら、斬れる。': ['battle_05', 0.85, 0.17], '……っ、不覚。': ['lose_01', 0.85, 0], '……次は、遅れない。': ['lose_02', 0.85, 0.11], 'まだ、動ける。': ['lose_03', 0.85, 0.01], '……ここがノエルベルク。異常なし。……始めよう。': ['town_01', 0.85, 0.11] };
+// ルシアンの収録ボイス（字幕 → [ファイル, 音量, 頭の無音を飛ばす秒]。tools/gen_lucian_voice.py・Eleven v4）
+const LUCIAN_VOICE = {"お待たせしました。": ["atk3_a", 1.15, 0.1], "どうぞ、召し上がれ。": ["atk3_b", 1.29, 0], "お待たせしました。焼きたての火星です。": ["s1_a", 0.91, 0.09], "本日のメインディッシュです。": ["s1_b", 0.8, 0], "ブラックホール、お届けします。": ["s2_a", 1.26, 0.04], "少々、吸い込まれていてください。": ["s2_b", 1.2, 0], "少々、浮いていてください。": ["s3_a", 1.23, 0.07], "では、おもてなしを。": ["s3_b", 1.12, 0], "焼き加減、調整中です。": ["s1c_a", 1.24, 0], "少々お待ちを。……大きめにいたします。": ["s1c_b", 1.11, 0.07], "流れ星、ご用意します。": ["charge_a", 1.0, 0.34], "……願い事、お決まりですか？": ["charge_b", 1.8, 0.18], "……ご退場ください。": ["s3end", 1.6, 0.48], "ここがノエルベルクですか。……雪の夜は嫌いじゃないです。参りましょう、ご主人さま。": ["town_01", 1.08, 0.17], "うしろに訓練場があるそうですよ。ボクの華麗な技、ご覧になります？": ["town_02", 0.85, 0.09], "お掃除の時間です。ボク、掃除はちょっと苦手ですけど。": ["town_03", 1.27, 0.1], "おや、動きました。ご主人さま、ボクの後ろへ。": ["town_04", 1.24, 0.08], "石の分際で、ご主人さまを見るなんて。": ["town_05", 1.16, 0.02], "お見事でした、ボクが。……あ、ご主人さまも。": ["town_06", 1.14, 0.08], "はい、片付きました。……ほこりは残りましたけど。": ["town_07", 1.24, 0], "石でも、星が落ちれば割れますよ。": ["town_08", 0.87, 0], "っ……執事の服が汚れるじゃないですか。": ["town_09", 0.89, 0], "今のは演出です。……本当ですよ？": ["town_10", 0.83, 0.08], "もう一度。今度は完璧に。": ["town_11", 1.02, 0], "――ご主人さまに手を出したね。じゃあ、星ごと消えてもらおうか。": ["awaken", 1.32, 0.17]};
 function say(text, face = { relaxed_eye: .3, brow_relaxed: .4, happy_mouth: .3 }) {
   if (PARTNER === 'karen') { text = partnerLine(text)[0]; face = karenFace(face); }
   else if (PARTNER === 'fortuna') text = partnerLine(text)[0];
@@ -1883,7 +1885,7 @@ function say(text, face = { relaxed_eye: .3, brow_relaxed: .4, happy_mouth: .3 }
   else if (PARTNER === 'eila') { const e = EILA_LINES[text] ?? (E_OWN.has(text) ? text : null); if (!e) return; text = e; }   // エイラ用のセリフだけ出す（しののセリフは出さない）
   clearTimeout(subT); speech = { chars: [...text], mora: toMora(text), i: 0, t: 0 };
   // 収録ボイスがあるセリフはそれを鳴らす（口パクは声が終わるまで続ける）
-  const rv = PARTNER === 'shino' ? SHINO_LINE_VOICE[text] : PARTNER === 'eila' ? EILA_VOICE[text] : null, vdir = PARTNER === 'eila' ? 'voice/eila/' : 'voice/shino/';
+  const rv = PARTNER === 'shino' ? SHINO_LINE_VOICE[text] : PARTNER === 'eila' ? EILA_VOICE[text] : PARTNER === 'lucian' ? LUCIAN_VOICE[text] : null, vdir = PARTNER === 'eila' ? 'voice/eila/' : PARTNER === 'lucian' ? 'voice/lucian/' : 'voice/shino/';
   if (rv) { const s = speech; SFX.voice(vdir + rv[0], rv[1], rv[2]).then(src => { if (!src || speech !== s) return; s.vplay = true; src.addEventListener('ended', () => { s.vplay = false; }); }); }
   mySay = { s: text.slice(0, 120), n: (mySay.n || 0) + 1 };
   $('sub').textContent = ''; $('sub').classList.add('show'); setFace(face);
@@ -1959,7 +1961,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130215321');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130231540');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -2412,6 +2414,8 @@ if (PARTNER === 'fortuna') {
   SFX.preload(['call_s1', 'call_s2', 'call_s3', 'call_charge', 'call_awaken', 'jackpot', 'miss'].map(n => 'voice/fortuna/' + n));
 }
 if (PARTNER === 'lucian') {
+  SFX.preload(['lucian_collapse', 'lucian_drop', 'lucian_float', 'lucian_gfield', 'lucian_gpop', 'lucian_gshot', 'lucian_hole', 'lucian_kick', 'lucian_mars_charge', 'lucian_mars_impact', 'lucian_mars_max', 'lucian_mars_throw', 'lucian_meteor', 'lucian_moon', 'lucian_orb_grow', 'lucian_orb_pop', 'lucian_punch', 'lucian_shower', 'lucian_snap', 'lucian_sweep', 'lucian_tray_catch', 'lucian_tray_throw', 'lucian_warp']);      // ルシアンの効果音（tools/gen_lucian_sfx.py）
+  SFX.preload(["atk3_a", "atk3_b", "s1_a", "s1_b", "s2_a", "s2_b", "s3_a", "s3_b", "s1c_a", "s1c_b", "charge_a", "charge_b", "s3end", "awaken"].map(n => 'voice/lucian/' + n));      // 技の声は先に読み込む
   $('awk').querySelector('b').textContent = '覚醒《イベント・ホライズン》'; $('awk').querySelector('small').textContent = 'EVENT  HORIZON';
   $('sk_awaken').setAttribute('aria-label', '覚醒 イベント・ホライズン');
   for (const [id, ch, sm, al] of [['sk_atk', '☄', 'コメット', '通常攻撃 コメット・サーブ'], ['sk_s1', '火', 'マーズ', 'スキル1 マーズ・ストライク'], ['sk_s2', '重', 'グラビティ', 'スキル2 グラビティ・サーブ'], ['sk_s3', '月', 'ルナ', 'スキル3 ルナ・ティータイム'], ['sk_charge', '流', 'メテオ', '特殊 メテオ・シャワー']]) {
@@ -4129,6 +4133,7 @@ const L_LINES = {
   s3: ['少々、浮いていてください。', 'では、おもてなしを。'],
   s1c: ['焼き加減、調整中です。', '少々お待ちを。……大きめにいたします。'],
   charge: ['流れ星、ご用意します。', '……願い事、お決まりですか？'],
+  s3end: ['……ご退場ください。'],      // 技3の最後（かかと落とし）
 };
 // しののセリフ → ルシアンのセリフ（ないものは出さない）
 const LUCIAN_LINES = {
@@ -4197,7 +4202,7 @@ function lTrayThrow(A, local) {
   const tq = kNearest(A, A.pos, 6, A.yaw, 160), yaw = tq ? Math.atan2(tq.x - A.pos.x, tq.z - A.pos.z) : A.yaw;
   A.lTrayOut = true;
   lTrays.push({ A, m, yaw, t: 0, set: new Set(), back: false, local });
-  sfxAt('shino_step', A.pos, local ? .6 : .4, 1.4);
+  sfxAt('lucian_tray_throw', A.pos, local ? .7 : .45);
 }
 function lTrayTick(dt) {
   for (let i = lTrays.length - 1; i >= 0; i--) {
@@ -4207,7 +4212,7 @@ function lTrayTick(dt) {
     T.m.position.copy(p); T.m.rotation.set(.15, T.t * 28, 0);
     if (u >= .5 && !T.back) { T.back = true; T.set.clear(); }
     if (u < 1) { lArea(A, p.x, p.z, .9, LUC.atk[1], {}, T.set); if (Math.random() < .7) kSpark(p, Math.random() < .5 ? LCOL.cyan : [2, 2, 2.3], .35, .25); }
-    else { scene.remove(T.m); A.lTrayOut = false; kSpark(lTrayPos(A), LCOL.cyan, .5, .2); sfxAt('ui_tap', A.pos, T.local ? .5 : .3, 1.4); lTrays.splice(i, 1); }
+    else { scene.remove(T.m); A.lTrayOut = false; kSpark(lTrayPos(A), LCOL.cyan, .5, .2); sfxAt('lucian_tray_catch', A.pos, T.local ? .8 : .5); lTrays.splice(i, 1); }
   }
 }
 /* ---- 通常2：ブラックホールで横薙ぎ ---- */
@@ -4226,14 +4231,14 @@ function lSweep(A, local) {
   let hn = 0;
   for (const d of aliveDummies()) if (inCone(d, 2.6, 220, P, Y)) { hn++; hit(d, LUC.atk[2], { remote: !local, mul: awMul(A) }); eKnock(d, P, -.25); }
   pvp(A, q => coneAt(q, 2.6, 220, P, Y), LUC.atk[2], {});
-  sfxAt('shino_slash', P, local ? .7 : .45, .75); sfxAt('karen_note', P, local ? .3 : .2, .5);
+  sfxAt('lucian_sweep', P, local ? .8 : .5);
 }
 /* ---- 通常3：ブラックホールを大きくして、まわりに連続ダメージ ---- */
 const lOrbs = [];
 function lOrbStart(A, local) {
   const h = lMiniHole(.15); scene.add(h);
   lOrbs.push({ A, h, t: 0, next: .08, n: 0, local, set: null });
-  sfxAt('karen_awaken', A.pos, local ? .45 : .3, 1.6);
+  sfxAt('lucian_orb_grow', A.pos, local ? 1 : .6);
 }
 function lOrbTick(dt) {
   for (let i = lOrbs.length - 1; i >= 0; i--) {
@@ -4251,7 +4256,7 @@ function lOrbTick(dt) {
     if (O.t > .7) {                          // はじける
       lArea(A, A.pos.x, A.pos.z, R, LUC.orbPop, { big: true, crit: true });
       groundRing(A.pos, R + .6, .55, LCOL.gold); burst(c, 26, 4, 3, 1.2, LCOL.violet); burst(c, 12, 3, 2.5, 1, LCOL.gold);
-      sfxAt('karen_boom', A.pos, O.local ? .8 : .5, 1.1);
+      sfxAt('lucian_orb_pop', A.pos, O.local ? 1 : .6);
       scene.remove(O.h); O.h.userData.disk.geometry.dispose(); O.h.userData.disk.material.dispose(); lOrbs.splice(i, 1);
     }
   }
@@ -4277,7 +4282,7 @@ function lMarsDispose(m) { scene.remove(m); m.geometry.dispose(); m.material.dis
 function lChargeStart(A, a) {
   lChargeEnd(A);
   A.lc = { m: lMarsMesh(), t: 0, enh: a.enh, ring: 0, full: false };
-  sfxAt('shino_charge', A.pos, A === player ? .7 : .45, .7);
+  sfxAt('lucian_mars_charge', A.pos, A === player ? .6 : .4);
 }
 function lChargeEnd(A) { if (A.lc) { lMarsDispose(A.lc.m); A.lc = null; } }
 function lChargeTick(dt, A) {
@@ -4287,7 +4292,7 @@ function lChargeTick(dt, A) {
   C.m.scale.setScalar(R * (1 + .03 * Math.sin(C.t * 20))); C.m.position.set(A.pos.x, 2.1 + R, A.pos.z); C.m.rotation.y += dt * 1.5;
   if (Math.random() < .6) kSpark(C.m.position.clone().add(new THREE.Vector3(rand(-R, R), rand(-R, R) * .6, rand(-R, R))), Math.random() < .5 ? LCOL.red : LCOL.gold, .5, .4);
   C.ring -= dt; if (C.ring <= 0) { C.ring = .35; groundRing(A.pos, 1 + p * 1.6, .4, LCOL.red); }
-  if (p >= 1 && !C.full) { C.full = true; burst(C.m.position, 20, 3, 2, 1.2, LCOL.gold); sfxAt('karen_star', A.pos, A === player ? .8 : .5, 1.5); if (A === player) showSkillName('最大火力', true, 'MAX'); }
+  if (p >= 1 && !C.full) { C.full = true; burst(C.m.position, 20, 3, 2, 1.2, LCOL.gold); sfxAt('lucian_mars_max', A.pos, A === player ? .9 : .55); if (A === player) showSkillName('最大火力', true, 'MAX'); }
 }
 // 離した（自分）：溜めた分だけ大きな火星を投げる
 function lReleaseS1() {
@@ -4306,7 +4311,7 @@ function lMarsLaunch(A, a) {
   const C = A.lc, p = C.t / LUC.marsHold, tgt = lTarget(A, 11 + 3 * p, 5 + 2.5 * p);
   A.lc = null;
   lMars.push({ A, m: C.m, from: C.m.position.clone(), tgt, R: lMarsR(C.enh, p), p, t: 0, enh: C.enh, local: A === player });
-  sfxAt('karen_star', A.pos, A === player ? .7 : .45, .6);
+  sfxAt('lucian_mars_throw', A.pos, A === player ? .7 : .45);
 }
 const lScarTex = canvasTex(256, 256, (g, w, h) => {      // 焼け跡：黒く焦げた円
   const c = w / 2, gr = g.createRadialGradient(c, c, 10, c, c, 128);
@@ -4334,7 +4339,7 @@ function lMarsTick(dt) {
       lArea(M.A, p.x, p.z, r, dmg, { big: true, crit: M.enh || M.p >= 1 });
       groundRing(p, r + .6, .7, LCOL.red); groundRing(p, r * .6, .5, LCOL.gold);
       burst(new THREE.Vector3(p.x, .5, p.z), 30 + 20 * M.p, 5 + 2 * M.p, 4, 1.4, LCOL.red); burst(new THREE.Vector3(p.x, .5, p.z), 18, 3, 3, 1, LCOL.gold);
-      sfxAt('golem_slam', p, M.local ? 1 : .6, .9 - .2 * M.p); sfxAt('karen_boom', p, M.local ? .8 : .5, .8 - .15 * M.p);
+      sfxAt('lucian_mars_impact', p, M.local ? 1 : .6, 1 - .12 * M.p);      // 大きい火星ほど低く響く
       lScar(M.A, p, r * .95, LUC.scarLife + (LUC.scarLifeMax - LUC.scarLife) * M.p, M.local);
       lMarsDispose(M.m); lMars.splice(i, 1);
     }
@@ -4357,14 +4362,14 @@ function lGShotStart(A, a) {
   const tq = kNearest(A, A.pos, 11, A.yaw, 120), yaw = tq ? Math.atan2(tq.x - from.x, tq.z - from.z) : A.yaw;
   const h = lMiniHole(.18); h.position.copy(from); scene.add(h);
   lGShots.push({ A, h, pos: from, vel: new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(13), dist: 0, enh: a.enh, local: A === player });
-  sfxAt('karen_star', A.pos, A === player ? .6 : .4, .7);
+  sfxAt('lucian_gshot', A.pos, A === player ? .7 : .45);
 }
 function lGOpen(S) {
   const c = new THREE.Vector3(S.pos.x, 1.2, S.pos.z), R = S.enh ? LUC.gEnhR : LUC.gR;
   S.h.position.copy(c);
   lGFields.push({ A: S.A, h: S.h, c, R, t: 0, life: S.enh ? LUC.gEnhLife : LUC.gLife, next: .15, enh: S.enh, local: S.local, held: new Set() });
   groundRing(c, R + .4, .7, LCOL.violet); burst(c, 20, 3, 2.5, 1, LCOL.violet);
-  sfxAt('karen_awaken', c, S.local ? .6 : .4, 1.3); sfxAt('karen_boom', c, S.local ? .5 : .3, .7);
+  sfxAt('lucian_gfield', c, S.local ? 1 : .6);
 }
 function lGTick(dt) {
   for (let i = lGShots.length - 1; i >= 0; i--) {
@@ -4394,7 +4399,7 @@ function lGTick(dt) {
     if (F.t > F.life) {                      // はじける
       lArea(F.A, F.c.x, F.c.z, F.R + .4, F.enh ? LUC.gPopEnh : LUC.gPop, { big: true, crit: F.enh });
       groundRing(F.c, F.R + 1, .6, LCOL.gold); burst(F.c, 30, 4.5, 3.5, 1.3, LCOL.violet); burst(F.c, 14, 3, 3, 1, LCOL.gold);
-      sfxAt('karen_boom', F.c, F.local ? .9 : .6, 1.05);
+      sfxAt('lucian_gpop', F.c, F.local ? .8 : .5);
       scene.remove(F.h); F.h.userData.disk.geometry.dispose(); F.h.userData.disk.material.dispose(); lGFields.splice(i, 1);
     }
   }
@@ -4409,7 +4414,7 @@ function lMoonShow(c, R, life, local) {
   m.position.set(c.x, 2, c.z); scene.add(m);
   const halo = lGlow(m.position, LCOL.moon, 3.2); scene.add(halo);
   lMoons.push({ m, halo, c, R, t: 0, life });
-  groundRing(c, R, 1.2, LCOL.moon); sfxAt('karen_star', c, local ? .8 : .5, .6);
+  groundRing(c, R, 1.2, LCOL.moon); sfxAt('lucian_moon', c, local ? 1 : .6);
 }
 // 浮かせる：範囲の敵を持ち上げて止める。a.fl に浮かせた敵を覚えておく
 function lFloatUp(A, a, local) {
@@ -4422,12 +4427,12 @@ function lFloatUp(A, a, local) {
   }
   pvp(A, q => Math.hypot(q.x - c.x, q.z - c.z) < R, LUC.moon * a.mul, { slow: 3, big: true, at: { x: c.x, z: c.z } });
   groundRing(c, R + .5, .8, LCOL.moon); burst(new THREE.Vector3(c.x, .4, c.z), 24, 2.5, 4, 1, LCOL.moon);
-  sfxAt('shino_charge', c, local ? .7 : .4, 1.3);
+  sfxAt('lucian_float', c, local ? .8 : .5);
 }
 const lFl = a => (a.fl || []).filter(d => lFloats.has(d) && d.deadT <= 0);
 const lFlPos = d => new THREE.Vector3(d.g.position.x, d.g.position.y + 1.1, d.g.position.z);
 // 浮いている敵ぜんぶに一撃（＋範囲内のほかのプレイヤー）
-function lBeat(A, a, base, col, opt = {}, snd = 'shino_slash', rate = 1) {
+function lBeat(A, a, base, col, opt = {}, snd = 'lucian_punch', rate = 1) {
   for (const d of lFl(a)) { hit(d, base * a.mul, { remote: A !== player, mul: awMul(A), ...opt }); const q = lFlPos(d); burst(q, opt.big ? 16 : 9, 3, 2, 1, col); kSpark(q, col, opt.big ? 1.4 : .9, .2); }
   if (a.c) pvp(A, q => Math.hypot(q.x - a.c.x, q.z - a.c.z) < a.R, base * a.mul, opt);
   sfxAt(snd, A.pos, A === player ? .7 : .45, rate);
@@ -4441,7 +4446,7 @@ function lWarp(A, a) {
   for (let k = 0; k < 8; k++) kSpark(new THREE.Vector3(lerp(A.pos.x, x, k / 8), 1.2, lerp(A.pos.z, z, k / 8)), LCOL.star, .5, .35);
   if (A !== player || inside(x, z, foeCols())) { A.pos.x = x; A.pos.z = z; }
   A.yaw = Math.atan2(q.x - A.pos.x, q.z - A.pos.z);
-  sfxAt('shino_step', A.pos, A === player ? .7 : .45, 1.3);
+  sfxAt('lucian_warp', A.pos, A === player ? .8 : .5);
 }
 function lRainOne(A, a) {      // 隕石：浮いた敵それぞれに1つずつ降らせる
   for (const d of lFl(a)) { const to = lFlPos(d), from = to.clone().add(new THREE.Vector3(rand(-2.5, 2.5), 6, rand(-2.5, 2.5))), s = lGlow(from, Math.random() < .5 ? LCOL.cyan : LCOL.pink, .6); addFx(s, .18, (o, k) => { o.position.lerpVectors(from, to, k); kSpark(o.position, LCOL.star, .3, .2); }); }
@@ -4450,7 +4455,7 @@ function lRainOne(A, a) {      // 隕石：浮いた敵それぞれに1つずつ
 function lDropAll(A, a) {      // かかと落とし：浮いた敵をまとめて叩き落とす
   for (const d of lFl(a)) { const F = lFloats.get(d); F.drop = true; F.land = LUC.land * a.mul; }
   if (a.c) { groundRing(a.c, a.R, .6, LCOL.gold); pvp(A, q => Math.hypot(q.x - a.c.x, q.z - a.c.z) < a.R, LUC.land * a.mul, { big: true }); }
-  sfxAt('golem_slam', A.pos, A === player ? .9 : .6, 1.1);
+  sfxAt('lucian_drop', A.pos, A === player ? 1 : .6);
 }
 function lMoonTick(dt) {
   for (let i = lMoons.length - 1; i >= 0; i--) {
@@ -4491,7 +4496,7 @@ function lMeteorTick(dt) {
     kSpark(M.s.position, Math.random() < .5 ? LCOL.cyan : LCOL.pink, .4, .3);
     if (u >= 1) {
       lArea(M.A, M.p.x, M.p.z, 1.3, LUC.meteor, {}); groundRing(M.p, 1.5, .4, LCOL.cyan); burst(new THREE.Vector3(M.p.x, .3, M.p.z), 8, 2.2, 2.2, .8, LCOL.star);
-      sfxAt('karen_note', M.p, M.local ? .4 : .25, .6);
+      sfxAt('lucian_meteor', M.p, M.local ? .35 : .2);
       scene.remove(M.s); M.s.material.dispose(); lMeteors.splice(i, 1);
     }
   }
@@ -4520,7 +4525,7 @@ function lHoleStart(A, local) {
   g.scale.setScalar(.01);
   lHoles.push({ A, g, core, disk, halo, c, t: 0, next: .4, local, snapped: false });
   if (local || Math.hypot(A.pos.x - player.pos.x, A.pos.z - player.pos.z) < 18) lDark(true);
-  sfxAt('karen_awaken', A.pos, local ? 1 : .7, .75);
+  sfxAt('lucian_hole', A.pos, local ? .9 : .6);
   if (local) { CB.awakenT = 12; CB.charged = false; for (const id in CB.cd) CB.cd[id] = 0; }
   else { A.awakenT = 12; A.charged = false; netToast(`${A.name} さんが ${SK_NAMES.lucian.awaken}！`); }
 }
@@ -4545,7 +4550,7 @@ function lHoleTick(dt) {
         lArea(H.A, H.c.x, H.c.z, 5, LUC.horizon, { big: true, crit: true });
         groundRing(new THREE.Vector3(H.c.x, 0, H.c.z), 7.5, 1, LCOL.gold); groundRing(new THREE.Vector3(H.c.x, 0, H.c.z), 4.5, .8, LCOL.violet);
         burst(H.c, 60, 7, 5, 1.6, LCOL.gold); burst(H.c, 30, 4, 4, 1.2, LCOL.violet);
-        sfxAt('karen_snap', H.A.pos, H.local ? 1 : .6); sfxAt('karen_finale', H.c, H.local ? 1 : .7, .8);
+        sfxAt('lucian_snap', H.A.pos, H.local ? 1 : .6); sfxAt('lucian_collapse', H.c, H.local ? 1 : .7);
         if (H.local) { showSkillName('EVENT HORIZON', true, '消滅'); }
         lDark(false);
       }
@@ -4574,16 +4579,16 @@ function lAct(dt, A, a, def, k0, k, local) {
     if (at(.3)) lFloatUp(A, a, local);
     if (at(.5) && local) lWarp(A, a);
     for (const x of [.6, .8, 1.0, 1.32, 2.5]) if (at(x) && local) lFace(A, a);
-    if (at(.62)) lBeat(A, a, LUC.punch, LCOL.cyan, {}, 'shino_slash', 1.4);
-    if (at(.82)) lBeat(A, a, LUC.punch, LCOL.pink, {}, 'shino_slash', 1.25);
-    if (at(1.02)) lBeat(A, a, LUC.kick, LCOL.gold, { big: true }, 'karen_boom', 1.5);
-    if (at(1.36)) lBeat(A, a, LUC.spin, LCOL.gold, { big: true }, 'karen_boom', 1.2);
+    if (at(.62)) lBeat(A, a, LUC.punch, LCOL.cyan, {}, 'lucian_punch', 1);
+    if (at(.82)) lBeat(A, a, LUC.punch, LCOL.pink, {}, 'lucian_punch', 1.12);
+    if (at(1.02)) lBeat(A, a, LUC.kick, LCOL.gold, { big: true }, 'lucian_kick', 1);
+    if (at(1.36)) lBeat(A, a, LUC.spin, LCOL.gold, { big: true }, 'lucian_kick', .85);
     for (let j = 0; j < 6; j++) if (at(1.6 + j * .11)) lRainOne(A, a);
-    while (a.rq?.length && t >= a.rq[0]) { a.rq.shift(); lBeat(A, a, LUC.rain, LCOL.star, {}, 'karen_note', .7); }
+    while (a.rq?.length && t >= a.rq[0]) { a.rq.shift(); lBeat(A, a, LUC.rain, LCOL.star, {}, 'lucian_meteor', 1.1); }
     if (at(2.58)) { lDropAll(A, a); if (local) say('……ご退場ください。', { relaxed_eye: .3, l_cold: .3 }); }
   }
   else if (a.name === 'charge') {
-    if (at(.1)) { a.seed ??= local ? (myAct.n || 0) : 0; const rng = fRng(a.seed * 17 + 5), c = lAhead(A, 4); for (let j = 0; j < 9; j++) { const ang = rng() * 7, r = Math.sqrt(rng()) * 3.4; lMeteor(A, new THREE.Vector3(c.x + Math.cos(ang) * r, 0, c.z + Math.sin(ang) * r), j * .09, local); } sfxAt('karen_star', A.pos, local ? .7 : .45, 1.4); }
+    if (at(.1)) { a.seed ??= local ? (myAct.n || 0) : 0; const rng = fRng(a.seed * 17 + 5), c = lAhead(A, 4); for (let j = 0; j < 9; j++) { const ang = rng() * 7, r = Math.sqrt(rng()) * 3.4; lMeteor(A, new THREE.Vector3(c.x + Math.cos(ang) * r, 0, c.z + Math.sin(ang) * r), j * .09, local); } sfxAt('lucian_shower', A.pos, local ? .7 : .45); }
     if (at(.85)) { if (local) CB.charged = true; else A.charged = true; groundRing(A.pos, 2.4, .6, LCOL.cyan); burst(new THREE.Vector3(A.pos.x, 1.2, A.pos.z), 12, 1.6, 2, 1, LCOL.star); }
   } else if (a.name === 'awaken') {
     if (at(.2)) lHoleStart(A, local);
@@ -5999,7 +6004,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130215321', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130231540', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -6260,7 +6265,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130215321', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130231540', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -6609,7 +6614,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130215321', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130231540', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }

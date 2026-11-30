@@ -2559,6 +2559,12 @@ function lApply(P, t) {
   });
 }
 const LG = glow(2.6, 1.9, .7), LC = glow(.9, 2.2, 2.9), LV = glow(1.3, .6, 2.4);
+const lVoiceBuf = {}, L_SEL_VOICE = {"sel_01": [1.08, 0], "sel_02": [1.12, 0], "sel_03": [1.29, 0.18]};      // 選択のボイス（tools/gen_lucian_voice.py）
+function lLoadVoice(n) { const ac = audio(); if (!ac) return Promise.resolve(null); return lVoiceBuf[n] ||= fetch('voice/lucian/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(a => a && ac.decodeAudioData(a)).catch(() => null); }
+function lSelVoice(n) {
+  const ac = audio(); if (!ac || !L_SEL_VOICE[n]) return; const [vol, skip] = L_SEL_VOICE[n];
+  lLoadVoice(n).then(b => { if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = SND.on ? vol : 0; s.connect(g); g.connect(ac.destination); s.start(ac.currentTime, skip); });
+}
 function lFace(happy = 0, relaxed = 0, angry = 0) { const em = lucian.expressionManager; if (!em) return; em.setValue('happy', happy); em.setValue('relaxed', relaxed); em.setValue('angry', angry); }
 function lMakeTray() {
   const silver = new THREE.MeshStandardMaterial({ color: 0xd8dde8, metalness: .95, roughness: .22 }), g = new THREE.Group();
@@ -2598,6 +2604,7 @@ function loadLucian() {
     lApply(L_STAND, 0); lucian.update(0);
     c.icon = modelIcon(lucian, lRoot);
     lTray = lMakeTray(); lTray.visible = false; lHole = lMakeHole();
+    for (const n in L_SEL_VOICE) lLoadVoice(n);      // 声は先に読み込んでおく
     if (c.card) { c.card.classList.remove('lock', 'wait'); c.card.innerHTML = cardHTML(c); }
   }, e => { if (e.total && c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = Math.round(e.loaded / e.total * 100) + '%'; } },
   err => { console.error(err); if (c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = 'ERROR'; } });
@@ -2648,7 +2655,7 @@ function lucianTick(dt, rdt, t) {
     lRoot.visible = s.t > .12;
     P = lBlend(L_STAND, L_BOW, lSS((s.t - .45) / .3) * (1 - lSS((s.t - 1.25) / .35)));
     if (cross(.2)) burstShock(1.6, .45);
-    if (cross(1.45)) say('本日より、キミ専属の執事を務めます。……ええ、たぶん完璧に。', 4.2);
+    if (cross(1.45)) { say('本日より、キミ専属の執事を務めます。……ええ、たぶん完璧に。', 4.2); lSelVoice('sel_01'); }
     face = [.35, 0, 0];
     env.userData.nameMesh.material.opacity = Math.min(.9, Math.max(0, (s.t - .6) * 1.5));
     if (s.t > 1.8) { lShow = null; pillar.material.opacity = 0; }
@@ -2662,9 +2669,9 @@ function lucianTick(dt, rdt, t) {
     if (lHole.visible && f.t < 2.45) {
       const k = lSS((f.t - 1.2) / .5); lHole.position.copy(lAt(0, H * .78, -1.6)); lHole.scale.setScalar(.01 + k * .75); lHole.userData.disk.rotation.z += rdt * 5;
     }
-    if (cross(1.45)) say('ご主人さまのためなら、星のひとつやふたつ。', 2.4);
+    if (cross(1.45)) { say('ご主人さまのためなら、星のひとつやふたつ。', 2.4); lSelVoice('sel_02'); }
     if (cross(2.45)) { flash(.85, .5); burstShock(3.2, .7); lHole.visible = false; }      // 指を鳴らす：消し飛ぶ
-    if (cross(2.95)) say('……あ、本当に落としますよ？', 2.6);
+    if (cross(2.95)) { say('……あ、本当に落としますよ？', 2.6); lSelVoice('sel_03'); }
     if (f.t > 3.8) {
       lFin = null; document.body.classList.remove('skill'); cutRestore();
       document.getElementById('toLobby').classList.add('show');
@@ -2712,8 +2719,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130215321');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261130215321');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130231540');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261130231540');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================

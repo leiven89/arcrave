@@ -332,7 +332,7 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261130215321">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261130231540">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
@@ -341,11 +341,11 @@
       <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">氷晶の地下迷宮</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261130215321">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261130215321">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap" data-href="select.html?v=20261130231540">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261130231540">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
       <button class="gb panel tap soon" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261130215321">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261130231540">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -541,8 +541,8 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261130215321"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261130215321"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261130231540"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261130231540"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
@@ -563,7 +563,7 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261130215321'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261130231540'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
@@ -1451,7 +1451,9 @@ const KAREN_VOICE = {
   'いいねいいね！ じゃあ今日はダブル主演で決まり！': ['banter_07', 1.2, .07],
 };
 // キャラ ch がこのセリフを言うときの収録ボイス：[ファイル, 音量, 頭の無音を飛ばす秒]。無ければ null
-function lineVoice(ch, text) { const v = ch === 'shino' ? SHINO_VOICE[text] : ch === 'karen' ? KAREN_VOICE[text] : null; return v ? ['voice/' + ch + '/' + v[0], v[1], v[2]] : null; }
+// ルシアンの収録ボイス（ロビーのセリフ。tools/gen_lucian_voice.py・Eleven v4）
+const LUCIAN_VOICE = {"おかえりなさいませ、ご主人さま。……今夜も、星がよく見えますよ。": ["lobby_01", 1.07, 0.27], "おっと。……執事を驚かせるとは、やりますね。": ["lobby_02", 1.19, 0], "イベントの報酬、まだ残っていますよ。ボクが代わりに……あ、だめですか。": ["lobby_03", 1.2, 0.09], "そろそろ出撃なさいます？ ノエルベルクは雪だそうです。お供しますよ。": ["lobby_04", 1.12, 0.18], "あの車……流れ星よりは遅いですね。": ["lobby_05", 1.19, 0.23], "お呼びですか？ ……ええ、すぐ参ります。ご主人さまのためなら。": ["lobby_06", 1.24, 0.09], "この前の任務、手こずりましたね。……次は、ボクが全部片付けます。": ["lobby_07", 1.06, 0.09], "屋上の風は冷えますね。紅茶、いかがです？ ……ぬるいですけど。": ["lobby_08", 1.15, 0.08], "ご主人さま、ちゃんとボクを見てます？ ……完璧な執事ですよ？": ["lobby_09", 1.26, 0.07], "ネオンもきれいですけど、本物の星には負けますね。": ["lobby_10", 1.19, 0], "本日のご予定は？ どこへでもお供します。": ["lobby_11", 1.07, 0.2], "ぼんやりしていると、ボクが先に行っちゃいますよ？": ["lobby_12", 1.12, 0.17], "夜更かしですか。……奇遇ですね、ボクもです。でも、無理はだめですよ。": ["lobby_13", 1.15, 0.09], "……おはようございます。ボク、朝は苦手で。……まぶしい。": ["lobby_14", 2.19, 0.18], "お待ちしておりました、ご主人さま。……ずっと、ですよ。": ["lobby_15", 1.36, 0.1], "こんばんは。今夜も、よくがんばりましたね。": ["lobby_16", 1.19, 0.11], "……つつきすぎです。星、落としますよ？": ["lobby_17", 0.91, 0.04], "……撫でるんですか。執事を？ ……まあ、悪くないです。": ["lobby_18", 1.22, 0.17], "声、届いていますか？ 本日より、キミ専属の執事です。": ["lobby_19", 1.07, 0.15]};
+function lineVoice(ch, text) { const v = ch === 'shino' ? SHINO_VOICE[text] : ch === 'karen' ? KAREN_VOICE[text] : ch === 'lucian' ? LUCIAN_VOICE[text] : null; return v ? ['voice/' + ch + '/' + v[0], v[1], v[2]] : null; }
 // 収録ボイスの長さ（秒）。読み込みがまだなら 0
 function voiceDur(ch, text) { const v = lineVoice(ch, text), b = v && SFX._s.buf[v[0]]; return b ? b.duration - v[2] : 0; }
 function shinoVoiceDur(text) { return voiceDur('shino', text); }
