@@ -359,7 +359,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261129194356">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261129194356">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261130132409">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261130132409">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -1926,7 +1926,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261129194356');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261130132409');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -2724,8 +2724,9 @@ function dmgText(p, n, kind = '') {
   dmgEls.push({ el, p: p.clone().add(new THREE.Vector3(rand(-.3, .3), 0, rand(-.3, .3))), t: 0 });
 }
 // 地面の氷の輪
+const groundRingGeo = new THREE.RingGeometry(.2, 1, 48);       // 形は1つを使い回す（毎回作ると片付け漏れでGPUに溜まる）
 function groundRing(p, r = 1.6, dur = .6, color = [.6, 1.8, 2.4]) {
-  const m = new THREE.Mesh(new THREE.RingGeometry(.2, 1, 48), new THREE.MeshBasicMaterial({ map: softTex, color: new THREE.Color(...color), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  const m = new THREE.Mesh(groundRingGeo, new THREE.MeshBasicMaterial({ map: softTex, color: new THREE.Color(...color), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   m.rotation.x = -Math.PI / 2; m.position.set(p.x, .03, p.z);
   return addFx(m, dur, (o, k) => { o.scale.setScalar(r * (.3 + k * .9)); o.material.opacity = 1 - k; });
 }
@@ -3435,7 +3436,7 @@ function kCloneHurt(c, by) {
 }
 function kExplode(c, trick) {
   sfxAt('karen_boom', c.pos, .9);
-  c.dead = true; scene.remove(c.g);
+  c.dead = true; scene.remove(c.g); c.g.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); });   // 分身ごとの骨のデータを片付ける（形と見た目は本体と共有なので残す）
   const P = new THREE.Vector3(c.pos.x, 1, c.pos.z);
   confettiBurst(P, 46, 4, 3.5); noteBurst(P, 14, 3.4, .5, 1.1);
   groundRing(c.pos, KAREN.fake.r, .7, KCOL.orange); groundRing(c.pos, KAREN.fake.r * .6, .5, KCOL.gold);
@@ -4836,7 +4837,7 @@ function combatTick(dt, t) {
       p.material.opacity = .82 * (1 - melt);
     }
     if (w.t >= w.life) {
-      for (const p of w.panels) { scene.remove(p); p.geometry.dispose(); p.material.dispose(); }
+      for (const p of w.panels) { scene.remove(p); p.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); p.material.dispose(); }   // 先端のトゲの形も片付ける
       for (const c of w.cols) { const j = colliders.indexOf(c); if (j >= 0) colliders.splice(j, 1); }
       walls.splice(i, 1);
     }
@@ -5355,7 +5356,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129194356', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130132409', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -5615,7 +5616,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129194356', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130132409', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -5964,7 +5965,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261129194356', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261130132409', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
