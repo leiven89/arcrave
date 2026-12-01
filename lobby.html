@@ -332,7 +332,7 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261130233513">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261201133715">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
@@ -341,11 +341,11 @@
       <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">氷晶の地下迷宮</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261130233513">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261130233513">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap" data-href="select.html?v=20261201133715">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261201133715">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
       <button class="gb panel tap soon" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261130233513">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261201133715">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -541,8 +541,8 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261130233513"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261130233513"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261201133715"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261201133715"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
@@ -563,7 +563,7 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261130233513'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261201133715'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
@@ -1257,7 +1257,7 @@ loadPartner(loader, gltf => {
   vrm.humanoid.getRawBoneNode('head').getWorldPosition(headPos);
 
   pbar.style.width = '100%'; lmsg.textContent = 'LINK ESTABLISHED';
-  setTimeout(() => { document.getElementById('loading').classList.add('hide'); cutTo('wide', true); setTimeout(() => say(...greeting()), 1200); setTimeout(() => tLobbyStart(false), 3200); }, 500);
+  setTimeout(() => { document.getElementById('loading').classList.add('hide'); cutTo('wide', true); setTimeout(() => { say(...greeting()); react = { type: 'wave', t: 0 }; }, 1200); setTimeout(() => tLobbyStart(false), 3200); }, 500);
 }, e => {
   if (e.total) { const p = Math.round(e.loaded / e.total * 100); pbar.style.width = p + '%'; lmsg.textContent = `LOADING PARTNER DATA … ${p}%`; }
 }, err => { console.error(err); lmsg.textContent = 'LOAD ERROR: ' + err.message; });
@@ -1272,6 +1272,7 @@ let blinkT = 2, blinkV = 0;
 const bone = n => vrm.humanoid.getNormalizedBoneNode(n);
 const setR = (n, x, y, z) => { const b = bone(n); if (b) b.rotation.set(x, y, z); };
 
+/* @@POSE_BEGIN */
 /* 左手を耳元へ届かせるIK（2関節の解析解：肘は「下・前」側に曲げる） */
 const EAR_OFFSET = new THREE.Vector3(0.12, 0.04, -0.01);   // 頭ボーンから見た手首の目標（左・上・前）
 const ELBOW_HINT = new THREE.Vector3(0.30, -0.20, 0.12);   // 胸から見た肘の向き（左・下・前）
@@ -1313,12 +1314,108 @@ function earIK(weight) {
   }
 }
 
+/* ---- キャラごとのあいさつ（タップ・仲間の登場で手をふる）----
+   GEST[キャラ](k, t)：k = 始まってからの秒、t = 時計。返すもの：
+     b：ボーンの目標の回転 { ボーン名: [x, y, z] }（今のポーズから w の割合で寄せる）
+     w：寄せる割合（0〜1）、ik：左手を耳元に残す割合、fr / fl：右手・左手の指の曲げ [人差し, 中, 薬, 小]
+     hop：腰の上下、wink：右目をつむる量
+   回転の向き（正規化ボーン）：右腕 z+ で下がる・y+ で前へ、右ひじ z- で曲がる。左腕は z と y が逆。背骨 x+ で前にかがむ。 */
+const gEase = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const gEnv = (k, a, b, d) => gEase(k / a) * gEase((d - k) / b);
+function gKeys(keys, k) {           // キーフレーム [[秒, {ボーン: [x,y,z]}], …] を、なめらかにつなぐ
+  let i = 0; while (i < keys.length - 2 && k >= keys[i + 1][0]) i++;
+  const [t0, A] = keys[i], [t1, B] = keys[Math.min(i + 1, keys.length - 1)];
+  const u = gEase(t1 > t0 ? (k - t0) / (t1 - t0) : 1), o = {};
+  for (const n of new Set([...Object.keys(A), ...Object.keys(B)])) {
+    const a = A[n] || B[n], b = B[n] || A[n]; o[n] = [0, 1, 2].map(j => a[j] + (b[j] - a[j]) * u);
+  }
+  return o;
+}
+const addR = (o, n, x, y, z) => { const v = o[n] || (o[n] = [0, 0, 0]); v[0] += x; v[1] += y; v[2] += z; };
+const GEST = {
+  // しの：照れながら、あごの横で小さく手をふる。首をかしげて、肩をすくめる
+  shino: { dur: 2.5, f(k, t) {
+    const w = gEnv(k, .32, .45, 2.5), s = Math.sin(k * 10.5);
+    const b = {
+      rightUpperArm: [0, 1.05, 1.0], rightLowerArm: [0, .2, -2.2], rightHand: [-.8, .1, .05],
+      rightShoulder: [0, 0, -.12], chest: [.04, -.1, .03], neck: [0, 0, -.05], head: [.06, .08, -.2],
+    };
+    addR(b, 'rightLowerArm', 0, 0, s * .16); addR(b, 'rightHand', 0, 0, Math.sin(k * 10.5 - .9) * .3);
+    return { w, b, ik: 1, fr: [.12, .15, .22, .3], hop: 0 };
+  } },
+  // カレン：大きく、頭の上で元気にぶんぶん。最初に小さくジャンプ、左手はぐっとにぎる
+  karen: { dur: 2.5, f(k, t) {
+    const w = gEnv(k, .22, .45, 2.5), s = Math.sin(k * 8), s2 = Math.sin(k * 8 - 1.1);
+    const b = {
+      rightUpperArm: [0, .3, -.7], rightLowerArm: [0, .1, -.6], rightHand: [-1.0, 0, 0], rightShoulder: [0, 0, -.18],
+      leftUpperArm: [0, -.6, -1.05], leftLowerArm: [0, -1.9, 0], leftHand: [0, 0, 0],
+      spine: [.02, 0, .06], chest: [0, .06, .04], head: [0, .05, .1],
+    };
+    addR(b, 'rightUpperArm', 0, 0, s * .22); addR(b, 'rightLowerArm', 0, 0, s2 * .4);
+    addR(b, 'spine', 0, 0, s * .03); addR(b, 'head', 0, 0, -s * .05);
+    const hop = Math.max(0, Math.sin(Math.min(k, .5) / .5 * Math.PI)) * .06;
+    return { w, b, ik: 0, fr: [0, 0, 0, 0], fl: [1, 1.1, 1.1, 1.1], hop, wink: gEnv(k - .4, .15, .2, 1.4) * .9 };
+  } },
+  // フォルトゥナ：二本指でまゆの横からピッと敬礼して、外へ流す。腰をひねってウインク
+  fortuna: { dur: 2.6, f(k, t) {
+    const w = gEnv(k, .3, .5, 2.6);
+    const b = gKeys([
+      [0, { rightUpperArm: [0, .5, .1], rightLowerArm: [0, .3, -2.5], rightHand: [-1.3, 0, .2] }],
+      [.75, { rightUpperArm: [0, .5, .1], rightLowerArm: [0, .3, -2.5], rightHand: [-1.3, 0, .2] }],
+      [1.05, { rightUpperArm: [0, .15, -.05], rightLowerArm: [0, .1, -1.0], rightHand: [-1.2, 0, -.25] }],
+      [2.6, { rightUpperArm: [0, .12, .05], rightLowerArm: [0, .1, -.85], rightHand: [-1.2, 0, -.15] }],
+    ], k);
+    Object.assign(b, { spine: [0, -.08, -.04], chest: [0, -.06, -.02], head: [.03, .1, -.16] });
+    return { w, b, ik: 1, fr: [0, 0, 1.2, 1.3], hop: 0, wink: gEnv(k - .55, .12, .2, 1.3) };
+  } },
+  // エイラ：手のひらを見せて、肩の高さにすっと上げるだけ。小さくうなずいて、少し目をそらす
+  eila: { dur: 2.2, f(k, t) {
+    const w = gEnv(k, .35, .5, 2.2), nod = gEnv(k - .45, .2, .35, .7);
+    const b = {
+      rightUpperArm: [0, .5, .95], rightLowerArm: [0, .2, -1.9], rightHand: [-1.0, 0, -.12],
+      chest: [0, -.04, 0], head: [.04 + nod * .12, -.06, -.06],
+    };
+    addR(b, 'rightLowerArm', 0, 0, Math.sin(Math.max(0, k - .9) * 6) * gEnv(k - .9, .2, .3, .9) * .12);
+    return { w, b, ik: 1, fr: [.04, .04, .06, .08], hop: 0 };
+  } },
+  // ルシアン：胸に手を当てて、執事の礼。顔を上げたら、指先でひらひら（エセ執事）
+  lucian: { dur: 3.0, f(k, t) {
+    const w = gEnv(k, .3, .5, 3.0);
+    const bow = { rightUpperArm: [0, 1.15, .92], rightLowerArm: [0, 1.95, 0], rightHand: [0, 0, .15],
+      spine: [.22, 0, 0], chest: [.14, 0, 0], neck: [.06, 0, 0], head: [.1, 0, 0] };
+    const up = { rightUpperArm: [0, .7, .9], rightLowerArm: [0, .45, -2.1], rightHand: [-.9, 0, .25],
+      spine: [.02, 0, 0], chest: [0, .05, 0], neck: [0, 0, 0], head: [-.02, .1, .14] };
+    const b = gKeys([[0, bow], [1.05, bow], [1.45, up], [3, up]], k);
+    Object.assign(b, { leftUpperArm: [0, .55, -1.2], leftLowerArm: [0, .1, 0], leftHand: [0, 0, 0] });   // 左手は背中へ
+    const fl = gEnv(k - 1.4, .2, .3, 1.5), fw = Math.sin(k * 13);
+    return { w, b, ik: 0, fr: [.1 + fl * (.35 + fw * .35), .1 + fl * (.35 + Math.sin(k * 13 - .5) * .35), .1 + fl * (.35 + Math.sin(k * 13 - 1) * .35), .1 + fl * (.35 + Math.sin(k * 13 - 1.5) * .35)],
+      fl: [.6, .6, .6, .6], hop: 0, wink: gEnv(k - 1.5, .15, .25, 1.1) * .8 };
+  } },
+};
+// 今のポーズ（base）から、あいさつのポーズへ寄せる。getB = ボーンを返す関数
+function applyGesture(getB, ch, k, t) {
+  const G = GEST[ch] || GEST.shino, g = G.f(k, t), w = g.w;
+  if (w <= 0) return { w: 0, ik: 1, hop: 0, wink: 0 };
+  for (const n in g.b) {
+    const o = getB(n); if (!o) continue; const r = o.rotation, v = g.b[n];
+    r.set(r.x + (v[0] - r.x) * w, r.y + (v[1] - r.y) * w, r.z + (v[2] - r.z) * w);
+  }
+  for (const [side, cur] of [['right', g.fr], ['left', g.fl]]) {
+    if (!cur) continue; const sg = side === 'left' ? -1 : 1;
+    ['Index', 'Middle', 'Ring', 'Little'].forEach((f, fi) => ['Proximal', 'Intermediate', 'Distal'].forEach((seg, i) => {
+      const o = getB(side + f + seg); if (!o) return;
+      o.rotation.z += (sg * cur[fi] * [1, 1.15, .8][i] - o.rotation.z) * w;
+    }));
+  }
+  return { w, ik: 1 - (1 - g.ik) * w, hop: (g.hop || 0) * w, wink: (g.wink || 0) * w };
+}
+const gestDur = ch => (GEST[ch] || GEST.shino).dur;
+let gWink = 0;
 function pose(t) {
   const br = Math.sin(t * 1.5), sw = Math.sin(t * 0.6);
-  let wave = 0, jump = 0, tilt = 0;
+  let jump = 0, tilt = 0;
   if (react) {
     const k = react.t;
-    if (react.type === 'wave') wave = Math.min(1, k * 4) * Math.max(0, Math.min(1, (2.4 - k) * 3));
     if (react.type === 'jump') jump = Math.max(0, Math.sin(Math.min(k, .6) / .6 * Math.PI)) * 0.1;
     if (react.type === 'tilt') tilt = Math.min(1, k * 4) * Math.max(0, Math.min(1, (2.2 - k) * 3));
   }
@@ -1332,10 +1429,11 @@ function pose(t) {
   setR('leftUpperArm', br * 0.01, -0.7, -0.75);
   setR('leftLowerArm', 0, -2.05, 1.45 + fidget);
   setR('leftHand', 0, -0.5, 0.1 + fidget);
-  setR('rightUpperArm', 0.05, -0.05 - wave * 0.3, 1.22 - wave * 1.49 + br * 0.01);
-  setR('rightLowerArm', 0, 0.4 * (1 - wave), -wave * (1.7 + Math.sin(t * 12) * 0.35));
+  setR('rightUpperArm', 0.05, -0.05, 1.22 + br * 0.01);
+  setR('rightLowerArm', 0, 0.4, 0);
   setR('rightHand', 0, 0, 0.1);
-  for (const [side, c] of [['left', 0.35], ['right', 0.6 * (1 - wave)]]) {
+  setR('rightShoulder', 0, 0, 0);
+  for (const [side, c] of [['left', 0.35], ['right', 0.6]]) {
     const sg = side === 'left' ? -1 : 1;
     for (const f of ['Index', 'Middle', 'Ring', 'Little']) ['Proximal', 'Intermediate', 'Distal'].forEach((seg, i) => {
       const b = bone(side + f + seg); if (b) b.rotation.set(0, 0, sg * c * [1, 1.15, .8][i]);
@@ -1348,11 +1446,14 @@ function pose(t) {
   setR('leftFoot', 0, -0.15, 0);
   setR('rightFoot', 0, 0.15, 0);
   const hips = bone('hips');
-  hips.position.y = baseHipsY + br * 0.004 + jump - 0.006;
+  const G = react && react.type === 'wave' ? applyGesture(bone, PARTNER, react.t, t) : { ik: 1, hop: 0, wink: 0 };      // キャラごとのあいさつ
+  gWink = G.wink;
+  hips.position.y = baseHipsY + br * 0.004 + jump + G.hop - 0.006;
   hips.position.x = 0.015 + sw * 0.01;
   hips.rotation.set(0, sw * 0.03, 0);
-  earIK(1);
+  earIK(G.ik);
 }
+/* @@POSE_END */
 
 /* =====================================================================
    表情（目・口・眉のパーツ合成）＋ 口パク
@@ -1525,6 +1626,7 @@ function expressions(dt) {
   if (blinkT < 0) { blinkV += dt * 14; if (blinkV > 2) { blinkV = 0; blinkT = 1.5 + Math.random() * 3.5; } }
   const b = blinkV ? (blinkV < 1 ? blinkV : 2 - blinkV) : 0;
   em.setValue('blink', b * (1 - eyeClosed));
+  if (hasEx('blinkRight')) em.setValue('blinkRight', gWink * (1 - b));      // あいさつのウインク
 }
 
 /* =====================================================================
@@ -1635,7 +1737,7 @@ renderer.domElement.addEventListener('click', e => {
   const now = performance.now(); taps = taps.filter(x => now - x < 3000); taps.push(now);
   const onHead = hit.point.y > headPos.y - 0.06;
   if (taps.length >= 5) { taps = []; react = { type: 'jump', t: 0 }; say('……もう。つつきすぎ。怒るけんね。', 'angry'); return; }
-  react = { type: onHead ? 'tilt' : pick(['wave', 'jump']), t: 0 };
+  react = { type: onHead ? 'tilt' : pick(['wave', 'wave', 'jump']), t: 0 };
   if (onHead) say('……なでてくれると？ ……ん、嫌じゃなか。', 'relaxed'); else say(...pick(LINES));
   hearts(e.clientX, e.clientY);
   love += 7; if (love >= 100) { love -= 100; loveLv++; document.getElementById('loveLv').textContent = 'Lv.' + loveLv; toast('親愛度がレベルアップ！'); }
@@ -1990,7 +2092,7 @@ function loop() {
 
   if (vrm) {
     updateCamera(t, dt);
-    if (react) { react.t += dt; if (react.t > 2.6) react = null; }
+    if (react) { react.t += dt; if (react.t > (react.type === 'wave' ? gestDur(PARTNER) : 2.6)) react = null; }
     idleT += dt; if (idleT > 28 && !speech && !banterOn) { idleT = 0; say(...pick(IDLE_LINES)); }
     pose(t);
     expressions(dt);
@@ -2303,7 +2405,7 @@ function makePlate(cls) { const e = document.createElement('div'); e.className =
 function setPlate(e, name, ch, lead) { e.querySelector('b').textContent = (lead ? '♛ ' : '') + name; e.querySelector('small').textContent = ch === 'karen' ? 'CAREN' : ch === 'eila' ? 'EILA' : ch === 'fortuna' ? 'FORTUNA' : ch === 'lucian' ? 'LUCIAN' : 'SHINO'; e.classList.toggle('karen', ch === 'karen'); }
 // 仲間のキャラを読み込む
 function addMate(pid, ch, slot) {
-  const M = { pid, ch, vrm: null, slot, plate: makePlate(''), bub: document.createElement('div'), say: null, blinkT: rand(1, 4), blinkV: 0, wave: 2.4, ph: rand(0, 6), dead: false };
+  const M = { pid, ch, vrm: null, slot, plate: makePlate(''), bub: document.createElement('div'), say: null, blinkT: rand(1, 4), blinkV: 0, gk: 99, wink: 0, ph: rand(0, 6), dead: false };
   M.bub.className = 'mbub panel ' + ch; document.body.appendChild(M.bub);
   mates.set(pid, M);
   getModelBuf(ch).then(buf => loader.parse(buf, './', gltf => {
@@ -2317,7 +2419,7 @@ function addMate(pid, ch, slot) {
     const box = new THREE.Box3().setFromObject(v.scene); M.footY = -box.min.y; M.h = box.max.y - box.min.y;
     M.hipsY = v.humanoid.getNormalizedBoneNode('hips').position.y;
     if (v.lookAt) v.lookAt.target = lookTarget;
-    scene.add(v.scene); M.vrm = v; M.wave = 2.4;
+    scene.add(v.scene); M.vrm = v; M.gk = 0;      // 登場したら、そのキャラらしいあいさつ
     placeMate(M);
   }, err => console.warn('mate', err))).catch(err => console.warn('mate', err));
 }
@@ -2349,14 +2451,16 @@ function mateTick(dt, t) {
     const v = M.vrm; if (!v) continue;
     const b = n => v.humanoid.getNormalizedBoneNode(n), set = (n, x, y, z) => { const o = b(n); if (o) o.rotation.set(x, y, z); };
     const tt = t + M.ph, br = Math.sin(tt * 1.5), sw = Math.sin(tt * .6);
-    M.wave = Math.max(0, M.wave - dt); const wv = Math.min(1, M.wave * 2) * Math.min(1, (2.4 - M.wave) * 4);
+    M.gk += dt;
     const talk = M.say ? 1 : 0;
     set('spine', .03 + br * .012, sw * .03, sw * .02); set('chest', br * .015, 0, 0);
     set('head', -.03 + Math.sin(tt * .7) * .03, Math.sin(tt * .4) * .12 + talk * Math.sin(tt * 3) * .05, sw * -.03 + (M.ch === 'karen' ? .06 : -.06));
     set('leftUpperArm', 0, -.12, -1.18 + br * .01); set('leftLowerArm', 0, -.25, 0);
-    set('rightUpperArm', 0, .12 + wv * -.2, 1.18 - wv * 2.1 + br * .01); set('rightLowerArm', 0, .25 + wv * .4, -wv * (1.2 + Math.sin(t * 12) * .35));
+    set('rightUpperArm', 0, .12, 1.18 + br * .01); set('rightLowerArm', 0, .25, 0); set('leftHand', 0, 0, 0); set('rightHand', 0, 0, 0); set('neck', 0, 0, 0); set('rightShoulder', 0, 0, 0);
+    for (const sd of ['left', 'right']) for (const f of ['Index', 'Middle', 'Ring', 'Little']) for (const sg of ['Proximal', 'Intermediate', 'Distal']) set(sd + f + sg, 0, 0, (sd === 'left' ? -1 : 1) * .3);
     set('leftUpperLeg', 0, 0, -.04); set('rightUpperLeg', 0, 0, .04);
-    const hips = b('hips'); hips.position.y = M.hipsY + br * .004; hips.rotation.set(0, sw * .03, 0);
+    const G = M.gk < gestDur(M.ch) ? applyGesture(b, M.ch, M.gk, tt) : { hop: 0, wink: 0 }; M.wink = G.wink;
+    const hips = b('hips'); hips.position.y = M.hipsY + br * .004 + G.hop; hips.rotation.set(0, sw * .03, 0);
     // 表情・まばたき・口パク
     const em = v.expressionManager;
     if (em) {
@@ -2364,6 +2468,7 @@ function mateTick(dt, t) {
       const happy = M.say ? (M.say.emo === 'happy' ? .7 : 0) : .25;
       for (const e of ['happy', 'relaxed', 'surprised', 'angry', 'sad']) if (em.getExpression(e)) em.setValue(e, M.say && M.say.emo === e ? .6 : e === 'happy' ? happy * .5 : 0);
       em.setValue('blink', (M.blinkV ? (M.blinkV < 1 ? M.blinkV : 2 - M.blinkV) : 0) * (1 - happy));
+      if (em.getExpression('blinkRight')) em.setValue('blinkRight', M.wink);
       let mouth = 0;
       if (M.say) {
         const S = M.say; S.t += dt;
