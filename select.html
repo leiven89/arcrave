@@ -2293,11 +2293,31 @@ function fortunaTick(dt, rdt, t) {
   if (fFin) fFinHat(fFin, fFin.t); else fHatTick(fShow ? fShow.t : 99);
 }
 // 招待コードの入力
+// ギフトコード：確認はサーバーで行う（tools/supabase_gift.sql）。1アカウント1回。もらえるもの：キャラの解放・クリスタル
+async function tryGift(code) {
+  const c = String(code || '').trim(); if (!c) return false;
+  let sb = null; try { sb = parent !== window && parent.__shell ? parent.__shell.sb : null; } catch (e) {}
+  if (!sb) { invMsg.textContent = 'タイトル画面から始めて、オンラインにつながってから入力してください。'; return false; }
+  invMsg.textContent = '確かめています…';
+  let data = null, error = null; try { ({ data, error } = await sb.rpc('claim_gift_code', { code: c })); } catch (e) { error = e; }
+  if (error || !data) { invMsg.textContent = 'サーバーにつながりませんでした。少し待ってから、もう一度試してください。'; return false; }
+  if (!data.ok && data.reason === 'wait') { invMsg.textContent = '間違いが続いたので、1時間ほど待ってから試してください。'; return false; }
+  if (!data.ok && data.reason !== 'used') { invMsg.textContent = 'コードが違うようです。もう一度確かめてください。'; return false; }
+  const CH = { lucian: 'ルシアン・アステル', fortuna: 'フォルトゥナ・レイズ', eila: 'エイラ・ハヤセ' }, got = [];
+  try {
+    if (data.unlock && CH[data.unlock]) { if (!localStorage.getItem('unlock_' + data.unlock)) localStorage.setItem('unlock_' + data.unlock, 'ギフト'); got.push(CH[data.unlock] + 'の使用権'); }
+    if (data.ok && data.crystals > 0) { const v = JSON.parse(localStorage.getItem('crystals') ?? '3000'); localStorage.setItem('crystals', JSON.stringify((Number(v) || 0) + data.crystals)); got.push('クリスタル ' + data.crystals.toLocaleString()); }
+  } catch (e) {}
+  invMsg.textContent = data.ok ? `受け取りました！ ${got.join('・')}` : `このコードはもう使っています。${got.length ? got[0] + 'を戻しました。' : ''}`;
+  if (data.ok) toast('ギフトを受け取りました');
+  setTimeout(() => { location.href = location.pathname; }, 1800);
+  return true;
+}
 const invEl = document.getElementById('invite'), invCode = document.getElementById('invCode'), invMsg = document.getElementById('invMsg');
 function openInvite() { invEl.hidden = false; invMsg.textContent = ''; invCode.value = ''; setTimeout(() => invCode.focus(), 50); }
 async function tryInvite(code) {
   const r = await redeemInvite(code);
-  if (!r) { invMsg.textContent = 'コードが違うようです。もう一度確かめてください。'; return false; }
+  if (!r) return tryGift(code);
   invMsg.textContent = `${r.who} さん、${r.name}の使用権を受け取りました！`;
   toast(`${r.name} が解放されました`);
   setTimeout(() => { location.href = location.pathname; }, 1400);
@@ -2916,8 +2936,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261203202350');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261203202350');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261203203445');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261203203445');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================
