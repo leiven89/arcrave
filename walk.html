@@ -375,7 +375,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261203231422">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261203231422">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261203233815">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261203233815">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -2417,8 +2417,519 @@ const COINS = 40, coinSprites = [];
 for (let i = 0; i < COINS; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: coinTex, transparent: true, depthWrite: false })); s.visible = false; s.scale.setScalar(.16); s.userData = { v: new THREE.Vector3(), t: 0 }; scene.add(s); coinSprites.push(s); }
 function burstCoins(pos) { coinSprites.forEach((s, i) => { s.visible = true; s.position.copy(pos); s.userData.v.set(rand(-1.4, 1.4), rand(3, 5.5), rand(-1.4, 1.4)); s.userData.t = -i * .015; }); }
 
-// 突き当たりの時計塔
+/* =====================================================================
+   ノエルベルク中央駅（南の通りの突き当たり。元の時計塔の場所）
+   駅前広場 → アーチの入口（正面に時計塔）→ ガラスの丸屋根のコンコース
+     お土産屋「ノエルの贈り物」（左）・駅カフェ「ファースト・ベル」（右）
+     四季の大時計（まん中。針は今の時刻、季節の文字盤が光る）・顔はめパネル（左手前）・観光案内所（右手前）
+   → 中央改札 → 1番線ホームと列車「聖夜号」
+   tools/_miko_patch/apply.py が walk.html に入れる（歩ける範囲・ミニマップ・話しかけ・エリア名も apply.py でつなぐ）
+   ===================================================================== */
+const STN = { fz0: -62, fz1: -68, hx: 10, z0: -69, gate: -88, pz: -96.2, back: -102, door: 3 };
+// 駅の中で歩ける所（inside() から呼ぶ。z < fz0 のときだけ）
+function stInside(x, z) {
+  if (z > STN.fz0) return false;
+  if (z >= STN.fz1) return Math.abs(x) < 8.6;                 // 駅前広場
+  if (z > STN.z0 - .25) return Math.abs(x) < STN.door - .45;  // 入口
+  if (z < STN.pz) return false;                               // ホームの端（ホームドア）
+  return Math.abs(x) < STN.hx - .45;                          // コンコースとホーム
+}
+const stRoofed = (x, z) => z < STN.fz1 - .5 && Math.abs(x) < 13;
+let inStationNow = false, stationSeen = false;
+
+// ---- 相棒のセリフ（しのの文 → ほかの相棒の言い方）
+const ST_LINES = {
+  arrive: ['ここが中央駅……。旅の人がいっぱいおるね。', { karen: 'ここが中央駅！ 旅行の人でいっぱいじゃん、テンション上がる〜！', fortuna: '中央駅ね。旅立つ人と帰る人……駅って、物語がたくさんあるわ。', lucian: 'ここが中央駅ですか。旅の始まりと終わりが交わる場所ですね。', eila: '……中央駅。人が多い。はぐれないで。', miko: 'わぁ、ここが駅！ 旅の人がいっぱいだね。' }],
+  clock1: ['四季の大時計……。季節で文字盤の色が変わるとって。', { karen: '四季の大時計！ 季節で文字盤の色が変わるんだって、おしゃれ〜！', fortuna: '四季の大時計。季節ごとに文字盤が色を変えるそうよ。粋ね。', lucian: '四季の大時計……季節で文字盤の色が変わるそうです。風情がありますね。', eila: '……四季の大時計。季節で色が変わるらしい。', miko: '四季の大時計だって。季節で文字盤の色が変わるんだよ。' }],
+  clock2: ['時計の針、ちゃんと今の時間を指しとるね。', { karen: '針、ちゃんと今の時間じゃん！ 当たり前だけど！', fortuna: '針はちゃんと今を指しているわ。……時間って、早いものね。', lucian: '針は正確に今の時刻を指していますね。見事な仕事です。', eila: '……時刻、正確。', miko: '針、ちゃんと今の時間を指してる！ えらいね。' }],
+  photo: ['はい、チーズ……！ ふふ、変な顔になっとらん？', { karen: 'はい、チーズ！ 今の顔、絶対盛れてる！', fortuna: 'はい、チーズ。……ふふ、いい一枚になったかしら。', lucian: 'はい、チーズ……。こういうのは、少し照れますね。', eila: '……撮るなら、早く。……はい。', miko: 'はい、チーズ！ ふふ、ちゃんと顔、入ってた？' }],
+  train: ['聖夜号……。いつか、これに乗って遠くまで行ってみたいね。', { karen: '聖夜号！ いつか乗って、遠くまでツアーしたいな〜！', fortuna: '聖夜号……。いつか、これで遠くへ行ってみたいわね。', lucian: '聖夜号ですか。いつか、これに乗って遠くまで行ってみたいものです。', eila: '……聖夜号。いつか、乗ってみたい。', miko: '聖夜号……。いつか、これに乗って社より遠くへ行ってみたいな。' }],
+  gE1: ['お土産、どれにしよう……。みんなの分も買っていこっか。', { karen: 'お土産タイム！ みんなの分も選んじゃお！', fortuna: 'お土産ね。誰に何を贈るか、考えるのも楽しいわ。', lucian: 'お土産ですか。皆さんの分も選びましょう。', eila: '……お土産。何を選べばいいか、わからない。', miko: 'お土産！ みんなの分も選ぼうね。' }],
+  gE2: ['スノードーム、きらきらしとる……。', { karen: 'スノードーム、きらっきら！ かわいすぎ！', fortuna: 'スノードーム……。小さな冬を閉じ込めたみたいね。', lucian: 'スノードームですか。小さな冬が詰まっていますね。', eila: '……スノードーム。きれい。', miko: 'スノードーム、きらきらしてる……！' }],
+  cE1: ['コーヒーのいい匂い……。ひと休みしていこっか。', { karen: 'コーヒーのいい匂い！ ちょっと休憩しよ！', fortuna: 'いい香り。少しだけ、ひと休みしましょうか。', lucian: '良い豆を使っていますね。少し休んでいきましょう。', eila: '……コーヒーの匂い。少し休む。', miko: 'いい匂い……。ちょっと休んでいこうよ。' }],
+  cE2: ['駅のカフェって、なんか旅の気分になるね。', { karen: '駅のカフェって旅っぽくてアガる〜！', fortuna: '駅のカフェは、旅の気分を味わえるから好きよ。', lucian: '駅のカフェは、旅の気分になりますね。', eila: '……旅の気分。悪くない。', miko: '駅のカフェって、旅の気分になるね！' }],
+  globe: ['ふってみて……雪がふわーって。ずっと見ていられるね。', { karen: 'ふると雪がふわーって！ ずっと見てられる！', fortuna: '振ると雪が舞うのね。ずっと見ていられるわ。', lucian: '振ると雪が舞う……。いつまでも眺めていられますね。', eila: '……雪が舞う。ずっと見ていられる。', miko: 'ふると雪がふわーって。ずっと見ていられるね。' }],
+  tin: ['缶がかわいいけん、食べたあとも取っとこ。', { karen: '缶かわいすぎ！ 食べたあとも絶対取っとく！', fortuna: '缶まで素敵ね。食べたあとは小物入れにしようかしら。', lucian: '缶も美しいですね。食べた後も大切にしましょう。', eila: '……缶、取っておく。', miko: '缶がかわいいから、食べたあとも取っておこうっと。' }],
+  card: ['絵はがき……。誰かに、手紙書いてみよっかな。', { karen: '絵はがき！ 推しに手紙書いちゃおっかな〜！', fortuna: '絵はがき……。たまには手紙を書くのもいいわね。', lucian: '絵はがきですか。久しぶりに手紙を書いてみましょう。', eila: '……手紙。書く相手、考えておく。', miko: '絵はがき……。誰かに手紙、書いてみようかな。' }],
+  orgel: ['ねじを巻くと、聖夜号が走るとって……。かわいかね。', { karen: 'ねじ巻くと聖夜号が走るの！？ 天才じゃん！', fortuna: 'ねじを巻くと列車が走るのね。……可愛らしいわ。', lucian: 'ねじを巻くと聖夜号が走るのですね。見事な細工です。', eila: '……列車が走る。……かわいい。', miko: 'ねじを巻くと聖夜号が走るんだって。かわいいね。' }],
+  coffee: ['……あったかい。体の中から、ほっとするね。', { karen: 'あったか〜い！ 体の中からほっとする〜！', fortuna: '温かいわ。体の芯からほどけていくみたい。', lucian: '……温まりますね。体の中から、ほっとします。', eila: '……あたたかい。', miko: 'あったかい……。体の中から、ほっとするね。' }],
+  choco: ['マシュマロの雪だるま、溶ける前に飲まんと……！', { karen: 'マシュマロの雪だるま、溶ける前に飲まなきゃ！', fortuna: 'マシュマロの雪だるま……溶ける前にいただくわ。', lucian: 'マシュマロの雪だるまが溶けないうちに、いただきましょう。', eila: '……雪だるま、溶ける。急ぐ。', miko: 'マシュマロの雪だるま、溶ける前に飲まなきゃ！' }],
+  latte: ['ジンジャーの香り……。冬って感じがするね。', { karen: 'ジンジャーの香り！ 冬って感じ〜！', fortuna: 'ジンジャーの香り。冬らしいわね。', lucian: 'ジンジャーの香りが冬らしいですね。', eila: '……ジンジャー。冬の味。', miko: 'ジンジャーの香り……。冬って感じがするね。' }],
+  waffle: ['ベルの形のワッフル……。食べるの、もったいなかね。', { karen: 'ベルの形のワッフル！ 食べるのもったいない〜！', fortuna: 'ベルの形のワッフル。食べるのがもったいないわね。', lucian: 'ベルの形のワッフルですか。食べるのが惜しいですね。', eila: '……ベルの形。食べるのが惜しい。', miko: 'ベルの形のワッフル……。食べるのがもったいないね。' }],
+};
+const stL = k => ST_LINES[k][0];
+// ほかの相棒のセリフ表に登録（表が全部できたあとで）
+setTimeout(() => {
+  for (const [shino, alt] of Object.values(ST_LINES)) {
+    try { KAREN_LINES[shino] = alt.karen; } catch (e) {}
+    try { FORTUNA_LINES[shino] = alt.fortuna; } catch (e) {}
+    try { LUCIAN_LINES[shino] = alt.lucian; } catch (e) {}
+    try { EILA_LINES[shino] = alt.eila; } catch (e) {}
+    try { MIKO_LINES[shino] = alt.miko; } catch (e) {}
+  }
+}, 0);
+
+// ---- 駅のお店（お店の画面は広場のお店と同じしくみ）
+SHOPS.push({
+  id: 'noel', w: 4.9, logo: '贈', short: 'ノエルの贈り物', kind: 'お土産屋', en: "NOËL'S GIFT", place: 'ノエルベルク中央駅 コンコース',
+  full: 'お土産屋「ノエルの贈り物」', enFull: "NOËL'S GIFT // SOUVENIR", hours: '7:00〜22:00（始発から終電まで）',
+  desc: '駅のコンコースにあるお土産屋。ノエルベルクの名物を一か所で選べるので、帰りの列車を待つ観光客でいつもにぎわう。',
+  theme: { sm: '#ffd27a', sd: '#3a1420', sd2: '#6a2232', sb: '#4a1a28', sbox: '#240a12', si: '#36121e', stripe: ['#c8203a', '#ffd27a', '#2f6a3a'] },
+  enter: [stL('gE1'), stL('gE2')],
+  tabs: [{ id: 'xmas', label: 'ノエルベルク名物', goods: [
+    { id: 'st_globe', pic: '🔮', name: 'スノードーム〈グラン・ノエル〉', price: 2800, hot: '一番人気', desc: 'ふると雪が舞い、小さなグラン・ノエルが光る。台座には時計塔の彫刻。', line: stL('globe') },
+    { id: 'st_tin', pic: '🍪', name: 'ノエルベルク缶クッキー', price: 1500, hot: '定番', desc: '街並みを描いた缶に、雪の結晶型のクッキーがぎっしり。', line: stL('tin') },
+    { id: 'st_card', pic: '💌', name: 'ノエルベルクの絵はがきセット', price: 600, desc: 'グラン・ノエル、中央駅、雪の通り。6枚入り。', line: stL('card') },
+    { id: 'st_orgel', pic: '🚂', name: 'ちいさな聖夜号（オルゴール）', price: 4800, hot: '数量限定', desc: 'ねじを巻くと、きよしこの夜にあわせて小さな聖夜号が線路を走る。', line: stL('orgel') },
+  ] }, ABOUT],
+});
+SHOPS.push({
+  id: 'bell', w: 4.9, logo: '鐘', short: 'ファースト・ベル', kind: '駅カフェ', en: 'CAFÉ FIRST BELL', place: 'ノエルベルク中央駅 コンコース',
+  full: '駅カフェ「ファースト・ベル」', enFull: 'CAFÉ FIRST BELL // STATION CAFÉ', hours: '6:30〜22:30',
+  desc: '始発のベルとともに開く駅のカフェ。列車を待つあいだの一杯と、焼きたてのワッフルが評判。',
+  theme: { sm: '#f0c890', sd: '#2a1a12', sd2: '#5a3a22', sb: '#46301e', sbox: '#20140c', si: '#342418', stripe: ['#f0c890', '#6a3a22'] },
+  enter: [stL('cE1'), stL('cE2')],
+  tabs: [{ id: 'xmas', label: '冬のメニュー', goods: [
+    { id: 'st_coffee', pic: '☕', name: 'ファースト・ベル ブレンド', price: 480, desc: '深煎りの豆に、ほんの少しシナモン。始発を待つ人の定番。', line: stL('coffee') },
+    { id: 'st_choco', pic: '⛄', name: 'ホットショコラ〈雪だるまマシュマロ〉', price: 620, hot: '人気', desc: '濃いショコラに、雪だるまの形のマシュマロが浮かぶ。', line: stL('choco') },
+    { id: 'st_latte', pic: '🫚', name: 'ジンジャーブレッドラテ', price: 580, desc: 'ジンジャーと黒糖の香り。上にはクッキーのかけら。', line: stL('latte') },
+    { id: 'st_waffle', pic: '🧇', name: 'ベルのワッフル', price: 700, hot: '焼きたて', desc: 'ベルの形に焼いたワッフル。粉砂糖の雪とベリーを添えて。', line: stL('waffle') },
+  ] }, ABOUT],
+});
+
+// ---- 組み立て
+let stTick = () => {}, ST_INTERACT = [], stTipI = 0;
 {
+  const B = shopBuilder(), gx = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz);
+  const light = (x, y, z, col, sc = .22) => { const b = bulb(col, sc); b.position.set(x, y, z); scene.add(b); };
+  const halo = (x, y, z, s = 1) => { const h = new THREE.Sprite(haloM); h.position.set(x, y, z); h.scale.setScalar(s); scene.add(h); };
+  const bulbCols = ['#ffcf6a', '#fff2c8', '#ffd27a', '#ff5a4a', '#7ae08a'];
+  const cream = shM(0xefe6d6, { emissive: 0x2a2418 }), creamD = shM(0xcfc2a8, { emissive: 0x1a160e }), ironG = shM(0x2a3442), ironL = shM(0x3a4658);
+  const goldP = new THREE.MeshPhongMaterial({ color: 0xe8b84a, shininess: 80, specular: 0xffffff, emissive: 0x3a2400 });
+  const redM = shM(0x8a1c24, { emissive: 0x200404 }), greenC = shM(0x1f4a3a, { emissive: 0x06100c }), dark = new THREE.MeshBasicMaterial({ color: 0x05060a });
+  const warmGlass = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, .95, .6), toneMapped: false });
+  const T = (w, h, draw) => textTex(w, h, draw);
+  const signM = (tex, k = 1.1) => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(k, k, k), toneMapped: false, transparent: true, alphaTest: .4, side: THREE.DoubleSide });
+  const plane = (mat, w, h, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m; };
+  const JP = '"Zen Kaku Gothic New", sans-serif', MIN = '"Shippori Mincho B1", serif', EN = '"Rajdhani", sans-serif';
+
+  // ---------- 床
+  const tileTex = (S, n, a, b, line) => canvasTex(S, S, (c, w) => {
+    const s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { c.fillStyle = (i + j) % 2 ? a : b; c.fillRect(i * s, j * s, s, s); }
+    c.strokeStyle = line; c.lineWidth = 2; for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(i * s, 0); c.lineTo(i * s, w); c.stroke(); c.beginPath(); c.moveTo(0, i * s); c.lineTo(w, i * s); c.stroke(); }
+    for (let k = 0; k < 40; k++) { c.strokeStyle = `rgba(150,130,100,${rand(.05, .14)})`; c.lineWidth = 1; c.beginPath(); let x = rand(0, w), y = rand(0, w); c.moveTo(x, y); for (let q = 0; q < 5; q++) { x += rand(-30, 30); y += rand(-30, 30); c.lineTo(x, y); } c.stroke(); }
+  });
+  const marble = tileTex(512, 8, '#efe6d4', '#d8c8aa', 'rgba(190,150,90,.6)'); marble.wrapS = marble.wrapT = THREE.RepeatWrapping; marble.repeat.set(4, 5.6);
+  const fl = plane(new THREE.MeshLambertMaterial({ map: marble, emissive: 0x2a2014 }), 20, 28, 0, .02, (STN.z0 + STN.pz - .8) / 2); fl.geometry = new THREE.PlaneGeometry(20, STN.z0 - (STN.pz - .8)); fl.rotation.set(-Math.PI / 2, 0, 0); fl.receiveShadow = true;
+  const slab = tileTex(512, 4, '#a8b0c4', '#9aa2b8', 'rgba(220,230,250,.8)'); slab.wrapS = slab.wrapT = THREE.RepeatWrapping; slab.repeat.set(6.5, 1.8);
+  const fp = plane(new THREE.MeshLambertMaterial({ map: slab }), 26, 6.2, 0, .016, -65); fp.rotation.x = -Math.PI / 2; fp.receiveShadow = true;
+  const bed = plane(new THREE.MeshLambertMaterial({ color: 0x3a3a40 }), 20, 5.4, 0, .021, -99.6); bed.rotation.x = -Math.PI / 2;
+
+  // ---------- 正面（駅舎）
+  const FZ = STN.fz1, FW = 13, FH = 10;
+  for (const s of [-1, 1]) B.box(cream, FW - STN.door, FH, 1, s * (STN.door + (FW - STN.door) / 2), FH / 2, FZ - .5);
+  { // アーチの上の壁（半円をくりぬく）
+    const sp = new THREE.Shape(); sp.moveTo(-3, 5); sp.lineTo(-3, FH); sp.lineTo(3, FH); sp.lineTo(3, 5); sp.absarc(0, 5, 3, 0, Math.PI, false);
+    const g = new THREE.ExtrudeGeometry(sp, { depth: 1, bevelEnabled: false }); g.translate(0, 0, -1); B.add(cream, g, 0, 0, FZ);
+    const fan = new THREE.Mesh(new THREE.CircleGeometry(2.95, 32, 0, Math.PI), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, .85, .55), toneMapped: false, transparent: true, opacity: .55, side: THREE.DoubleSide })); fan.position.set(0, 5, FZ - .7); scene.add(fan);
+    for (let k = 1; k < 6; k++) { const a = k / 6 * Math.PI; B.box(goldP, .06, 2.9, .06, Math.cos(a) * 1.45, 5 + Math.sin(a) * 1.45, FZ - .68, 0, 0, a - Math.PI / 2); }
+    B.add(goldP, new THREE.TorusGeometry(3.05, .16, 8, 40, Math.PI), 0, 5, FZ + .05);
+    for (const s of [-1, 1]) B.box(creamD, .5, 5, 1.2, s * 3.25, 2.5, FZ - .5);
+  }
+  B.box(creamD, FW * 2 + .6, .5, 1.3, 0, .25, FZ - .5);
+  B.box(creamD, FW * 2 + .8, .4, 1.5, 0, FH + .2, FZ - .5); B.box(roofMat, FW * 2 + .7, .18, 1.4, 0, FH + .49, FZ - .5);
+  for (const x of [-12.7, -7.2, -3.8, 3.8, 7.2, 12.7]) B.box(creamD, .6, FH, .3, x, FH / 2, FZ + .15);
+  // 窓（下は半円の窓、上は小さな窓）
+  const archWin = (x, y, w, h, z) => {
+    B.add(upWinM, new THREE.PlaneGeometry(w, h), x, y + h / 2, z + .02);
+    B.add(upWinM, new THREE.CircleGeometry(w / 2, 16, 0, Math.PI), x, y + h, z + .02);
+    B.add(goldP, new THREE.TorusGeometry(w / 2 + .05, .05, 5, 16, Math.PI), x, y + h, z + .06);
+    for (const s of [-1, 1]) B.box(creamD, .1, h, .12, x + s * (w / 2 + .05), y + h / 2, z + .06);
+    B.box(creamD, w + .3, .1, .25, x, y - .05, z + .1); B.box(roofMat, w + .3, .05, .22, x, y + .02, z + .1);
+    B.box(ironG, .05, h + w / 2, .05, x, y + (h + w / 2) / 2, z + .05);
+  };
+  for (const x of [-10, -5.5, 5.5, 10]) { archWin(x, 1.3, 1.5, 2.4, FZ); archWin(x, 6.0, 1.1, 1.3, FZ); }
+  // 正面の看板
+  const nameTex = T(1024, 128, (c, w, h) => { c.fillStyle = '#2a1a12'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c070'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12);
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe2a0'; c.font = `800 62px ${MIN}`; c.fillText('ノエルベルク中央駅', w / 2 - 150, h / 2 + 2); c.fillStyle = '#e8c070'; c.font = `700 30px ${EN}`; c.fillText('NOELBERG CENTRAL STATION', w / 2 + 270, h / 2 + 2); });
+  plane(signM(nameTex), 6.4, .8, 0, FH - .5, FZ + .03);
+  // 時計塔（元の時計塔を駅の正面に）
+  B.box(cream, 3.6, 6.2, 1.6, 0, FH + 3.1, FZ - .7); B.box(creamD, 3.9, .3, 1.9, 0, FH + 6.2, FZ - .7);
+  { const cn = new THREE.ConeGeometry(2.7, 3.6, 4); B.add(shM(0x3a4a5e), cn, 0, FH + 8.15, FZ - .7, Math.PI / 4); const sc = new THREE.ConeGeometry(2.5, 3.0, 4); B.add(roofMat, sc, 0, FH + 8.25, FZ - .66, Math.PI / 4); }
+  B.add(goldP, new THREE.SphereGeometry(.18, 10, 8), 0, FH + 10.1, FZ - .7); B.box(goldP, .05, .9, .05, 0, FH + 10.6, FZ - .7);
+  // 正面の電飾とガーランド
+  for (let i = 0; i < 64; i++) if (Math.abs(-FW + (i + .5) / 64 * FW * 2) > 3.5) light(-FW + (i + .5) / 64 * FW * 2, FH - .15 - Math.sin((i % 8 + .5) / 8 * Math.PI) * .25, FZ + .2, pick(bulbCols));
+  {
+    const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI; pts.push(gx(Math.cos(a) * 3.3, 5 + Math.sin(a) * 3.3, FZ + .25)); }
+    pts.unshift(gx(3.3, .6, FZ + .25)); pts.push(gx(-3.3, .6, FZ + .25));
+    B.add(SHM.green, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, .16, 6, false));
+    for (let i = 0; i < 26; i++) { const t = (i + .5) / 26, a = t * Math.PI; light(Math.cos(a) * 3.3, 5 + Math.sin(a) * 3.3 + .02, FZ + .45, pick(bulbCols), .26); }
+    for (const s of [-1, 1]) B.add(SHM.red, new THREE.SphereGeometry(.24, 10, 8), s * .28, 8.35, FZ + .4);
+  }
+  // 赤い垂れ幕（正面と中）
+  const banTex = T(256, 768, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9a1a26'); gr.addColorStop(1, '#6a0e18'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#e8c070'; c.lineWidth = 6; c.strokeRect(12, 12, w - 24, h - 60);
+    c.save(); c.translate(w / 2, 190); c.strokeStyle = '#f2d898'; c.lineWidth = 5;
+    for (let k = 0; k < 6; k++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -70); c.moveTo(0, -40); c.lineTo(-16, -56); c.moveTo(0, -40); c.lineTo(16, -56); c.stroke(); }
+    c.restore();
+    c.fillStyle = '#ffe8b0'; c.textAlign = 'center'; c.font = `italic 700 52px ${MIN}`; c.fillText('Noelberg', w / 2, 380); c.font = `600 22px ${EN}`; c.fillText('CENTRAL STATION', w / 2, 420);
+    c.fillStyle = '#f2d898'; c.font = `800 34px ${MIN}`; c.fillText('聖夜の玄関口', w / 2, 500);
+    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.moveTo(0, h); c.lineTo(w / 2, h - 70); c.lineTo(w, h); c.closePath(); c.fill();
+  });
+  const banM = new THREE.MeshLambertMaterial({ map: banTex, side: THREE.DoubleSide, alphaTest: .4, emissive: 0x3a0a0e });
+  for (const x of [-3.8, 3.8]) plane(banM, 1.0, 3.0, x, 5.2, FZ + .32);
+  // 駅前広場：街灯・木・雪だまり
+  lamp(-6.8, -64.2); lamp(6.8, -64.2);
+  const conifer = (x, z, s, lit = true) => {
+    B.add(SHM.woodD, new THREE.CylinderGeometry(.12 * s, .16 * s, .6 * s, 7), x, .3 * s, z);
+    [[1, 1.4, 1.2], [.78, 1.2, 2.0], [.52, 1.0, 2.7]].forEach(([r, h, y]) => { B.add(SHM.green, new THREE.ConeGeometry(r * s, h * s, 9), x, y * s, z); B.add(roofMat, new THREE.ConeGeometry(r * s * .55, h * s * .4, 9), x, (y + h * .3) * s, z); });
+    if (lit) for (let i = 0; i < 24; i++) { const t = i / 24, a = t * 18, r = (1 - t * .75) * s * .95; light(x + Math.cos(a) * r, (.8 + t * 2.4) * s, z + Math.sin(a) * r, pick(bulbCols), .2); }
+  };
+  conifer(-10.6, -64.6, 1.4); conifer(10.6, -64.6, 1.4); conifer(-12.4, -62.6, 1.1, false); conifer(12.4, -62.6, 1.1, false);
+  for (const [x, z, sx, sz] of [[-9, -67.6, 1.6, .5], [9, -67.6, 1.6, .5], [-9.4, -63, .6, 1.4], [9.4, -63, .6, 1.4], [-4.6, -67.5, .7, .35], [4.6, -67.5, .7, .35]]) { const sg = new THREE.SphereGeometry(1, 10, 6); sg.scale(sx, .25, sz); B.add(roofMat, sg, x, 0, z); }
+
+  // ---------- コンコースの壁・2階の回廊・丸屋根
+  const HX = STN.hx, Z0 = STN.z0, ZB = STN.back, SPR = 7, LEN = Z0 - ZB, ZC = (Z0 + ZB) / 2;
+  const TRK0 = -97, TRK1 = -101.6;   // 線路の通り道（横の壁に穴）
+  for (const s of [-1, 1]) {
+    const x = s * (HX + .3);
+    B.box(cream, .6, SPR, Z0 - TRK0, x, SPR / 2, (Z0 + TRK0) / 2);
+    B.box(cream, .6, SPR, TRK1 - ZB, x, SPR / 2, (TRK1 + ZB) / 2);
+    B.box(cream, .6, SPR - 4, TRK0 - TRK1, x, 4 + (SPR - 4) / 2, (TRK0 + TRK1) / 2);
+    const tm = plane(dark, TRK0 - TRK1, 4, s * (HX + .62), 2, (TRK0 + TRK1) / 2, Math.PI / 2);
+    B.box(creamD, .9, .5, LEN, s * (HX - .1), SPR + .25, ZC);   // 丸屋根の付け根
+    // 柱と1階のアーチ
+    for (const z of [-69.5, -75, -80.5, -86, -91.5, -97]) { B.box(creamD, .6, SPR, .7, s * (HX - .25), SPR / 2, z); }
+    // 2階の回廊（床・手すり・ガーランド）
+    const GY = 4.2, gz0 = Z0 - .2, gz1 = TRK0 + .2;
+    B.box(creamD, 1.3, .3, gz0 - gz1, s * (HX - .6), GY, (gz0 + gz1) / 2);
+    B.box(goldP, .08, .06, gz0 - gz1, s * (HX - 1.22), GY + .95, (gz0 + gz1) / 2);
+    for (let z = gz0; z > gz1; z -= .45) B.box(ironG, .04, .9, .04, s * (HX - 1.22), GY + .5, z);
+    for (let z0 = gz0; z0 > gz1 + 1; z0 -= 2.75) {
+      const z1 = Math.max(gz1, z0 - 2.75), cv = new THREE.CatmullRomCurve3([gx(s * (HX - 1.3), GY + .95, z0), gx(s * (HX - 1.34), GY + .55, (z0 + z1) / 2), gx(s * (HX - 1.3), GY + .95, z1)]);
+      B.add(SHM.green, new THREE.TubeGeometry(cv, 16, .1, 5, false));
+      B.add(SHM.red, new THREE.SphereGeometry(.13, 8, 6), s * (HX - 1.32), GY + .95, z0);
+      for (let i = 1; i < 6; i++) { const p = cv.getPoint(i / 6); light(p.x - s * .1, p.y - .05, p.z, pick(bulbCols), .18); }
+    }
+    // 2階の窓（半円）
+    for (const z of [-72.25, -77.75, -83.25, -88.75, -94.25]) {
+      const P = B.frame(s * (HX - .02), 0, z, -s * Math.PI / 2);
+      B.add(upWinM, new THREE.PlaneGeometry(1.6, 1.3), 0, GY + 1.25 + .65, .02, 0, 0, 0, P);
+      B.add(upWinM, new THREE.CircleGeometry(.8, 16, 0, Math.PI), 0, GY + 1.25 + 1.3, .02, 0, 0, 0, P);
+      B.add(goldP, new THREE.TorusGeometry(.85, .05, 5, 16, Math.PI), 0, GY + 2.55, .05, 0, 0, 0, P);
+      B.box(ironG, .05, 2.1, .04, 0, GY + 2.0, .04, 0, 0, 0, P);
+    }
+  }
+  // 丸屋根：鉄のアーチ・桁・ガラス
+  const glassTex = canvasTex(128, 128, (c, w) => { c.fillStyle = 'rgba(40,70,140,.32)'; c.fillRect(0, 0, w, w); c.strokeStyle = 'rgba(60,72,92,1)'; c.lineWidth = 5; c.strokeRect(0, 0, w, w); c.lineWidth = 2; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, w); c.moveTo(0, w / 2); c.lineTo(w, w / 2); c.stroke(); });
+  glassTex.wrapS = glassTex.wrapT = THREE.RepeatWrapping; glassTex.repeat.set(10, 12);
+  const glassM = new THREE.MeshBasicMaterial({ map: glassTex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  { const vg = new THREE.CylinderGeometry(HX - .05, HX - .05, LEN, 40, 1, true, Math.PI / 2, Math.PI); const vm = new THREE.Mesh(vg, glassM); vm.rotation.x = Math.PI / 2; vm.position.set(0, SPR, ZC); scene.add(vm); }
+  for (let z = Z0; z >= ZB - .01; z -= LEN / 10) B.add(ironG, new THREE.TorusGeometry(HX - .1, .14, 6, 40, Math.PI), 0, SPR, z);
+  for (let k = 1; k < 8; k++) { const a = k / 8 * Math.PI; B.box(ironL, .12, .12, LEN, Math.cos(a) * (HX - .15), SPR + Math.sin(a) * (HX - .15), ZC, 0, 0, a); }
+  { // 入口側の扇形のガラス・奥の壁とバラ窓
+    const fanM = new THREE.MeshBasicMaterial({ map: glassTex.clone(), color: new THREE.Color(1.3, 1.0, .65), transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    fanM.map.repeat.set(5, 3); fanM.map.needsUpdate = true;
+    const f1 = new THREE.Mesh(new THREE.CircleGeometry(HX, 40, 0, Math.PI), fanM); f1.position.set(0, SPR, Z0 + .02); scene.add(f1);
+    for (let k = 1; k < 8; k++) { const a = k / 8 * Math.PI; B.box(ironG, .1, HX, .1, Math.cos(a) * HX / 2, SPR + Math.sin(a) * HX / 2, Z0 + .05, 0, 0, a - Math.PI / 2); }
+    B.box(cream, HX * 2 + .6, SPR, .6, 0, SPR / 2, ZB - .3);
+    B.add(cream, new THREE.CircleGeometry(HX + .3, 40, 0, Math.PI), 0, SPR, ZB);
+    B.add(warmGlass, new THREE.CircleGeometry(2.6, 32), 0, SPR + 4.2, ZB + .03);
+    B.add(goldP, new THREE.TorusGeometry(2.65, .14, 6, 40), 0, SPR + 4.2, ZB + .08);
+    for (let k = 0; k < 8; k++) B.box(ironG, .07, 5.2, .06, 0, SPR + 4.2, ZB + .06, 0, 0, k * Math.PI / 8);
+  }
+  // 中の垂れ幕と、吊りランタン
+  for (const [x, z] of [[-6.5, -74], [6.5, -74], [-6.5, -84], [6.5, -84]]) { const m = plane(banM, 1.7, 5.1, x, 10.6, z, 0); m.rotation.y = x < 0 ? .25 : -.25; }
+  for (const z of [-73, -79.6, -86.2, -92.8]) for (const x of [-3.6, 3.6]) {
+    const top = SPR + Math.sqrt(HX * HX - x * x) - .2;
+    B.box(ironG, .03, top - 8.9, .03, x, (top + 8.9) / 2, z);
+    B.box(SHM.glow, .32, .46, .32, x, 8.6, z); B.add(ironG, new THREE.ConeGeometry(.3, .26, 4), x, 8.95, z, Math.PI / 4); B.box(ironG, .38, .06, .38, x, 8.35, z);
+    halo(x, 8.6, z, 2.0);
+  }
+
+  // ---------- お店の店構え（壁に埋めこむ）
+  const storeFront = (sh, side, zc, winDraw, trimC) => {
+    const W = 4.9, H = 3.6, F = 0, psi = side < 0 ? Math.PI / 2 : -Math.PI / 2, P = B.frame(side * HX, 0, zc, psi);
+    const trim = shM(trimC, { emissive: new THREE.Color(trimC).multiplyScalar(.15) });
+    Object.assign(sh, { cx: side * (HX - SHOP_D / 2), cz: zc, psi, door: { x: side * (HX - 1.9), z: zc } });
+    const bx = (m, w, h, d, x, y, z) => B.box(m, w, h, d, x, y, z, 0, 0, 0, P);
+    bx(trim, W + .2, H, .1, 0, H / 2, F + .05);
+    const wt = canvasTex(1024, 320, winDraw);
+    for (const s of [-1, 1]) {
+      const t = wt.clone(); t.repeat.set(.45, 1); t.offset.set(s < 0 ? .03 : .52, 0); t.needsUpdate = true;
+      const g = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.1), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(.95, .9, .82), toneMapped: false }));
+      g.position.set(s * 1.5, 1.55, F + .12); g.applyMatrix4(P); scene.add(g);
+      B.add(sheenM, new THREE.PlaneGeometry(1.6, 2.1), s * 1.5, 1.55, F + .14, 0, 0, 0, P);
+      bx(trim, 1.75, .08, .14, s * 1.5, 2.62, F + .14); bx(goldP, 1.8, .06, .2, s * 1.5, .47, F + .16); bx(trim, 1.7, .4, .14, s * 1.5, .22, F + .14);
+      for (const k of [-1, 0, 1]) bx(trim, .06, 2.1, .12, s * 1.5 + k * .8, 1.55, F + .15);
+      bx(SHM.iron, .04, .04, .3, s * 2.35, 2.4, F + .3); bx(SHM.glow, .13, .2, .13, s * 2.35, 2.25, F + .45);
+      const hp = gx(s * 2.35, 2.25, F + .47).applyMatrix4(P); halo(hp.x, hp.y, hp.z, .9);
+    }
+    bx(trim, .9, 2.3, .06, 0, 1.15, F + .12); B.add(SHM.doorGlass, new THREE.PlaneGeometry(.6, 1.2), 0, 1.45, F + .16, 0, 0, 0, P); bx(goldP, .05, .2, .05, .3, 1.05, F + .18);
+    bx(trim, W + .3, .8, .25, 0, H - .1, F + .14);
+    const sg = T(1024, 160, (c, w, h) => { const t = sh.theme; c.fillStyle = t.sd; c.fillRect(0, 0, w, h); c.strokeStyle = t.sm; c.lineWidth = 5; c.strokeRect(8, 8, w - 16, h - 16);
+      c.fillStyle = t.sm; c.beginPath(); c.arc(80, h / 2, 50, 0, 7); c.fill(); c.fillStyle = t.sd; c.font = `900 60px ${JP}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(sh.logo, 80, h / 2 + 2);
+      c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = `900 64px ${JP}`; c.fillText(sh.short, 160, 64); c.fillStyle = t.sm; c.font = `700 30px ${EN}`; c.fillText(`${sh.en}  ${sh.kind}`, 164, 124); });
+    const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .72), signM(sg, 1.12)); sm.position.set(0, H - .1, F + .28); sm.applyMatrix4(P); scene.add(sm);
+    const cv = new THREE.CatmullRomCurve3([[-.62, .3], [-.64, 1.6], [-.6, 2.42], [0, 2.7], [.6, 2.42], [.64, 1.6], [.62, .3]].map(([x, y]) => gx(x, y, F + .22)));
+    B.add(SHM.green, new THREE.TubeGeometry(cv, 40, .08, 5, false), 0, 0, 0, 0, 0, 0, P);
+    for (let i = 0; i < 12; i++) { const p = cv.getPoint((i + .5) / 12).applyMatrix4(P); light(p.x, p.y, p.z, pick(bulbCols), .18); }
+    return P;
+  };
+  const giftWin = (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff4e0'); gr.addColorStop(1, '#e8c898'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    for (const y of [110, 210, 300]) { c.fillStyle = '#8a5a3a'; c.fillRect(0, y, w, 10);
+      for (let x = 20; x < w - 40; x += rand(56, 80)) { const t = Math.random();
+        if (t < .4) { c.fillStyle = '#6a4a3a'; c.fillRect(x, y - 14, 40, 14); c.fillStyle = 'rgba(200,230,255,.85)'; c.beginPath(); c.arc(x + 20, y - 34, 22, 0, 7); c.fill(); c.fillStyle = '#2f6a3a'; c.beginPath(); c.moveTo(x + 20, y - 50); c.lineTo(x + 30, y - 24); c.lineTo(x + 10, y - 24); c.fill(); }
+        else if (t < .7) { c.fillStyle = pick(['#c8203a', '#2f5fc8', '#e8b23a']); c.beginPath(); c.roundRect(x, y - 30, 46, 30, 6); c.fill(); c.fillStyle = '#fff'; c.fillRect(x, y - 18, 46, 4); }
+        else { c.fillStyle = pick(['#c8203a', '#2f6a3a', '#3a5aa8', '#e8b23a']); c.fillRect(x, y - 36, 38, 36); c.fillStyle = '#ffd27a'; c.fillRect(x + 16, y - 36, 6, 36); c.fillRect(x, y - 21, 38, 6); } } }
+  };
+  const cafeWin = (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffe6c0'); gr.addColorStop(1, '#b87a48'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6; i++) { const x = 80 + i * 170; c.strokeStyle = '#3a2418'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 60); c.stroke(); c.fillStyle = '#fff0c0'; c.beginPath(); c.arc(x, 70, 14, 0, 7); c.fill(); }
+    c.fillStyle = '#2a1a12'; c.fillRect(380, 110, 260, 110); c.fillStyle = '#f0e6d0'; c.font = '700 26px sans-serif'; c.fillText('WINTER MENU', 420, 150); c.font = '20px sans-serif'; c.fillText('Chocolat ・ Latte ・ Waffle', 400, 190);
+    c.fillStyle = '#6a3a22'; c.fillRect(0, 240, w, 80); c.fillStyle = '#4a2a18'; c.fillRect(0, 236, w, 8);
+    for (let x = 40; x < w - 60; x += 130) { c.fillStyle = 'rgba(230,245,255,.6)'; c.fillRect(x, 190, 90, 46); c.fillStyle = pick(['#fff4ee', '#6a3a1e', '#ffc2d6']); c.fillRect(x + 12, 210, 30, 24); c.fillStyle = '#e8203a'; c.beginPath(); c.arc(x + 27, 206, 6, 0, 7); c.fill(); }
+    c.fillStyle = '#8a8a96'; c.fillRect(760, 160, 80, 76); c.fillStyle = '#2a2a30'; c.fillRect(772, 176, 56, 30);
+  };
+  const SH_NOEL = SHOPS.find(s => s.id === 'noel'), SH_BELL = SHOPS.find(s => s.id === 'bell');
+  storeFront(SH_NOEL, -1, -77.75, giftWin, 0x6a2232);
+  storeFront(SH_BELL, 1, -77.75, cafeWin, 0x4a2e1a);
+  // ほかの区画（1階のアーチ）：明かりの窓
+  for (const s of [-1, 1]) for (const z of [-72.25, -83.25, -94.25]) {
+    const P = B.frame(s * HX, 0, z, -s * Math.PI / 2);
+    B.add(upWinM, new THREE.PlaneGeometry(3.6, 1.8), 0, 1.3, .03, 0, 0, 0, P);
+    B.add(upWinM, new THREE.CircleGeometry(1.8, 24, 0, Math.PI), 0, 2.2, .03, 0, 0, 0, P);
+    B.add(goldP, new THREE.TorusGeometry(1.85, .08, 6, 24, Math.PI), 0, 2.2, .08, 0, 0, 0, P);
+    for (const k of [-1, 0, 1]) B.box(ironG, .06, 3.4, .06, k * 1.2, 2.1, .06, 0, 0, 0, P);
+    B.box(ironG, 3.6, .06, .06, 0, 2.2, .06, 0, 0, 0, P); B.box(creamD, 3.9, .12, .25, 0, .36, .1, 0, 0, 0, P);
+  }
+  // 店先：お土産のワゴン、カフェのテーブル
+  { const x = -7.4, z = -75.6; B.add(SHM.wood, new THREE.CylinderGeometry(.6, .6, .08, 16), x, .8, z); B.add(SHM.woodD, new THREE.CylinderGeometry(.08, .12, .8, 8), x, .4, z);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28, gxp = x + Math.cos(a) * .35, gzp = z + Math.sin(a) * .35; B.add(SHM.woodD, new THREE.CylinderGeometry(.08, .1, .08, 10), gxp, .88, gzp); B.add(SHM.ice, new THREE.SphereGeometry(.11, 12, 8), gxp, 1.02, gzp); B.add(SHM.green, new THREE.ConeGeometry(.05, .12, 6), gxp, 1.0, gzp); }
+    colliders.push({ x, z, r: .6 }); }
+  for (const z of [-75.4, -80.1]) {
+    const x = 7.4; B.add(SHM.white, new THREE.CylinderGeometry(.42, .42, .05, 16), x, .75, z); B.add(SHM.iron, new THREE.CylinderGeometry(.05, .05, .75, 8), x, .375, z); B.add(SHM.iron, new THREE.CylinderGeometry(.25, .25, .03, 12), x, .015, z);
+    B.add(SHM.white, new THREE.CylinderGeometry(.05, .04, .09, 10), x + .1, .82, z); B.add(shM(0x6a3a1e), new THREE.CylinderGeometry(.045, .045, .01, 10), x + .1, .865, z);
+    for (const s of [-1, 1]) { const cxp = x + s * .62; B.box(SHM.woodD, .4, .05, .4, cxp, .45, z); B.box(SHM.woodD, .05, .5, .4, cxp + s * .2, .7, z); for (const q of [-1, 1]) for (const r of [-1, 1]) B.box(SHM.iron, .03, .45, .03, cxp + q * .17, .225, z + r * .17); }
+    colliders.push({ x, z, r: .8 });
+  }
+
+  // ---------- 四季の大時計
+  const CK = { x: 0, z: -80.5 }, CY = 4.7;
+  const season = () => { const m = new Date().getMonth() + 1; return m >= 3 && m <= 5 ? 0 : m >= 6 && m <= 8 ? 1 : m >= 9 && m <= 11 ? 2 : 3; };
+  const SEASON = [['春', '#ff9ab8', '🌸'], ['夏', '#5ad07a', '☀'], ['秋', '#ff9a3a', '🍁'], ['冬', '#7ac8ff', '❄']];
+  const dialTex = T(512, 512, (c, w) => {
+    const r = w / 2, se = season(); c.clearRect(0, 0, w, w); c.translate(r, r);
+    c.fillStyle = '#c8a050'; c.beginPath(); c.arc(0, 0, r - 2, 0, 7); c.fill();
+    for (let k = 0; k < 4; k++) { c.fillStyle = SEASON[k][1]; c.globalAlpha = k === se ? 1 : .35; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r - 14, -Math.PI / 2 + k * Math.PI / 2, -Math.PI / 2 + (k + 1) * Math.PI / 2); c.closePath(); c.fill(); }
+    c.globalAlpha = 1; c.fillStyle = '#fbf6ea'; c.beginPath(); c.arc(0, 0, r - 46, 0, 7); c.fill();
+    c.font = '34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let k = 0; k < 4; k++) { const a = -Math.PI / 4 + k * Math.PI / 2 - Math.PI / 2; c.globalAlpha = k === se ? 1 : .5; c.fillText(SEASON[k][2], Math.cos(a) * (r - 30), Math.sin(a) * (r - 30)); }
+    c.globalAlpha = 1; c.fillStyle = '#2a1a12'; c.font = `700 44px ${MIN}`;
+    ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { const a = i / 12 * Math.PI * 2 - Math.PI / 2; c.fillText(t, Math.cos(a) * (r - 92), Math.sin(a) * (r - 92)); });
+    for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2; c.fillRect(Math.cos(a) * (r - 58) - 1.5, Math.sin(a) * (r - 58) - 1.5, i % 5 ? 3 : 6, i % 5 ? 3 : 6); }
+    c.fillStyle = '#8a6a2a'; c.font = `600 22px ${EN}`; c.fillText('NOELBERG', 0, 70); c.font = `700 26px ${MIN}`; c.fillText(SEASON[se][0] + 'の文字盤', 0, 104);
+  });
+  const dialM = new THREE.MeshBasicMaterial({ map: dialTex, color: new THREE.Color(1.05, 1.02, .96), toneMapped: false, transparent: true, alphaTest: .3 });
+  const handM = new THREE.MeshBasicMaterial({ color: 0x1a120c });
+  const clocks = [];
+  const addDial = (x, y, z, ry, R) => {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+    const d = new THREE.Mesh(new THREE.CircleGeometry(R, 40), dialM); g.add(d);
+    const mk = (len, wd) => { const piv = new THREE.Group(); piv.position.z = .03; const m = new THREE.Mesh(new THREE.BoxGeometry(wd, len, .02), handM); m.position.y = len / 2 - len * .12; piv.add(m); g.add(piv); return piv; };
+    clocks.push({ h: mk(R * .5, R * .07), m: mk(R * .78, R * .045), s: mk(R * .85, R * .015) });
+  };
+  {
+    const { x, z } = CK;
+    B.add(creamD, new THREE.CylinderGeometry(1.15, 1.3, .5, 8), x, .25, z); B.add(cream, new THREE.CylinderGeometry(.95, 1.05, .5, 8), x, .75, z);
+    B.add(ironG, new THREE.CylinderGeometry(.32, .4, CY - 1.9, 12), x, 1 + (CY - 1.9) / 2, z);
+    for (const y of [1.2, 2.2, 3.0]) B.add(goldP, new THREE.TorusGeometry(.38, .06, 6, 20), x, y, z, 0, Math.PI / 2);
+    B.box(goldP, 1.9, 1.9, 1.9, x, CY, z); B.box(ironG, 2.0, .16, 2.0, x, CY - 1.0, z); B.box(ironG, 2.06, .16, 2.06, x, CY + 1.0, z);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { B.add(goldP, new THREE.CylinderGeometry(.09, .09, 2.1, 8), x + sx * .98, CY, z + sz * .98); B.add(goldP, new THREE.SphereGeometry(.15, 10, 8), x + sx * 1.0, CY + 1.2, z + sz * 1.0); }
+    const dome = new THREE.SphereGeometry(.9, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2); B.add(goldP, dome, x, CY + 1.08, z);
+    B.add(goldP, new THREE.CylinderGeometry(.06, .06, .7, 8), x, CY + 2.3, z);
+    B.add(goldP, new THREE.SphereGeometry(.22, 12, 8, 0, Math.PI * 2, 0, Math.PI * .6), x, CY + 2.45, z, 0, Math.PI);   // 鐘
+    B.add(SHM.green, new THREE.TorusGeometry(1.08, .14, 6, 32), x, CY - 1.15, z, 0, Math.PI / 2);
+    for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; light(x + Math.cos(a) * 1.12, CY - 1.12, z + Math.sin(a) * 1.12, pick(bulbCols), .2); }
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; addDial(x + Math.sin(a) * .97, CY, z + Math.cos(a) * .97, a, .78); }
+    colliders.push({ x, z, r: 1.25 });
+  }
+  addDial(0, FH + 3.6, FZ + .12, 0, 1.15);   // 時計塔の文字盤
+  B.add(goldP, new THREE.TorusGeometry(1.2, .1, 6, 36), 0, FH + 3.6, FZ + .12);
+
+  // ---------- 駅のクリスマスツリー
+  {
+    const x = -5.6, z = -85, s = 2.2;
+    B.add(SHM.woodD, new THREE.CylinderGeometry(.14 * s, .18 * s, .6 * s, 8), x, .3 * s, z);
+    [[1.05, 1.3, .55], [.88, 1.2, 1.15], [.7, 1.1, 1.7], [.5, .95, 2.2], [.3, .8, 2.65]].forEach(([r, h, y], i) => B.add(i % 2 ? SHM.greenL : SHM.green, new THREE.ConeGeometry(r * s, h * s, 12), x, (y + h / 2) * s, z));
+    for (let i = 0; i < 90; i++) { const t = i / 90, a = t * 40, r = (1 - t * .78) * 1.0 * s, y = (.6 + t * 2.6) * s; light(x + Math.cos(a) * r, y, z + Math.sin(a) * r, pick(['#ffd27a', '#fff2c8', '#ffb050', '#ffd27a']), .24); }
+    for (let i = 0; i < 30; i++) { const t = rand(.05, .9), a = rand(0, 6.3), r = (1 - t * .78) * .97 * s, y = (.6 + t * 2.6) * s; B.add(pick([SHM.red, SHM.gold, SHM.white]), new THREE.SphereGeometry(.1, 8, 6), x + Math.cos(a) * r, y - .1, z + Math.sin(a) * r); }
+    const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? .14 : .32; st[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+    B.add(warmGlass, new THREE.ExtrudeGeometry(st, { depth: .06, bevelEnabled: false }), x, 3.55 * s, z);
+    halo(x, 3.6 * s, z, 1.8);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28 + .3, w = rand(.35, .55); B.box(pick([SHM.red, shM(0x3a7ac8), SHM.gold, shM(0x3a9a5a)]), w, w * .8, w, x + Math.cos(a) * 1.4, w * .4, z + Math.sin(a) * 1.4, a); }
+    colliders.push({ x, z, r: 1.9 });
+  }
+
+  // ---------- 顔はめパネル
+  const PH = { x: -6.4, z: -72.2 };
+  {
+    const tex = T(512, 472, (c, w, h) => {
+      const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1a2a5a'); gr.addColorStop(1, '#4a5a9a'); c.fillStyle = gr; c.beginPath(); c.roundRect(0, 0, w, h, 24); c.fill();
+      c.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { c.globalAlpha = rand(.4, 1); c.beginPath(); c.arc(rand(0, w), rand(0, h * .6), rand(1, 3), 0, 7); c.fill(); } c.globalAlpha = 1;
+      c.fillStyle = '#eef4ff'; c.beginPath(); c.ellipse(w / 2, h, w * .7, 90, 0, 0, 7); c.fill();
+      c.fillStyle = '#ffffff'; c.beginPath(); c.arc(150, 330, 92, 0, 7); c.fill(); c.beginPath(); c.arc(150, 226, 70, 0, 7); c.fill();
+      c.fillStyle = '#c8203a'; c.fillRect(84, 270, 132, 26); c.fillRect(180, 280, 26, 70);
+      c.fillStyle = '#2a1a12'; for (const y of [310, 350, 390]) { c.beginPath(); c.arc(150, y, 8, 0, 7); c.fill(); }
+      c.fillStyle = '#8a5a3a'; c.beginPath(); c.ellipse(370, 350, 100, 70, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(372, 236, 58, 64, 0, 0, 7); c.fill();
+      c.strokeStyle = '#6a4024'; c.lineWidth = 10; c.lineCap = 'round';
+      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(372 + s * 30, 180); c.lineTo(372 + s * 70, 110); c.lineTo(372 + s * 100, 90); c.moveTo(372 + s * 60, 126); c.lineTo(372 + s * 40, 96); c.stroke(); }
+      c.fillStyle = '#d8203a'; c.beginPath(); c.arc(372, 292, 14, 0, 7); c.fill();
+      c.fillStyle = '#ffe2a0'; c.font = `italic 700 40px ${MIN}`; c.textAlign = 'center'; c.fillText('Welcome to Noelberg', w / 2, 56);
+      c.font = `800 26px ${JP}`; c.fillStyle = '#2a1a12'; c.fillText('ノエルベルク中央駅', w / 2, h - 22);
+      c.globalCompositeOperation = 'destination-out'; for (const [hx, hy] of [[150, 226], [372, 236]]) { c.beginPath(); c.arc(hx, hy, 36, 0, 7); c.fill(); }
+    });
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.4), new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: .4, side: THREE.DoubleSide, emissive: 0x202030 }));
+    pm.position.set(PH.x, 1.45, PH.z); scene.add(pm);
+    for (const s of [-1, 1]) B.box(SHM.woodD, .1, .6, .1, PH.x + s * 1.0, .3, PH.z - .06);
+    B.box(SHM.woodD, 2.66, .08, .1, PH.x, .26, PH.z - .06);
+    boxes.push({ x: PH.x, z: PH.z, hw: 1.3, hd: .12, rot: 0 });
+    // 案内の小さな看板
+    const pt = T(256, 128, (c, w, h) => { c.fillStyle = '#fff6e0'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8203a'; c.font = `900 34px ${JP}`; c.textAlign = 'center'; c.fillText('📸 記念撮影', w / 2, 52); c.fillStyle = '#2a1a12'; c.font = `700 20px ${JP}`; c.fillText('うしろに回って顔を出してね', w / 2, 98); });
+    plane(signM(pt, 1), .7, .35, PH.x + 1.65, .95, PH.z + .2, -.3); B.box(SHM.woodD, .05, .8, .05, PH.x + 1.65, .4, PH.z + .15);
+  }
+  // ---------- 観光案内所
+  const INFO = { x: 7.0, z: -72.4 };
+  {
+    const { x, z } = INFO;
+    B.box(SHM.wood, 2.6, 1.05, 1.0, x, .525, z); B.box(SHM.woodD, 2.7, .08, 1.1, x, 1.09, z); B.box(goldP, 2.6, .05, .02, x, .9, z + .51);
+    B.box(SHM.woodD, 2.6, 2.6, .12, x, 1.3, z - .9); B.box(SHM.woodD, 2.9, .14, 1.6, x, 2.66, z - .35);
+    for (const s of [-1, 1]) B.box(SHM.woodD, .1, 2.6, .1, x + s * 1.3, 1.3, z + .4);
+    const it = T(512, 128, (c, w, h) => { c.fillStyle = '#1d3a6e'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.beginPath(); c.arc(64, h / 2, 40, 0, 7); c.fill(); c.fillStyle = '#1d3a6e'; c.font = `900 60px ${EN}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('i', 64, h / 2 + 3);
+      c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = `900 46px ${JP}`; c.fillText('観光案内所', 124, 52); c.font = `700 24px ${EN}`; c.fillStyle = '#9fd0ff'; c.fillText('TOURIST INFORMATION', 128, 98); });
+    plane(signM(it), 2.4, .6, x, 2.95, z + .46);
+    const br = T(256, 160, (c, w, h) => { for (let i = 0; i < 6; i++) { c.fillStyle = ['#c8203a', '#2f6a3a', '#3a5aa8', '#e8b23a', '#8a3ac8', '#fff'][i]; c.fillRect((i % 3) * 84 + 4, Math.floor(i / 3) * 80 + 4, 76, 72); } });
+    plane(new THREE.MeshLambertMaterial({ map: br }), 1.1, .7, x + .6, 1.6, z - .82);
+    const map2 = T(256, 160, (c, w, h) => { c.fillStyle = '#eef0e6'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8a8a96'; c.lineWidth = 14; c.beginPath(); c.moveTo(128, h); c.lineTo(128, 20); c.stroke(); c.fillStyle = '#3fae6a'; c.beginPath(); c.arc(128, 50, 30, 0, 7); c.fill(); c.fillStyle = '#c8203a'; c.fillRect(100, 130, 56, 24); c.fillStyle = '#2a1a12'; c.font = `700 16px ${JP}`; c.fillText('いまここ', 160, 148); });
+    plane(new THREE.MeshLambertMaterial({ map: map2, emissive: 0x202020 }), 1.0, .62, x - .7, 1.6, z - .82);
+    boxes.push({ x, z: z - .35, hw: 1.35, hd: .7, rot: 0 });
+  }
+
+  // ---------- 中央改札・発車案内
+  const GZ = STN.gate;
+  {
+    const gm = shM(0xe8ecf2, { emissive: 0x1a1c20 }), blue = new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.6, 2.4), toneMapped: false }), grn = new THREE.MeshBasicMaterial({ color: new THREE.Color(.4, 2.0, .8), toneMapped: false });
+    for (const x of [-6.6, -3.96, -1.32, 1.32, 3.96, 6.6]) {
+      B.box(gm, .42, 1.05, 1.6, x, .525, GZ); B.box(ironL, .44, .06, 1.62, x, 1.08, GZ);
+      B.box(blue, .3, .02, .3, x, 1.1, GZ + .55); B.box(grn, .2, .12, .02, x, .95, GZ + .81);
+      for (const s of [-1, 1]) if (Math.abs(x + s * .3) < 7.5) B.box(SHM.red, .18, .32, .03, x + s * .3, .85, GZ - .1);
+      boxes.push({ x, z: GZ, hw: .21, hd: .8, rot: 0 });
+    }
+    for (const s of [-1, 1]) { const x0 = s * 6.85, x1 = s * (HX - .2), cx = (x0 + x1) / 2, w = Math.abs(x1 - x0);
+      B.box(SHM.ice, w, 1.1, .05, cx, .65, GZ); B.box(goldP, w, .06, .1, cx, 1.22, GZ); B.box(ironG, w, .1, .12, cx, .05, GZ);
+      boxes.push({ x: cx, z: GZ, hw: w / 2, hd: .1, rot: 0 }); }
+    const gs = T(1024, 128, (c, w, h) => { c.fillStyle = '#14204e'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd27a'; c.fillRect(0, h - 10, w, 10); c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#fff'; c.font = `900 60px ${JP}`; c.fillText('中央改札', 300, 58); c.fillStyle = '#ffd27a'; c.font = `700 34px ${EN}`; c.fillText('CENTRAL GATE', 600, 60); c.fillStyle = '#fff'; c.font = `800 40px ${JP}`; c.fillText('↑ 1番線', 880, 58); });
+    plane(signM(gs), 7.2, .9, 0, 3.4, GZ + .3); B.box(ironG, 7.4, .08, .08, 0, 3.88, GZ + .3); for (const s of [-1, 1]) B.box(ironG, .04, 3.2, .04, s * 3.4, 5.5, GZ + .3);
+    const db = T(1024, 320, (c, w, h) => { c.fillStyle = '#0a0a10'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3a3a48'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#ffd27a'; c.font = `800 40px ${JP}`; c.fillText('発車案内', 30, 56); c.font = `700 28px ${EN}`; c.fillText('DEPARTURES', 220, 56);
+      c.fillStyle = '#ff9a3a'; c.font = `700 38px ${JP}`;
+      [['19:30', '聖夜号', 'ルーチェ・ドーロ', '1'], ['20:15', '星屑ライナー', 'スノーリッジ', '1'], ['21:00', '月詠急行', '月詠の社', '1']].forEach(([t, n, d, p], i) => { const y = 120 + i * 66; c.fillText(t, 30, y); c.fillText(n, 170, y); c.fillText(d, 470, y); c.fillText(p + '番線', 860, y); });
+      c.fillStyle = 'rgba(255,255,255,.04)'; for (let y = 0; y < h; y += 4) c.fillRect(0, y, w, 2); });
+    plane(signM(db, 1.15), 5.2, 1.62, 0, 5.3, GZ + .32);
+  }
+  // ---------- 1番線ホーム（ホームドア・ベンチ・案内）と線路
+  {
+    const DZ = -96.7;
+    for (let x = -HX + .4; x < HX - .3; x += 2.2) { B.box(SHM.ice, 1.9, 1.2, .05, x + 1.1, .7, DZ); B.box(SHM.stone, .14, 1.3, .2, x, .65, DZ); B.box(goldP, 1.9, .05, .08, x + 1.1, 1.32, DZ); }
+    const tac = plane(new THREE.MeshLambertMaterial({ color: 0xe8c030, emissive: 0x2a2000 }), HX * 2, .3, 0, .026, DZ + .55); tac.rotation.x = -Math.PI / 2;
+    for (const x of [-5, 5]) { B.box(SHM.wood, 1.6, .07, .45, x, .46, -92.4); B.box(SHM.wood, 1.6, .35, .05, x, .76, -92.62); for (const s of [-1, 1]) B.box(SHM.iron, .06, .46, .45, x + s * .72, .23, -92.4); colliders.push({ x, z: -92.4, r: .55 }); }
+    const ps = T(1024, 192, (c, w, h) => { c.fillStyle = '#f4f6fa'; c.fillRect(0, 0, w, h); c.fillStyle = '#14204e'; c.beginPath(); c.arc(96, h / 2, 70, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = `900 96px ${EN}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('1', 96, h / 2 + 4);
+      c.textAlign = 'left'; c.fillStyle = '#14204e'; c.font = `900 64px ${JP}`; c.fillText('1番線　聖夜号', 190, 72); c.fillStyle = '#c8203a'; c.font = `700 36px ${JP}`; c.fillText('ルーチェ・ドーロ方面　Holy Night Express', 194, 146); });
+    plane(signM(ps, 1.05), 4.0, .75, 0, 4.6, -91.0); for (const s of [-1, 1]) B.box(ironG, .04, 3.4, .04, s * 1.8, 6.6, -91.0);
+    // 線路
+    for (const z of [-98.5, -100.1]) B.box(SHM.metal, HX * 2 + 1.4, .1, .08, 0, .07, z);
+    for (let x = -HX - .5; x < HX + .6; x += .6) B.box(SHM.woodD, .2, .05, 2.4, x, .03, -99.3);
+  }
+  // ---------- 列車「聖夜号」
+  {
+    const TZ = -99.3, side = TZ + 1.31;
+    const body = shM(0x1f4a3a, { emissive: 0x08140e }), red = redM, roof = shM(0x3a3a44);
+    const wheel = (x, z, r, m = SHM.iron) => B.add(m, new THREE.CylinderGeometry(r, r, .12, 16), x, r + .02, z, 0, Math.PI / 2);
+    // 客車 2両
+    for (const [x0, x1] of [[-3.6, 4.6], [5.0, 13.2]]) {
+      const L = x1 - x0, cx = (x0 + x1) / 2;
+      B.box(body, L, 2.4, 2.6, cx, 1.95, TZ); B.box(red, L + .02, .32, 2.62, cx, 1.18, TZ); B.box(goldP, L + .03, .05, 2.63, cx, 1.38, TZ);
+      const rg = new THREE.CylinderGeometry(1.35, 1.35, L + .1, 20, 1, false, 0, Math.PI); rg.rotateZ(Math.PI / 2); rg.scale(1, .42, 1); B.add(roof, rg, cx, 3.15, TZ);
+      B.box(roofMat, L - .2, .12, 1.4, cx, 3.72, TZ);
+      for (let i = 0; i < 6; i++) { const wx = x0 + 1.4 + i * (L - 2.8) / 5; B.add(upWinM, new THREE.PlaneGeometry(.8, .72), wx, 2.3, side + .01); B.box(goldP, .9, .05, .04, wx, 2.69, side + .02); B.box(goldP, .9, .05, .04, wx, 1.92, side + .02); }
+      for (const dx of [x0 + .55, x1 - .55]) { B.box(shM(0x163628), .8, 2.0, .04, dx, 1.75, side + .01); B.add(SHM.doorGlass, new THREE.PlaneGeometry(.4, .5), dx, 2.35, side + .04); }
+      for (const bx of [x0 + 1.4, x1 - 1.4]) { B.box(SHM.iron, 1.8, .35, 2.2, bx, .55, TZ); for (const dx of [-.55, .55]) for (const s of [-1, 1]) wheel(bx + dx, TZ + s * 1.05, .38); }
+      for (let i = 0; i < 22; i++) { const t = (i + .5) / 22; light(x0 + t * L, 3.0 - Math.sin(t * Math.PI * 4) * .06, side + .12, pick(bulbCols), .2); }
+    }
+    B.box(SHM.iron, .5, 2.0, 2.0, 4.8, 1.9, TZ);
+    const np = T(1024, 96, (c, w, h) => { c.fillStyle = '#163628'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c070'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#ffe2a0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 52px ${MIN}`; c.fillText('聖夜号　HOLY NIGHT EXPRESS', w / 2, h / 2 + 2); });
+    plane(signM(np), 4.2, .4, .5, 1.6, side + .03);
+    // 機関車
+    B.box(SHM.iron, 7.2, .4, 2.3, -7.6, .75, TZ);
+    const boiler = new THREE.CylinderGeometry(.98, .98, 4.6, 20); boiler.rotateZ(Math.PI / 2); B.add(red, boiler, -8.9, 1.95, TZ);
+    for (const x of [-10.6, -9.2, -7.8]) { const bd = new THREE.CylinderGeometry(1.0, 1.0, .1, 20); bd.rotateZ(Math.PI / 2); B.add(goldP, bd, x, 1.95, TZ); }
+    const sb = new THREE.CylinderGeometry(1.0, 1.0, .6, 20); sb.rotateZ(Math.PI / 2); B.add(SHM.iron, sb, -11.4, 1.95, TZ);
+    B.add(SHM.iron, new THREE.CylinderGeometry(.3, .24, 1.1, 12), -10.6, 3.3, TZ); B.add(goldP, new THREE.CylinderGeometry(.34, .34, .1, 12), -10.6, 3.85, TZ); B.add(roofMat, new THREE.CylinderGeometry(.3, .3, .06, 12), -10.6, 3.92, TZ);
+    B.add(goldP, new THREE.SphereGeometry(.4, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), -8.6, 2.85, TZ);
+    B.box(body, 2.4, 2.5, 2.6, -5.4, 2.25, TZ); B.box(roof, 2.8, .16, 2.9, -5.4, 3.58, TZ); B.box(roofMat, 2.6, .12, 2.6, -5.4, 3.7, TZ);
+    B.add(upWinM, new THREE.PlaneGeometry(.9, .8), -5.4, 2.6, side + .01); B.box(goldP, 2.42, .06, 2.62, -5.4, 1.4, TZ);
+    for (const [x, r] of [[-9.8, .62], [-8.35, .62], [-6.9, .62]]) for (const s of [-1, 1]) wheel(x, TZ + s * 1.05, r, SHM.red);
+    for (const s of [-1, 1]) wheel(-11.2, TZ + s * 1.0, .35);
+    const cc = new THREE.CylinderGeometry(.02, 1.1, .9, 4, 1); cc.rotateZ(Math.PI / 2); B.add(SHM.red, cc, -12.15, .55, TZ, Math.PI / 4);
+    B.box(SHM.glow, .2, .42, .42, -11.85, 2.95, TZ); halo(-12.0, 2.95, TZ, 1.6);
+    B.add(SHM.green, new THREE.TorusGeometry(.42, .12, 6, 18), -11.72, 1.95, TZ, Math.PI / 2); B.add(SHM.red, new THREE.SphereGeometry(.12, 8, 6), -11.8, 1.5, TZ);
+    for (let i = 0; i < 14; i++) { const t = (i + .5) / 14; light(-11.6 + t * 4.4, 3.0 - Math.sin(t * Math.PI) * .2, side - .25, pick(bulbCols), .2); }
+  }
+
+  // ---------- 明かり・描く・針を動かす
+  const pl = new THREE.PointLight(0xffc890, 9, 30, 1.3); pl.position.set(0, 6.5, -80); scene.add(pl);
+  B.flush(scene, () => false);
+  stTick = () => {
+    const d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
+    for (const c of clocks) { c.h.rotation.z = -h / 12 * Math.PI * 2; c.m.rotation.z = -m / 60 * Math.PI * 2; c.s.rotation.z = -s / 60 * Math.PI * 2; }
+  };
+  // 駅の看板の文字：Webフォントを読みこんでから描き直す
+  const fontText = 'ノエルベルク中央駅聖夜の玄関口改札番線発車案内号星屑ライナースノーリッジ月詠急行の社ルーチェドーロ方面記念撮影うしろに回って顔を出してね観光案内所いまここ贈り物お土産屋駅カフェファーストベル春夏秋冬文字盤↑0123456789:';
+  if (document.fonts?.load) Promise.all(['900 80px "Zen Kaku Gothic New"', '700 32px "Rajdhani"', '800 70px "Shippori Mincho B1"', 'italic 700 40px "Shippori Mincho B1"'].map(f => document.fonts.load(f, fontText)))
+    .then(() => lateTex.forEach(([t, draw]) => { const cv = t.image, c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, cv.width, cv.height); draw(c, cv.width, cv.height); t.needsUpdate = true; })).catch(() => {});
+
+  // ---------- 話しかけ
+  ST_INTERACT = [
+    { x: CK.x, z: CK.z, r: 2.6, label: '四季の大時計を見上げる', act() {
+      faceTo(CK.x, CK.z, 4.7); talking = 4; const d = new Date(), se = SEASON[season()];
+      netToast(`四季の大時計：${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}　いまは${se[0]}の文字盤が光っています ${se[2]}`, 4200);
+      say(Math.random() < .5 ? stL('clock1') : stL('clock2'), { relaxed_eye: .4, brow_relaxed: .5, happy_mouth: .3 }); } },
+    { x: INFO.x, z: INFO.z + 1.2, r: 1.8, label: '観光案内所で話を聞く', act() {
+      faceTo(INFO.x, INFO.z, 1.3); talking = 1.5;
+      const tips = ['「グラン・ノエルの広場へは、駅を出て通りをまっすぐ北へ。歩いてすぐですよ」', '「広場には6つのお店があります。ヨルマートは24時間営業です」', '「街のどこかに宝箱が隠れているそうですよ。駅前の通りにもひとつ」', '「四季の大時計は、季節ごとに文字盤の色が変わります。今は' + SEASON[season()][0] + 'の文字盤です」', '「通りを北のはずれまで抜けると、第9隊の訓練場があります」', '「地下迷宮と月詠の社へは、ロビーから出発できますよ」'];
+      netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
+    { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
+    { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号をながめる', act() { faceTo(0, -99.3, 2.2); talking = 3; say(stL('train'), { relaxed_eye: .4, brow_relaxed: .5, happy_mouth: .35 }); } },
+  ];
+  function stPhoto() {
+    const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
+    talking = 3.2; setCam(0, .06, 3.4);
+    setTimeout(() => {
+      const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:50;pointer-events:none;opacity:1;transition:opacity .6s';
+      document.body.appendChild(f); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.opacity = '0'; })); setTimeout(() => f.remove(), 800);
+      SFX.play('ui_notify', .8); netToast('📸 パシャッ！ ノエルベルク中央駅で記念撮影', 3000);
+      say(stL('photo'), { happy_eye: .5, brow_happy: .5, happy_mouth: .55 });
+    }, 900);
+  }
+}
+function setCam(y, p, d) { camYaw = y; camPitch = p; camDist = d; camInit = false; }
+
+// 突き当たりの時計塔（station.js の駅に作り直した）
+if (false) {
   const m = new THREE.MeshLambertMaterial({ color: 0x5a5068 });
   const tw = new THREE.Mesh(new THREE.BoxGeometry(4, 16, 4), m); tw.position.set(0, 8, -66); scene.add(tw);
   const sp = new THREE.Mesh(new THREE.ConeGeometry(3.2, 7, 4), roofMat); sp.position.set(0, 19.5, -66); sp.rotation.y = Math.PI / 4; scene.add(sp);
@@ -2713,7 +3224,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261203231422');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261203233815');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -2723,9 +3234,9 @@ const WALK = 1.7, RUN = 4.0;
 function inside(x, z, skip) {
   if (DUNGEON) return dInside(x, z, skip);
   if (CASINO) return cInside(x, z, skip);
-  if (z > TRAIN.z1 || z < Z_END) return false;
+  if (z > TRAIN.z1 || z < STN.pz) return false;
   if (z > Z_START) { if (Math.abs(x) > (z < TRAIN.z0 ? STREET_HALF - .35 : TRAIN.x)) return false; }   // 訓練場
-  else { const inPlaza = Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.r - .4; if (!inPlaza && Math.abs(x) > STREET_HALF - .35) return false; }
+  else { const inPlaza = Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.r - .4; if (!inPlaza && (z < STN.fz0 ? !stInside(x, z) : Math.abs(x) > STREET_HALF - .35)) return false; }
   for (const c of colliders) if (!(skip && skip.has(c)) && (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + .25) ** 2) return false;
   for (const b of boxes) {
     const dx = x - b.x, dz = z - b.z, cs = Math.cos(b.rot), sn = Math.sin(b.rot);
@@ -2792,6 +3303,7 @@ const interactables = [
   { x: TREE_POS.x, z: TREE_POS.z, r: 6.3, label: 'グラン・ノエルを見上げる', act() { faceTo(TREE_POS.x, TREE_POS.z, 6.5); talking = 5; say(TREE_LINES[lineIdx++ % TREE_LINES.length], { relaxed_eye: .4, brow_relaxed: .5, happy_mouth: .4 }); } },
   ...SHOPS.map(sh => ({ x: sh.door.x, z: sh.door.z, r: 2.4, label: `${sh.short}に入る`, act() { faceTo(sh.cx, sh.cz); openShop(sh.id); } })),
   ...CHESTS.map((c, i) => ({ x: c.x, z: c.z, r: 2.3, label: '宝箱を開ける', enabled: () => !chests[i].opened, act() { openChest(chests[i]); } })),
+  ...ST_INTERACT,
 ];
 function interact() {
   if (!near || talking > 0 || shopOpen || !vrm) return;
@@ -2844,7 +3356,7 @@ function drawMap() {
   const W = mapc.width, S = 6.5;    // 1m = 6.5px
   mg.clearRect(0, 0, W, W);
   mg.save(); mg.translate(W / 2, W / 2); mg.rotate(camYaw); mg.translate(-player.pos.x * S, -player.pos.z * S);
-  mg.fillStyle = 'rgba(40,60,110,.85)'; mg.fillRect(-30 * S, Z_END * S - 40, 60 * S, (Z_START - Z_END) * S + 80);
+  mg.fillStyle = 'rgba(40,60,110,.85)'; mg.fillRect(-30 * S, STN.back * S - 40, 60 * S, (Z_START - STN.back) * S + 80);
   mg.fillStyle = 'rgba(190,215,255,.9)';
   mg.fillRect(-STREET_HALF * S, Z_END * S, STREET_HALF * 2 * S, (Z_START - Z_END) * S);
   mg.fillRect(-STREET_HALF * S, Z_START * S, STREET_HALF * 2 * S, (TRAIN.z0 - Z_START) * S);
@@ -2854,7 +3366,13 @@ function drawMap() {
   mg.beginPath(); mg.arc(PLAZA.x * S, PLAZA.z * S, PLAZA.r * S, 0, Math.PI * 2); mg.fill();
   mg.fillStyle = '#3fae6a'; mg.beginPath(); mg.arc(TREE_POS.x * S, TREE_POS.z * S, 4.1 * S, 0, Math.PI * 2); mg.fill();
   mg.fillStyle = '#ffd27a'; mg.beginPath(); mg.arc(TREE_POS.x * S, TREE_POS.z * S, 5, 0, Math.PI * 2); mg.fill();
-  mg.fillStyle = '#8a7aa8'; mg.fillRect(-2 * S, -68 * S, 4 * S, 4 * S);
+  // 中央駅
+  mg.fillStyle = 'rgba(190,215,255,.9)'; mg.fillRect(-3 * S, Z_END * S, 6 * S, (STN.fz0 - Z_END) * S - 2); mg.fillRect(-8.6 * S, STN.fz1 * S, 17.2 * S, (STN.fz0 - STN.fz1) * S);
+  mg.fillStyle = '#e8dcc4'; mg.fillRect(-13 * S, (STN.fz1 - 1) * S, 26 * S, 1 * S); mg.fillStyle = '#d8ccb4'; mg.fillRect(-STN.hx * S, STN.back * S, STN.hx * 2 * S, (STN.z0 - STN.back) * S);
+  mg.fillStyle = '#3a3a48'; mg.fillRect(-STN.hx * S, -101.6 * S, STN.hx * 2 * S, 4.6 * S); mg.fillStyle = '#2f6a4a'; mg.fillRect(-12 * S, -100.6 * S, 25 * S, 2.6 * S);
+  mg.fillStyle = '#14204e'; mg.fillRect(-STN.hx * S, (STN.gate - .15) * S, STN.hx * 2 * S, .3 * S);
+  mg.fillStyle = '#e8b84a'; mg.beginPath(); mg.arc(0, -80.5 * S, 1.3 * S, 0, Math.PI * 2); mg.fill();
+  mg.save(); mg.translate(0, -84 * S); mg.rotate(-camYaw); mg.fillStyle = '#14204e'; mg.font = '900 18px sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('駅', 0, 1); mg.restore();
   // 6つのお店
   for (const sh of SHOPS) {
     mg.save(); mg.translate(sh.cx * S, sh.cz * S); mg.rotate(-sh.psi); mg.fillStyle = sh.theme.sm; mg.fillRect(-sh.w / 2 * S, -SHOP_D / 2 * S, sh.w * S, SHOP_D * S); mg.restore();
@@ -2895,7 +3413,7 @@ function showTab(tab) {
   } else if (T.about) {
     const d = document.createElement('div'); d.className = 'item about';
     d.innerHTML = `<div class="pic">${sh.logo}</div><div><h4>${sh.full}<small>${sh.enFull}</small></h4><p>${sh.desc}</p>
-      <dl><div><dt>営業時間</dt><dd>${sh.hours}</dd></div><div><dt>場所</dt><dd>ノエルベルク中央広場</dd></div>${sh.points ? '<div><dt>ポイント</dt><dd>100円で1ヨルマポイント</dd></div>' : ''}</dl></div>`;
+      <dl><div><dt>営業時間</dt><dd>${sh.hours}</dd></div><div><dt>場所</dt><dd>${sh.place || 'ノエルベルク中央広場'}</dd></div>${sh.points ? '<div><dt>ポイント</dt><dd>100円で1ヨルマポイント</dd></div>' : ''}</dl></div>`;
     body.appendChild(d);
   } else {
     for (const it of T.goods) {
@@ -2944,6 +3462,15 @@ function showTitle(sm, b, sp) {
 }
 function updateArea() {
   if (DUNGEON || CASINO) return;
+  const inS = player.pos.z < -61.5 && Math.abs(player.pos.x) < 14;
+  if (inS !== inStationNow) {
+    inStationNow = inS; inPlazaNow = false; $('areaName').textContent = inS ? 'ノエルベルク中央駅' : 'ノエルベルク';
+    if (inS && !stationSeen) {
+      stationSeen = true; showTitle('NOELBERG CENTRAL STATION', 'ノエルベルク中央駅', '── 旅のはじまりの鐘 ──');
+      if (talking <= 0 && !shopOpen) setTimeout(() => say(stL('arrive'), { surprised_eye: .2, brow_happy: .4, happy_mouth: .3 }), 1200);
+    }
+  }
+  if (inS) return;
   const inP = Math.hypot(player.pos.x - PLAZA.x, player.pos.z - PLAZA.z) < PLAZA.r;
   if (inP === inPlazaNow) return;
   inPlazaNow = inP; $('areaName').textContent = inP ? 'ノエルベルク中央広場' : 'ノエルベルク';
@@ -7422,7 +7949,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203231422', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203233815', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -7687,7 +8214,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203231422', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203233815', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -7768,7 +8295,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261203231422';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261203233815';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -7962,7 +8489,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203231422', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203233815', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -8373,7 +8900,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203231422', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203233815', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -8713,7 +9240,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203231422', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203233815', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -9179,7 +9706,7 @@ function tick(dt) {
   wallT += dt; const t = wallT;
   skyMat.uniforms.time.value = t;
   for (const w of twinkles) w.s.material.opacity = .55 + .45 * Math.sin(t * w.sp + w.ph);
-  tree.userData.star.rotation.y = t * .6;
+  tree.userData.star.rotation.y = t * .6; stTick();
   if (bulbMat) bulbMat.uniforms.time.value = t;
   if (vrm) {
     updatePlayer(dt);
@@ -9198,6 +9725,7 @@ function tick(dt) {
   for (let i = 0; i < SNOW; i++) {
     snowPos[i * 3 + 1] -= snowV[i] * dt; snowPos[i * 3] += Math.sin(t + i) * .003;
     if (snowPos[i * 3 + 1] < 0) { snowPos[i * 3 + 1] = 10; snowPos[i * 3] = player.pos.x + rand(-14, 14); snowPos[i * 3 + 2] = player.pos.z + rand(-14, 14); }
+    if (snowPos[i * 3 + 2] < -68.5 && Math.abs(snowPos[i * 3]) < 13.5) snowPos[i * 3 + 1] = -50;   // 駅の屋根の下には降らない
   }
   snowGeo.attributes.position.needsUpdate = true;
   // 足跡はゆっくり消える／雪けむり

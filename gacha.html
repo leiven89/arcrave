@@ -1501,7 +1501,7 @@ $('ratesBtn').addEventListener('click', () => $('rates').classList.remove('hide'
 $('detailBtn').addEventListener('click', () => $('detail').classList.remove('hide'));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.add('hide')));
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.add('hide'); }));
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261203231422');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261203233815');
 $('skip').addEventListener('click', e => { e.stopPropagation(); skipSummon(); });
 $('summon').addEventListener('click', () => { if (S?.done) finishSummon(); });
 $('rClose').addEventListener('click', backToBanner);
