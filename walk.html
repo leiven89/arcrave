@@ -375,7 +375,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261203212310">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261203212310">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261203231422">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261203231422">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -406,6 +406,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -1105,6 +1106,67 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(150, 48, 24), skyMat));
   const r2 = roadTex.clone(); r2.repeat.set(8, 8); r2.needsUpdate = true;
   const plaza = new THREE.Mesh(new THREE.CircleGeometry(PLAZA.r - .2, 96), new THREE.MeshLambertMaterial({ map: r2 }));
   plaza.rotation.x = -Math.PI / 2; plaza.position.set(PLAZA.x, .005, PLAZA.z); plaza.receiveShadow = true; scene.add(plaza);
+  /* ---- 地面（作り直し版）：石畳の模様と凹凸・広場は同心円の石畳・道の端の雪・雪のまだら
+     tools/_miko_patch/town_ground.js（apply.py が「地面・通り・広場」の中に入れる） ---- */
+  {
+    // 石を並べて、色の絵と凹凸の絵を同じ配置で描く
+    const paint = (S, stones, gap, cols, snowy) => {
+      const col = document.createElement('canvas'), bmp = document.createElement('canvas'); col.width = bmp.width = col.height = bmp.height = S;
+      const c = col.getContext('2d'), b = bmp.getContext('2d');
+      c.fillStyle = gap; c.fillRect(0, 0, S, S); b.fillStyle = '#000'; b.fillRect(0, 0, S, S);
+      for (const [x, y, w, h, rot, k] of stones) {
+        for (const [ox, oy] of [[0, 0], [S, 0], [-S, 0], [0, S], [0, -S]]) {
+          if (x + ox < -w || x + ox > S + w || y + oy < -h || y + oy > S + h) continue;
+          c.save(); c.translate(x + ox, y + oy); c.rotate(rot);
+          c.fillStyle = cols[k % cols.length]; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, Math.min(w, h) * .35); c.fill();
+          c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.roundRect(-w / 2 + 2, -h / 2 + 1, w - 5, h * .45, Math.min(w, h) * .3); c.fill();
+          if (snowy && Math.random() < snowy) { c.fillStyle = `rgba(240,246,255,${rand(.35, .8)})`; c.beginPath(); c.ellipse(rand(-w / 4, w / 4), rand(-h / 4, h / 4), w * rand(.15, .35), h * rand(.15, .3), 0, 0, 7); c.fill(); }
+          c.restore();
+          b.save(); b.translate(x + ox, y + oy); b.rotate(rot);
+          const gr = b.createRadialGradient(0, 0, 1, 0, 0, Math.max(w, h) * .6); gr.addColorStop(0, '#fff'); gr.addColorStop(.7, '#bbb'); gr.addColorStop(1, '#444');
+          b.fillStyle = gr; b.beginPath(); b.roundRect(-w / 2, -h / 2, w, h, Math.min(w, h) * .35); b.fill(); b.restore();
+        }
+      }
+      const t1 = new THREE.CanvasTexture(col), t2 = new THREE.CanvasTexture(bmp); t1.colorSpace = THREE.SRGBColorSpace;
+      for (const t of [t1, t2]) { t.anisotropy = 4; } return [t1, t2];
+    };
+    const ROAD_COLS = ['#a6b0ca', '#b0b9d0', '#9ca6c0', '#bcc4d8', '#a4aac2', '#aeacc0'];
+    // 通り：ずらして並べた石
+    {
+      const S = 512, st = []; let y = 0;
+      for (let row = 0; y < S; row++) { const h = rand(26, 32); let x = row % 2 ? rand(-20, 0) : rand(0, 14); while (x < S) { const w = rand(30, 46); st.push([x + w / 2, y + h / 2, w - 4, h - 4, rand(-.05, .05), Math.floor(rand(0, 6))]); x += w; } y += h; }
+      const [t1, t2] = paint(S, st, '#dde4f2', ROAD_COLS, .22);
+      for (const t of [t1, t2]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.2, 23); }
+      road.material = new THREE.MeshLambertMaterial({ map: t1, bumpMap: t2, bumpScale: 2.5 });
+    }
+    // 広場：同心円の石畳（12 方向に明るい石の筋）
+    {
+      const S = 1024, R = PLAZA.r - .2, px = S / 2 / R, st = [];
+      for (let r = 4.2; r < R + .3; r += .36) {
+        const n = Math.round(Math.PI * 2 * r / .42);
+        for (let i = 0; i < n; i++) {
+          const a = (i + (Math.round(r / .36) % 2) * .5) / n * Math.PI * 2, deg = (a * 180 / Math.PI + 360) % 30;
+          const k = (deg < 1.6 || deg > 28.4) && r > 8.2 ? 6 : Math.floor(rand(0, 6));
+          st.push([S / 2 + Math.cos(a) * r * px, S / 2 + Math.sin(a) * r * px, .38 * px, .31 * px, a + Math.PI / 2, k]);
+        }
+      }
+      const [t1, t2] = paint(S, st, '#e4eaf6', [...ROAD_COLS, '#d8d2c4'], .15);
+      plaza.material = new THREE.MeshLambertMaterial({ map: t1, bumpMap: t2, bumpScale: 2.5 });
+    }
+    // 道の端に積もった雪と、雪のまだら
+    const fade = canvasTex(64, 64, (c, w, h) => { const gr = c.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.55, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,.95)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+    const fadeM = new THREE.MeshLambertMaterial({ color: 0xf4f8ff, map: fade, transparent: true, depthWrite: false });
+    for (const s of [-1, 1]) {
+      const len = Z_START - Z_END + 4, m = new THREE.Mesh(new THREE.PlaneGeometry(len, .9), fadeM);
+      m.rotation.set(-Math.PI / 2, 0, s < 0 ? -Math.PI / 2 : Math.PI / 2); m.position.set(s * (STREET_HALF - .55), .008, (Z_START + Z_END) / 2); m.receiveShadow = true; scene.add(m);
+    }
+    const blot = canvasTex(128, 128, (c, w, h) => { for (let i = 0; i < 9; i++) { const x = rand(30, 98), y = rand(30, 98), r = rand(14, 34), gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); } });
+    const blotM = new THREE.MeshLambertMaterial({ color: 0xf4f8ff, map: blot, transparent: true, depthWrite: false }), gs = [];
+    const addBlot = (x, z, s) => { const g = new THREE.PlaneGeometry(s, s); g.rotateX(-Math.PI / 2); g.rotateY(rand(0, 6.3)); g.translate(x, .009, z); gs.push(g); };
+    for (let i = 0; i < 26; i++) addBlot(rand(-3, 3), rand(Z_END, Z_START), rand(1.2, 2.6));
+    for (let i = 0; i < 34; i++) { const a = rand(0, 6.3), r = rand(8.4, PLAZA.r - .8); addBlot(PLAZA.x + Math.sin(a) * r, PLAZA.z + Math.cos(a) * r, rand(1.2, 2.8)); }
+    const bm = new THREE.Mesh(mergeGeometries(gs), blotM); bm.receiveShadow = true; scene.add(bm);
+  }
   const ringM = new THREE.MeshLambertMaterial({ color: 0x7a84a8 });
   for (const [a, b] of [[4.5, 4.85], [7.7, 7.95], [PLAZA.r - .5, PLAZA.r - .2]]) { const r = new THREE.Mesh(new THREE.RingGeometry(a, b, 96), ringM); r.rotation.x = -Math.PI / 2; r.position.set(PLAZA.x, .007, PLAZA.z); r.receiveShadow = true; scene.add(r); }
 }
@@ -1138,8 +1200,199 @@ function bulb(color, scale = .22) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(color).multiplyScalar(2.2), toneMapped: false, transparent: true, depthWrite: false }));
   s.scale.setScalar(scale); twinkles.push({ s, ph: rand(0, 6), sp: rand(1, 3) }); return s;
 }
-// facing: 通りに向ける面（'+x' '-x' '+z' '-z'）
+/* =====================================================================
+   ノエルベルクの街並み（作り直し版）
+   ・家：立体の窓（枠・窓台の雪・よろい戸・花箱）、扉と扉の上のランプ、土台と階ごとの帯、
+     木組みの家、横向きの屋根（屋根窓・煙突）と妻側を通りに向けた屋根（破風板・丸窓・電飾）、
+     瓦の上の厚い雪とつらら
+   ・家と通りの小物はぜんぶ HB に集めて、town_street.js の最後で材質ごとに 1 つにまとめて描く
+   ・ここには、お店（town_shops.js）と共通の材質・窓・部品まとめ（shopBuilder）も置いている
+   tools/_miko_patch/apply.py が walk.html に入れる
+   ===================================================================== */
+const shM = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o });
+const SHM = {
+  stone: shM(0xc4c0b8), stoneD: shM(0x6d707c), iron: shM(0x1c1f2c), wood: shM(0x7a4e2c), woodD: shM(0x3e2618), brick: shM(0x8a4a3a),
+  brass: shM(0xd8a84a, { emissive: 0x3a2400 }), green: shM(0x1f5a32, { flatShading: true }), greenL: shM(0x2f7a42, { flatShading: true }),
+  ice: shM(0xe6f6ff, { emissive: 0x1a2a3a, transparent: true, opacity: .82 }), pot: shM(0x9a5236), metal: shM(0x9aa6b4),
+  red: shM(0xd0202a, { emissive: 0x300000 }), gold: shM(0xe8b84a, { emissive: 0x2a1800 }), white: shM(0xfaf6f0), pink: shM(0xff8fb0, { emissive: 0x200810 }),
+  yellow: shM(0xffd24a, { emissive: 0x201800 }), orange: shM(0xff8a1a, { emissive: 0x201000 }), lime: shM(0xb8d84a), grape: shM(0x6a2a8a),
+  bread: shM(0xc07a34), breadL: shM(0xdca058), wicker: shM(0xb08040), velvet: shM(0xa01828, { emissive: 0x200000 }),
+  glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.6, .8), toneMapped: false }),
+  doorGlass: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, .95, .7), toneMapped: false }),
+};
+// 2階の窓（あたたかい部屋とカーテン）
+const upWinM = new THREE.MeshBasicMaterial({ toneMapped: false, color: new THREE.Color(1.02, .96, .88), map: canvasTex(128, 160, (c, w, h) => {
+  const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffe6b0'); gr.addColorStop(1, '#eea458'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(110,60,30,.35)'; c.fillRect(0, h * .74, w, h * .26);
+  c.fillStyle = 'rgba(255,250,230,.8)'; c.beginPath(); c.arc(w / 2, 26, 9, 0, 7); c.fill();
+  c.fillStyle = '#b8323a';
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(36, 0); c.quadraticCurveTo(16, h * .5, 30, h); c.lineTo(0, h); c.fill();
+  c.beginPath(); c.moveTo(w, 0); c.lineTo(w - 36, 0); c.quadraticCurveTo(w - 16, h * .5, w - 30, h); c.lineTo(w, h); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, 0, w, 8);
+}) });
+const haloM = new THREE.SpriteMaterial({ map: softTex, color: 0xffb860, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending });
+
+// 部品を材質ごとに集めて、最後に 1 つのメッシュにまとめる
+function shopBuilder() {
+  const L = new Map(), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3();
+  const B = {
+    // P：部品の置き場所の基準（B.frame で作る。外向きが +z）
+    add(mat, geo, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, P = null) {
+      const gg = geo.index ? geo.toNonIndexed() : geo.clone(); geo.dispose();
+      gg.clearGroups();
+      for (const k of Object.keys(gg.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') gg.deleteAttribute(k);
+      gg.applyMatrix4(M4.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz, 'YXZ')), one));
+      if (P) gg.applyMatrix4(P);
+      if (!L.has(mat)) L.set(mat, []); L.get(mat).push(gg);
+    },
+    box(mat, w, h, d, x, y, z, ry = 0, rx = 0, rz = 0, P = null) { B.add(mat, new THREE.BoxGeometry(w, h, d), x, y, z, ry, rx, rz, P); },
+    frame(x, y, z, ry = 0) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), one); },
+    // casts：影を落とす材質を選ぶ（省略すると不透明なものすべて）。細かい部品の影は省いて軽くする
+    flush(g, casts = null) {
+      for (const [mat, gs] of L) {
+        const m = new THREE.Mesh(mergeGeometries(gs), mat), solid = !mat.isMeshBasicMaterial && !mat.transparent;
+        m.castShadow = solid && (!casts || casts(mat)); m.receiveShadow = solid; g.add(m); gs.forEach(x => x.dispose());
+      }
+      L.clear();
+    },
+  };
+  return B;
+}
+const darkWinM = shM(0x262c44, { emissive: 0x080a14 });
+const HB = shopBuilder();   // 家と通りの小物（最後にまとめて描く）
+const H_WALL = new Map(), hWall = c => { if (!H_WALL.has(c)) H_WALL.set(c, shM(c, { emissive: new THREE.Color(c).multiplyScalar(.1) })); return H_WALL.get(c); };
+const H_SHUT = [0x2f5a3e, 0x7a1f2a, 0x2a3a5a, 0x5a3a22, 0x3a6a7a].map(c => shM(c));
+const H_ROOF = [0x5a3a3a, 0x3a3a4a, 0x6a4a3a, 0x4a3a5a].map(c => shM(c));
+const H_DOOR = [0x4a2a20, 0x2f4a3a, 0x6a2028, 0x2a3048].map(c => shM(c));
+const H_TRIM = shM(0xf2ead8, { emissive: 0x141210 }), H_PLASTER = 0xefe2c6;
+const mulM = (A, B2) => new THREE.Matrix4().multiplyMatrices(A, B2);
+const V2 = (x, y) => new THREE.Vector2(x, y);
+
+// 家の窓（P：窓の中心。外向きが +z）
+function hWindow(P, w, h, trim, shut, lit, flowers) {
+  const B = HB, t = .07;
+  B.add(lit ? upWinM : darkWinM, new THREE.PlaneGeometry(w, h), 0, 0, .012, 0, 0, 0, P);
+  B.box(trim, w + .14, t, .1, 0, h / 2 + t / 2, .04, 0, 0, 0, P);
+  B.box(trim, w + .22, .07, .2, 0, -h / 2 - .035, .08, 0, 0, 0, P);
+  B.box(trim, t, h, .1, -w / 2 - t / 2, 0, .04, 0, 0, 0, P); B.box(trim, t, h, .1, w / 2 + t / 2, 0, .04, 0, 0, 0, P);
+  B.box(trim, .045, h, .06, 0, 0, .04, 0, 0, 0, P); B.box(trim, w, .045, .06, 0, h * .2, .04, 0, 0, 0, P);
+  B.box(roofMat, w + .18, .05, .18, 0, -h / 2 + .015, .09, 0, 0, 0, P);
+  if (shut) for (const s of [-1, 1]) B.box(shut, w * .42, h + .04, .05, s * (w / 2 + t + w * .21 + .02), 0, .03, 0, 0, 0, P);
+  if (flowers) {
+    B.box(SHM.wood, w + .12, .2, .24, 0, -h / 2 - .19, .17, 0, 0, 0, P);
+    for (let i = 0; i < 7; i++) B.add(i % 2 ? SHM.green : pick(flowers), new THREE.SphereGeometry(i % 2 ? .08 : .07, 6, 5), -w / 2 + .04 + i * (w - .08) / 6, -h / 2 - .06 + rand(0, .04), .17 + rand(-.05, .05), 0, 0, 0, P);
+  }
+}
+
+// facing: 通りに向ける面（'+x' '-x' '+z' '-z'）。家の正面はローカルの +z
 function house(x, z, w, d, h, wall, facing, rot = 0) {
+  const P0 = HB.frame(x, 0, z, { '+z': 0, '-z': Math.PI, '+x': Math.PI / 2, '-x': -Math.PI / 2 }[facing] + rot);
+  const box = (m, a, b, c, lx, ly, lz, ry = 0, rx = 0, rz = 0) => HB.box(m, a, b, c, lx, ly, lz, ry, rx, rz, P0);
+  const add = (m, geo, lx = 0, ly = 0, lz = 0, ry = 0, rx = 0, rz = 0) => HB.add(m, geo, lx, ly, lz, ry, rx, rz, P0);
+  const at = (lx, ly, lz, ry = 0) => mulM(P0, HB.frame(lx, ly, lz, ry));
+  const world = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz).applyMatrix4(P0);
+  const light = (lx, ly, lz, col, sc = .22) => { const b = bulb(col, sc); b.position.copy(world(lx, ly, lz)); scene.add(b); };
+  const F = d / 2, floors = Math.max(1, Math.round(h / 2.2)), fh = h / floors;
+  const timber = floors > 1 && Math.random() < .35, trim = timber ? SHM.woodD : H_TRIM;
+  const wallM = hWall(wall), upM = timber ? hWall(H_PLASTER) : wallM;
+  const shut = Math.random() < .55 ? pick(H_SHUT) : null, roofM = pick(H_ROOF);
+  const flowers = Math.random() < .35 ? [pick([SHM.red, SHM.pink, SHM.white, SHM.yellow]), SHM.red] : null;
+
+  // 壁・土台・階ごとの帯
+  box(wallM, w, fh, d, 0, fh / 2, 0);
+  if (floors > 1) box(upM, w, h - fh, d, 0, fh + (h - fh) / 2, 0);
+  box(SHM.stoneD, w + .1, .4, d + .1, 0, .2, 0);
+  for (let f = 1; f < floors; f++) box(timber ? SHM.woodD : SHM.stone, w + .12, .12, d + .12, 0, f * fh, 0);
+  box(trim, w + .16, .14, d + .16, 0, h - .05, 0);
+  if (timber) {   // 木組み
+    const cols = w > 4 ? 3 : 2, xs = [-w / 2 + .07, w / 2 - .07];
+    for (let c = 1; c < cols; c++) xs.push(c * w / cols - w / 2);
+    for (const px of xs) box(SHM.woodD, .14, h - fh, .06, px, fh + (h - fh) / 2, F + .03);
+    for (const s of [-1, 1]) {
+      for (const pz of [-F + .07, 0, F - .07]) box(SHM.woodD, .06, h - fh, .14, s * (w / 2 + .03), fh + (h - fh) / 2, pz);
+      for (let f = 1; f < floors; f++) for (const k of [-1, 1]) {
+        const z0 = k * (F - .07), z1 = k * .07, dz = z1 - z0, dy = fh - .24, L2 = Math.hypot(dz, dy);
+        box(SHM.woodD, .06, L2, .12, s * (w / 2 + .03), f * fh + .12 + dy / 2, (z0 + z1) / 2, 0, Math.atan2(dz, dy));
+      }
+    }
+  }
+
+  // 窓と扉
+  const cols = w > 4 ? 3 : 2, dc = Math.floor(cols / 2);
+  const ww = Math.min(.8, w / cols * .48), wh = Math.min(1.15, fh * .5);
+  for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
+    if (f === 0 && c === dc) continue;
+    hWindow(at((c + .5) * w / cols - w / 2, f * fh + fh * .55, F), ww, wh, trim, shut, Math.random() < .8, f > 0 ? flowers : null);
+  }
+  {
+    const dx = (dc + .5) * w / cols - w / 2, dTop = Math.min(2.1, fh - .3), dM = pick(H_DOOR), gy = .12 + (dTop - .12) * .7;
+    box(SHM.stone, 1.3, .12, .45, dx, .06, F + .25);
+    box(trim, 1.24, .12, .14, dx, dTop + .06, F + .07);
+    for (const s of [-1, 1]) box(trim, .12, dTop - .4, .14, dx + s * .56, .4 + (dTop - .4) / 2, F + .07);
+    box(dM, 1.0, dTop - .12, .06, dx, .12 + (dTop - .12) / 2, F + .08);
+    if (Math.random() < .5) { add(SHM.green, new THREE.TorusGeometry(.18, .065, 6, 14), dx, gy, F + .14); add(SHM.red, new THREE.SphereGeometry(.055, 8, 6), dx, gy - .19, F + .17); }
+    else add(SHM.doorGlass, new THREE.PlaneGeometry(.5, .45), dx, gy, F + .115);
+    box(SHM.brass, .05, .2, .05, dx + .34, 1.0, F + .13);
+    box(SHM.iron, .04, .04, .22, dx, dTop + .42, F + .16);
+    box(SHM.glow, .13, .19, .13, dx, dTop + .28, F + .28);
+    add(SHM.iron, new THREE.ConeGeometry(.12, .11, 4), dx, dTop + .43, F + .28, Math.PI / 4);
+    const halo = new THREE.Sprite(haloM); halo.position.copy(world(dx, dTop + .28, F + .3)); halo.scale.setScalar(.9); scene.add(halo);
+  }
+  for (const s of [-1, 1]) { const sg = new THREE.SphereGeometry(1, 8, 5); sg.scale(.45, .2, .35); add(roofMat, sg, s * (w / 2 - .2), 0, F + .2); }
+
+  // 屋根
+  const top = h, rh = rand(1.3, 2.1), ov = .35;
+  const icicle = (lx, ly, lz) => { const L2 = rand(.08, .38); add(SHM.ice, new THREE.ConeGeometry(.03, L2, 5), lx, ly - L2 / 2, lz, 0, Math.PI); };
+  const bulbCols = ['#ffcf6a', '#ff5a4a', '#7ae08a', '#fff2c8'];
+  if (Math.random() < .6) {   // 横向きの屋根（棟が通りと平行）
+    const g3 = new THREE.ExtrudeGeometry(new THREE.Shape([V2(-F, 0), V2(F, 0), V2(0, rh)]), { depth: w, bevelEnabled: false });
+    g3.translate(0, 0, -w / 2); g3.rotateY(Math.PI / 2); add(upM, g3, 0, top, 0);
+    const a = Math.atan2(rh, F), ca = Math.cos(a), sa = Math.sin(a), eZ = F + ov, eY = top - ov * rh / F, Ls = eZ / ca;
+    for (const s of [1, -1]) {
+      const mz = s * eZ / 2, my = (top + rh + eY) / 2, nz = s * sa, ny = ca;
+      box(roofM, w + .5, .12, Ls + .08, 0, my + ny * .06, mz + nz * .06, 0, s * a);
+      box(roofMat, w + .56, .16, Ls, 0, my + ny * .2, mz + nz * .2, 0, s * a);
+      add(roofMat, new THREE.CylinderGeometry(.11, .11, w + .6, 8), 0, eY + ny * .17, s * eZ + nz * .17 - s * .02, 0, 0, Math.PI / 2);
+    }
+    for (let lx = -w / 2 - .18; lx < w / 2 + .2; lx += rand(.13, .26)) icicle(lx, eY - .01, eZ - .03);
+    add(roofMat, new THREE.CylinderGeometry(.16, .16, w + .6, 8), 0, top + rh + .2, 0, 0, 0, Math.PI / 2);
+    const n = Math.floor(w * 3);
+    for (let i = 0; i < n; i++) light(-w / 2 + (i + .5) / n * w, eY - .1 - Math.sin((i + .5) / n * Math.PI) * .14, eZ + .06, pick(bulbCols));
+    if (w > 3.6 && Math.random() < .5) {   // 屋根窓
+      const zf = F * .72, slopeY = rh * (1 - zf / F), y0 = top + slopeY - .08, dh = .8, dw = 1.15, zb = -.2, dd = zf - zb;
+      if (y0 + dh + .4 < top + rh + .1) {
+        box(upM, dw, dh, dd, 0, y0 + dh / 2, zb + dd / 2);
+        const tri = (hw, hh) => new THREE.Shape([V2(-hw, 0), V2(hw, 0), V2(0, hh)]);
+        const rG = new THREE.ExtrudeGeometry(tri(dw / 2 + .14, .36), { depth: dd + .16, bevelEnabled: false }); rG.translate(0, 0, zb); add(roofM, rG, 0, y0 + dh, 0);
+        const sG = new THREE.ExtrudeGeometry(tri(dw / 2 + .1, .36), { depth: dd + .12, bevelEnabled: false }); sG.translate(0, 0, zb); add(roofMat, sG, 0, y0 + dh + .08, 0);
+        hWindow(at(0, y0 + dh * .48, zf), .52, .46, trim, null, Math.random() < .7, null);
+      }
+    }
+    if (Math.random() < .6) { const cx = rand(-w / 4, w / 4); box(SHM.brick, .5, rh + .6, .5, cx, top + rh * .55 + .3, -F * .45); box(SHM.stoneD, .64, .1, .64, cx, top + rh * 1.1 + .3, -F * .45); box(roofMat, .6, .12, .6, cx, top + rh * 1.1 + .4, -F * .45); }
+  } else {   // 妻側を通りに向けた屋根（三角の壁が正面）
+    const hw = w / 2, a = Math.atan2(rh, hw), ca = Math.cos(a), sa = Math.sin(a), eX = hw + ov, eY = top - ov * rh / hw, Ls = eX / ca;
+    const g3 = new THREE.ExtrudeGeometry(new THREE.Shape([V2(-hw, 0), V2(hw, 0), V2(0, rh)]), { depth: d, bevelEnabled: false });
+    g3.translate(0, 0, -F); add(upM, g3, 0, top, 0);
+    for (const s of [1, -1]) {
+      const mx = s * eX / 2, my = (top + rh + eY) / 2, nx = s * sa, ny = ca, rz = -s * a;
+      box(roofM, Ls + .08, .12, d + .6, mx + nx * .06, my + ny * .06, 0, 0, 0, rz);
+      box(roofMat, Ls, .16, d + .64, mx + nx * .2, my + ny * .2, 0, 0, 0, rz);
+      add(roofMat, new THREE.CylinderGeometry(.11, .11, d + .66, 8), s * eX + nx * .17 - s * .02, eY + ny * .17, 0, 0, Math.PI / 2);
+      box(trim, Ls + .1, .16, .07, mx + nx * .02, my + ny * .02, F + .34, 0, 0, rz);   // 破風板
+      for (let lz = -F - .2; lz < F + .25; lz += rand(.14, .28)) icicle(s * (eX - .03), eY - .01, lz);
+      for (let i = 0; i < 9; i++) { const t = (i + .5) / 9; light(s * eX * (1 - t), eY + (top + rh - eY) * t - .1, F + .42, pick(bulbCols)); }
+    }
+    add(roofMat, new THREE.CylinderGeometry(.16, .16, d + .66, 8), 0, top + rh + .2, 0, 0, Math.PI / 2);
+    // 屋根裏の丸窓
+    add(Math.random() < .75 ? upWinM : darkWinM, new THREE.CircleGeometry(.3, 16), 0, top + rh * .36, F + .012);
+    add(trim, new THREE.TorusGeometry(.3, .05, 6, 20), 0, top + rh * .36, F + .04);
+    box(trim, .04, .6, .04, 0, top + rh * .36, F + .04); box(trim, .6, .04, .04, 0, top + rh * .36, F + .04);
+    if (Math.random() < .6) { const cz = rand(-F * .5, F * .2), cx = hw * .45; box(SHM.brick, .5, rh + .6, .5, cx, top + rh * .55 + .3, cz); box(SHM.stoneD, .64, .1, .64, cx, top + rh * 1.1 + .3, cz); box(roofMat, .6, .12, .6, cx, top + rh * 1.1 + .4, cz); }
+  }
+}
+
+// facing: 通りに向ける面（'+x' '-x' '+z' '-z'）
+function houseOld(x, z, w, d, h, wall, facing, rot = 0) {
   const g = new THREE.Group();
   const floors = Math.max(1, Math.round(h / 2.2));
   const [tex, emi] = facadeTex(w, h, wall, floors);
@@ -1199,6 +1452,66 @@ for (const [a0, a1] of [[42, 138], [222, 318]]) {
   }
 }
 
+/* =====================================================================
+   ノエルベルクの通り：縁石と雪の吹きだまり、通りの小物（雪だるま・そり・薪・樽・ベンチ）
+   最後に、家（town_houses.js）と小物を材質ごとに 1 つにまとめて描く
+   tools/_miko_patch/apply.py が walk.html に入れる
+   ===================================================================== */
+{
+  const B = HB, P = (x, z, ry = 0) => B.frame(x, 0, z, ry);
+  for (const [z0, z1] of [[Z_START + 1, -7.6], [-40.4, Z_END - 2]]) for (const s of [-1, 1]) {
+    B.box(SHM.stoneD, .22, .1, z0 - z1, s * (STREET_HALF - .12), .05, (z0 + z1) / 2);
+    for (let z = z0 - .5; z > z1 + .5; z -= rand(.8, 1.6)) { const sg = new THREE.SphereGeometry(1, 8, 5); sg.scale(rand(.22, .32), rand(.08, .16), rand(.5, .9)); B.add(roofMat, sg, s * (STREET_HALF - .02), 0, z); }
+  }
+  const snowman = (x, z, ry) => {
+    const M = P(x, z, ry);
+    [[.42, .38], [.3, .98], [.21, 1.42]].forEach(([r, y]) => B.add(roofMat, new THREE.SphereGeometry(r, 14, 10), 0, y, 0, 0, 0, 0, M));
+    for (const s of [-1, 1]) { B.add(SHM.iron, new THREE.SphereGeometry(.03, 6, 5), s * .07, 1.48, .18, 0, 0, 0, M); B.box(SHM.woodD, .55, .035, .035, s * .5, 1.06, 0, 0, 0, -s * .45, M); }
+    B.add(SHM.orange, new THREE.ConeGeometry(.035, .22, 6), 0, 1.42, .3, 0, Math.PI / 2, 0, M);
+    B.add(SHM.red, new THREE.TorusGeometry(.22, .055, 6, 16), 0, 1.22, 0, 0, Math.PI / 2, 0, M);
+    B.box(SHM.red, .1, .3, .04, .12, 1.08, .2, 0, 0, .2, M);
+    for (const y of [.9, 1.02, 1.14]) B.add(SHM.iron, new THREE.SphereGeometry(.028, 6, 5), 0, y, .29, 0, 0, 0, M);
+    B.add(SHM.iron, new THREE.CylinderGeometry(.14, .15, .22, 12), 0, 1.72, 0, 0, 0, 0, M);
+    B.add(SHM.iron, new THREE.CylinderGeometry(.22, .22, .03, 12), 0, 1.61, 0, 0, 0, 0, M);
+    colliders.push({ x, z, r: .45 });
+  };
+  const sled = (x, z, ry) => {
+    const M = P(x, z, ry);
+    for (const s of [-1, 1]) { B.box(SHM.iron, .04, .05, 1.2, s * .22, .03, 0, 0, 0, 0, M); for (const k of [-.35, .35]) B.box(SHM.iron, .03, .12, .03, s * .22, .1, k, 0, 0, 0, M); }
+    for (let i = 0; i < 5; i++) B.box(SHM.wood, .52, .03, .14, 0, .17, -.4 + i * .2, 0, 0, 0, M);
+    B.add(SHM.iron, new THREE.TorusGeometry(.1, .02, 5, 10, Math.PI), 0, .12, .62, Math.PI / 2, 0, Math.PI / 2, M);
+    B.box(roofMat, .46, .04, .7, 0, .2, -.1, 0, 0, 0, M);
+    colliders.push({ x, z, r: .45 });
+  };
+  const firewood = (x, z, ry) => {
+    const M = P(x, z, ry);
+    [6, 5, 4].forEach((n, row) => { for (let i = 0; i < n; i++) B.add(i % 2 ? SHM.wood : SHM.woodD, new THREE.CylinderGeometry(.08, .08, .55, 7), 0, .08 + row * .15, (i - (n - 1) / 2) * .17, 0, 0, Math.PI / 2, M); });
+    B.box(roofMat, .5, .06, .7, 0, .5, 0, 0, 0, 0, M);
+    colliders.push({ x, z, r: .5 });
+  };
+  const barrels = (x, z, ry) => {
+    const M = P(x, z, ry);
+    for (const [bx, bz] of [[0, -.3], [0, .3]]) {
+      B.add(SHM.wood, new THREE.CylinderGeometry(.26, .23, .62, 10), bx, .31, bz, 0, 0, 0, M);
+      for (const y of [.12, .5]) B.add(SHM.iron, new THREE.CylinderGeometry(.27, .27, .04, 10), bx, y, bz, 0, 0, 0, M);
+      B.add(roofMat, new THREE.CylinderGeometry(.22, .22, .05, 10), bx, .64, bz, 0, 0, 0, M);
+    }
+    B.box(SHM.wood, .45, .4, .45, -.1, .2, .85, .3, 0, 0, M); B.box(roofMat, .42, .05, .42, -.1, .42, .85, .3, 0, 0, M);
+    colliders.push({ x, z, r: .5 });
+  };
+  const bench = (x, z, ry) => {
+    const M = P(x, z, ry);
+    B.box(SHM.wood, 1.5, .07, .44, 0, .46, 0, 0, 0, 0, M); B.box(roofMat, 1.4, .05, .38, 0, .52, 0, 0, 0, 0, M);
+    B.box(SHM.wood, 1.5, .36, .05, 0, .78, -.22, 0, -.12, 0, M);
+    for (const s of [-1, 1]) B.box(SHM.iron, .06, .46, .44, s * .66, .23, 0, 0, 0, 0, M);
+    colliders.push({ x, z, r: .5 });
+  };
+  const H2 = Math.PI / 2;
+  snowman(-2.85, 4.2, H2); barrels(2.95, .8, 0); firewood(-3.0, -5.6, 0); sled(2.85, -6.2, .15);
+  bench(-2.95, -42.6, H2); snowman(2.85, -43.4, -H2); firewood(-3.0, -48.4, 0); barrels(2.95, -54, 0); sled(-2.85, -54.4, -.15);
+}
+HB.flush(scene, m => m === roofMat || H_ROOF.includes(m) || [...H_WALL.values()].includes(m));   // 影は壁・屋根・雪だけ
+
 // 通りを渡る電飾
 for (const z of [-1, -4.5, -44, -49, -54]) {
   const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(new THREE.Vector3(-3.8 + t * 7.6, 5.4 - Math.sin(t * Math.PI) * .9, z)); }
@@ -1223,7 +1536,7 @@ for (const z of [2, -3, -45, -51, -57]) for (const x of [-3.1, 3.1]) lamp(x, z);
 // 広場の象徴：巨大クリスマスツリー「グラン・ノエル」
 const TREE_SCALE = 1.65;
 const tree = new THREE.Group(); tree.position.copy(TREE_POS); tree.scale.setScalar(TREE_SCALE); scene.add(tree);
-{
+if (false) {   // 元のツリー（town_tree.js に作り直した）
   const green = new THREE.MeshLambertMaterial({ color: 0x1d4a32, flatShading: true });
   const snowy = new THREE.MeshLambertMaterial({ color: 0xeef6ff, flatShading: true });
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.25, .32, 1.2, 8), new THREE.MeshLambertMaterial({ color: 0x4a2e20 })); trunk.position.y = .6; tree.add(trunk);
@@ -1246,6 +1559,96 @@ const tree = new THREE.Group(); tree.position.copy(TREE_POS); tree.scale.setScal
   for (let i = 0; i < 7; i++) { const s = rand(.35, .6);
     const b = new THREE.Mesh(new THREE.BoxGeometry(s, s * rand(.7, 1), s), new THREE.MeshLambertMaterial({ color: pick([0xc83a3a, 0x3a7ac8, 0xe8c04a, 0x3a9a5a]) }));
     const a = rand(0, Math.PI * 2); b.position.set(Math.cos(a) * 1.5, s * .4, Math.sin(a) * 1.5); b.rotation.y = rand(0, 3); b.castShadow = true; tree.add(b); }
+  colliders.push({ x: TREE_POS.x, z: TREE_POS.z, r: 4.15 });   // 生け垣まで
+  const tl = new THREE.PointLight(0xffc070, 6, 16, 1.4); tl.position.set(0, 3, 0); tree.add(tl);
+}
+/* =====================================================================
+   グラン・ノエル（作り直し版）
+   ・枝の段（ふちをギザギザにして少し垂らす）を 2 色で重ね、ところどころに雪
+   ・枝先に吊るした光るオーナメント・金の小さな星・金のモール・電飾のらせん
+   ・面取りした星（てっぺん。回転は tree.userData.star）、ツリースカート、リボン付きのプレゼント
+   ・元の木（if (false) で止めてある）と同じ大きさ・当たり判定・明かり
+   tools/_miko_patch/apply.py が walk.html に入れる
+   ===================================================================== */
+{
+  const B = shopBuilder();
+  const gA = shM(0x1a4430, { flatShading: true }), gB = shM(0x24583a, { flatShading: true });
+  const shiny = c => new THREE.MeshPhongMaterial({ color: c, shininess: 90, specular: 0xffffff, emissive: new THREE.Color(c).multiplyScalar(.18) });
+  const ballM = [0xc8202e, 0xe8b23a, 0x2f5fc8, 0xdfe4ee, 0xb02878].map(shiny), goldM = shiny(0xf0c050);
+  B.add(SHM.woodD, new THREE.CylinderGeometry(.25, .34, 1.4, 10), 0, .7, 0);
+  // ギザギザの円すい（下のふちを交互に内側へ・垂らす）
+  const jag = (r, h, seg, droop, inner, t0 = 0, tl = Math.PI * 2) => {
+    const g = new THREE.ConeGeometry(r, h, seg, 2, true, t0, tl), p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const y = p.getY(k), x = p.getX(k), z = p.getZ(k);
+      if (y < -h / 2 + 1e-3) { const a = Math.atan2(x, z), j = ((Math.round(a / (Math.PI * 2) * seg)) % 2 + 2) % 2, f = j ? 1 : inner; p.setXYZ(k, x * f, y + (j ? -droop : droop * .3), z * f); }
+      else if (Math.abs(y) < 1e-3) { p.setX(k, x * 1.06); p.setZ(k, z * 1.06); }
+    }
+    g.computeVertexNormals(); return g;
+  };
+  const N = 9, tiers = [];
+  for (let i = 0; i < N; i++) { const t = i / (N - 1); tiers.push([2.45 * (1 - t) + .42 * t, 1.35 - t * .45, 1.0 + i * .66]); }
+  const radiusAt = y => { let r = .2; for (const [tr, th, ty] of tiers) if (y >= ty && y <= ty + th) r = Math.max(r, tr * (1 - (y - ty) / th)); return r; };
+  tiers.forEach(([r, h, y], i) => {
+    B.add(i % 2 ? gB : gA, jag(r, h, 22, .18, .76), 0, y + h / 2, 0, i * .37);
+    B.add(i % 2 ? gA : gB, jag(r * .9, h * .95, 22, .1, .8), 0, y + h * .5 + .08, 0, i * .37 + Math.PI / 22);
+    for (let k = 0, n2 = Math.round(r * 3); k < n2; k++) {   // 枝に積もった雪のかたまり
+      const a = rand(0, 6.3), yy = y + h * rand(.08, .3), rr = r * (1 - (yy - y) / h) * .9, sg = new THREE.SphereGeometry(rand(.1, .17), 7, 5);
+      sg.scale(1.4, .4, 1); B.add(roofMat, sg, Math.sin(a) * rr, yy + .06, Math.cos(a) * rr, a);
+    }
+    // 枝先のオーナメント
+    const n = Math.max(3, Math.round(r * 6));
+    for (let k = 0; k < n; k++) {
+      const a = (k + rand(.2, .8)) / n * Math.PI * 2 + i, rr = r * .86, by = y - .02 + rand(-.05, .08);
+      if (i > 0 && Math.random() < .18) {   // 金の小さな星
+        const st = new THREE.Shape(); for (let q = 0; q < 10; q++) { const aa = q / 10 * Math.PI * 2 + Math.PI / 2, ra = q % 2 ? .06 : .14; st[q ? 'lineTo' : 'moveTo'](Math.cos(aa) * ra, Math.sin(aa) * ra); }
+        const sg = new THREE.ExtrudeGeometry(st, { depth: .03, bevelEnabled: false }); sg.translate(0, 0, -.015);
+        B.add(goldM, sg, Math.sin(a) * rr, by, Math.cos(a) * rr, a);
+      } else {
+        const bs = i < 3 ? .13 : .1;
+        B.add(pick(ballM), new THREE.SphereGeometry(bs, 12, 8), Math.sin(a) * rr, by - bs * .6, Math.cos(a) * rr);
+        B.add(goldM, new THREE.CylinderGeometry(.025, .025, .05, 6), Math.sin(a) * rr, by + bs * .35, Math.cos(a) * rr);
+      }
+    }
+  });
+  // 金のモール
+  {
+    const pts = []; for (let i = 0; i <= 260; i++) { const t = i / 260, y = 1.25 + t * 5.5, a = t * Math.PI * 2 * 4.5; const r = radiusAt(y) * .86; pts.push(new THREE.Vector3(Math.cos(a) * r, y - Math.sin(a * 3) * .03, Math.sin(a) * r)); }
+    B.add(goldM, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 520, .024, 5, false));
+  }
+  // 電飾（反対まわりのらせん）
+  for (let i = 0; i < 190; i++) { const t = i / 190, y = 1.15 + t * 5.7, a = -t * Math.PI * 2 * 6.5, r = radiusAt(y) * .9 + .03;
+    const s = bulb(pick(['#ffd27a', '#fff2c8', '#ffb050', '#ffd27a', '#ff6a5a', '#8ad0ff']), .19); s.position.set(Math.cos(a) * r, y, Math.sin(a) * r); tree.add(s); }
+  // てっぺんの星（面取り・後ろに光の星）
+  {
+    const shape = (ro, ri) => { const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? ri : ro; st[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } return st; };
+    const star = new THREE.Group(); star.position.y = 7.45; tree.add(star); tree.userData.star = star;
+    const g1 = new THREE.ExtrudeGeometry(shape(.44, .19), { depth: .06, bevelEnabled: true, bevelThickness: .05, bevelSize: .04, bevelSegments: 2 }); g1.center();
+    star.add(new THREE.Mesh(g1, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.4, 1), toneMapped: false })));
+    const g2 = new THREE.ExtrudeGeometry(shape(.62, .12), { depth: .02, bevelEnabled: false }); g2.center();
+    const back = new THREE.Mesh(g2, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.3, .7), toneMapped: false })); back.rotation.z = Math.PI / 5; back.position.z = -.01; star.add(back);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: 0xffd27a, transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending })); glow.position.y = 7.45; glow.scale.setScalar(2.6); tree.add(glow);
+    B.add(goldM, new THREE.ConeGeometry(.07, .5, 8), 0, 7.05, 0);
+  }
+  // ツリースカート
+  B.add(SHM.velvet, new THREE.CylinderGeometry(1.95, 1.95, .04, 36), 0, .02, 0);
+  B.add(roofMat, new THREE.TorusGeometry(1.95, .07, 6, 48), 0, .05, 0, 0, Math.PI / 2);
+  // プレゼント（リボンと蝶結び）
+  const giftM = [0xc83a3a, 0x3a7ac8, 0xe8c04a, 0x3a9a5a, 0xf2f2f6, 0x8a3ac8].map(c => shM(c)), ribM = [SHM.gold, SHM.red, SHM.white];
+  const gift = (x, z, y0, w, h, d, ry) => {
+    const m = pick(giftM), rb = pick(ribM.filter(r => r !== m)), P = B.frame(x, y0, z, ry);
+    B.box(m, w, h, d, 0, h / 2, 0, 0, 0, 0, P);
+    B.box(rb, w + .01, h + .01, .07, 0, h / 2, 0, 0, 0, 0, P); B.box(rb, .07, h + .01, d + .01, 0, h / 2, 0, 0, 0, 0, P);
+    for (const s of [-1, 1]) B.add(rb, new THREE.TorusGeometry(.07, .025, 5, 10), s * .07, h + .05, 0, 0, 0, s * .6, P);
+    B.add(rb, new THREE.SphereGeometry(.035, 6, 5), 0, h + .03, 0, 0, 0, 0, P);
+    return h;
+  };
+  [[.2, 1.7, .5, .4, .5], [.9, 1.95, .4, .35, .4], [1.6, 1.6, .6, .3, .45], [2.3, 2.0, .45, .5, .45], [3.0, 1.75, .55, .35, .55], [3.7, 2.05, .4, .45, .4], [4.4, 1.65, .7, .38, .5], [5.1, 1.95, .45, .3, .45], [5.8, 1.7, .5, .42, .5]].forEach(([a, r, w, h, d], i) => {
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, ry = rand(0, 3);
+    const hh = gift(x, z, 0, w, h, d, ry);
+    if (i % 3 === 0) gift(x, z, hh, w * .6, h * .6, d * .6, ry + rand(-.5, .5));
+  });
+  B.flush(tree);
   colliders.push({ x: TREE_POS.x, z: TREE_POS.z, r: 4.15 });   // 生け垣まで
   const tl = new THREE.PointLight(0xffc070, 6, 16, 1.4); tl.position.set(0, 3, 0); tree.add(tl);
 }
@@ -1555,7 +1958,339 @@ function buildShop(sh) {
   g.updateMatrixWorld(true);
   const sp = g.localToWorld(new THREE.Vector3(W / 2 - .45, 0, D / 2 + .85)); colliders.push({ x: sp.x, z: sp.z, r: .25 });
 }
-SHOPS.forEach(buildShop);
+/* =====================================================================
+   ノエルベルク中央広場のお店（作り直し版）
+   ・立体の店構え：柱・看板の板・窓枠・扉・段・壁のランプ・扉まわりのガーランド
+   ・2階（窓・よろい戸・花箱）と屋根（瓦の上に厚い雪・つらら・屋根窓・煙突）
+   ・店ごとの店先：ヨルマートの自販機とゴミ箱／パン屋の樽とパン／鞄屋のトランクと赤いじゅうたん／
+     果物屋のひな壇／花屋の花バケツ／ケーキ屋の行列ロープと壁のケーキ飾り
+   ・同じ材質の部品は 1 つにまとめて、描く回数を少なくしている（スマホでも重くしない）
+   ・データ・扉の位置・当たり判定は元の buildShop と同じ
+   tools/_miko_patch/apply.py が walk.html に入れる
+   ===================================================================== */
+// 共通の材質・窓・部品まとめ（shM, SHM, upWinM, haloM, shopBuilder）は town_houses.js にある
+// ガラスの映り込み
+const sheenM = new THREE.MeshBasicMaterial({ transparent: true, opacity: .2, depthWrite: false, blending: THREE.AdditiveBlending, map: canvasTex(256, 256, (c, w, h) => {
+  c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
+  c.save(); c.translate(w / 2, h / 2); c.rotate(-.65);
+  for (const [x, s] of [[-70, 46], [10, 14], [42, 26]]) { const gr = c.createLinearGradient(x, 0, x + s, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(x, -h, s, h * 2); }
+  c.restore();
+}) });
+const vendTex = canvasTex(128, 256, (c, w, h) => {
+  c.fillStyle = '#eef3ff'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#1d2f6e'; c.fillRect(0, 0, w, 34); c.fillStyle = '#ffcf3a'; c.font = '900 22px sans-serif'; c.textAlign = 'center'; c.fillText('YORU', w / 2, 25);
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) {
+    c.fillStyle = pick(['#ff5a5a', '#ffcf3a', '#3aa0ff', '#7ae08a', '#ff8ab8', '#ffffff', '#a07aff', '#6a3a1e']); c.fillRect(8 + k * 19, 44 + r * 34, 13, 24);
+    c.fillStyle = '#ff4a4a'; c.fillRect(8 + k * 19, 71 + r * 34, 13, 4);
+  }
+  c.fillStyle = '#2a3048'; c.fillRect(0, 186, w, 70); c.fillStyle = '#0c0f18'; c.fillRect(20, 222, 88, 26); c.fillStyle = '#7ae08a'; c.fillRect(96, 196, 20, 10);
+});
+const carpetTex = canvasTex(64, 128, (c, w, h) => { c.fillStyle = '#9a1424'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c070'; c.lineWidth = 3; c.strokeRect(6, 6, w - 12, h - 12); c.strokeRect(11, 11, w - 22, h - 22); });
+const SHOP_STYLE = {
+  yoru:  { trim: 0x1d2f6e, upC: 0xf2f4fa, roof: 0x34405e, shutter: 0x3aa0ff, up: 'plaster', blade: false, fl: null },
+  mugi:  { trim: 0x5a3a22, upC: 0xf2e4c4, roof: 0x7a3a2a, shutter: 0x5a7a3a, up: 'timber', beam: 0x4a2e1a, chimney: true, fl: ['red', 'white'] },
+  belle: { trim: 0x2e1a12, upC: 0xe8d8bc, roof: 0x3a2a30, shutter: 0x7a1f2a, up: 'timber', beam: 0x2e1a12, dormer: true, door: 0x5a2a1a, fl: ['red', 'gold'] },
+  fruit: { trim: 0x2a1a48, upC: 0xe4eef0, roof: 0x5a3a5a, shutter: 0xff7a8a, up: 'plaster', dormer: true, fl: ['orange', 'yellow'] },
+  fleur: { trim: 0xf2ead8, upC: 0xdfe8d8, roof: 0x2f4a3a, shutter: 0x3e6a4e, up: 'plaster', chimney: true, door: 0x2f5a3e, fl: ['red', 'pink', 'white'] },
+  miel:  { trim: 0xfff4f0, upC: 0xfbe8ee, roof: 0x8a5a6a, shutter: 0xffb0c8, up: 'plaster', dormer: true, cake: true, door: 0xb87888, fl: ['pink', 'white'] },
+};
+
+
+function buildShop2(sh) {
+  const S = SHOP_STYLE[sh.id] || SHOP_STYLE.yoru, T = sh.theme;
+  const th = sh.angle * Math.PI / 180, psi = th + Math.PI, W = sh.w, D = SHOP_D, H = sh.h, F = D / 2;
+  const [cx, cz] = PA(sh.angle, SHOP_R), [dx, dz] = PA(sh.angle, SHOP_R - D / 2 - 1.15);
+  Object.assign(sh, { cx, cz, psi, door: { x: dx, z: dz } });
+  const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = psi; scene.add(g);
+  const B = shopBuilder(), put = (m, P) => { if (P) m.applyMatrix4(P); g.add(m); return m; };
+  const glowOf = c => new THREE.Color(c).multiplyScalar(.1);   // 夜でも壁の色がわかるように、少しだけ明るく
+  const wallM = shM(sh.wall, { emissive: glowOf(sh.wall) }), upM = shM(S.upC, { emissive: glowOf(S.upC) }), trimM = shM(S.trim), tileM = shM(S.roof), shutM = shM(S.shutter), beamM = shM(S.beam || S.trim), doorM = S.door ? shM(S.door) : trimM;
+  const U = 2.3, top = H + U, rh = 1.5;
+  const props = [];   // 当たり判定（ローカル座標）
+
+  // ---- 壁・帯・土台
+  B.box(wallM, W, H, D, 0, H / 2, 0);
+  B.box(upM, W, U, D, 0, H + U / 2, 0);
+  const at = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-F, 0), new THREE.Vector2(F, 0), new THREE.Vector2(0, rh)]), { depth: W, bevelEnabled: false });
+  at.translate(0, 0, -W / 2); at.rotateY(Math.PI / 2); B.add(upM, at, 0, top, 0);
+  B.box(SHM.stone, W + .24, .16, D + .24, 0, H + .06, 0);
+  B.box(trimM, W + .16, .12, D + .16, 0, top - .04, 0);
+  const dW = .62, pl = W / 2 + .06 - dW;
+  for (const s of [-1, 1]) {
+    B.box(SHM.stoneD, pl, .35, .1, s * (dW + pl / 2), .175, F + .05);
+    B.box(SHM.stoneD, .1, .35, D + .12, s * (W / 2 + .05), .175, 0);
+  }
+  B.box(SHM.stoneD, W + .12, .35, .1, 0, .175, -F - .05);
+  B.box(SHM.stone, 1.4, .12, .5, 0, .06, F + .25);
+
+  // ---- 屋根：瓦・雪・つらら・軒先の電飾
+  const a = Math.atan2(rh, F), ca = Math.cos(a), sa = Math.sin(a), ov = .45;
+  const eZ = F + ov, eY = top - ov * rh / F, Ls = eZ / ca;
+  for (const s of [1, -1]) {
+    const mz = s * eZ / 2, my = (top + rh + eY) / 2, nz = s * sa, ny = ca;
+    B.box(tileM, W + .5, .12, Ls + .08, 0, my + ny * .06, mz + nz * .06, 0, s * a);
+    B.box(roofMat, W + .56, .16, Ls, 0, my + ny * .2, mz + nz * .2, 0, s * a);
+    B.add(roofMat, new THREE.CylinderGeometry(.11, .11, W + .6, 8), 0, eY + ny * .17, s * eZ + nz * .17 - s * .02, 0, 0, Math.PI / 2);
+    for (let x = -W / 2 - .18; x < W / 2 + .2; x += rand(.13, .24)) {
+      const L2 = rand(.08, .4); B.add(SHM.ice, new THREE.ConeGeometry(.032, L2, 5), x, eY - .01 - L2 / 2, s * (eZ - .03), 0, Math.PI);
+    }
+  }
+  B.add(roofMat, new THREE.CylinderGeometry(.16, .16, W + .6, 8), 0, top + rh + .2, 0, 0, 0, Math.PI / 2);
+  { const n = Math.floor(W * 3);
+    for (let i = 0; i < n; i++) { const t = -W / 2 + (i + .5) / n * W, sag = Math.sin((i + .5) / n * Math.PI) * .12;
+      const b = bulb(pick(['#ffcf6a', '#ff5a4a', '#7ae08a', '#fff2c8', T.sm]), .22); b.position.set(t, eY - .1 - sag, eZ + .06); g.add(b); } }
+  if (S.dormer) {   // 屋根窓
+    const zf = F * .78, y0 = top + .28, dh = .82, dw = 1.25, zb = -.1, dd = zf - zb;
+    B.box(upM, dw, dh, dd, 0, y0 + dh / 2, zb + dd / 2);
+    const tri = (hw, hh) => new THREE.Shape([new THREE.Vector2(-hw, 0), new THREE.Vector2(hw, 0), new THREE.Vector2(0, hh)]);
+    const rG = new THREE.ExtrudeGeometry(tri(dw / 2 + .14, .38), { depth: dd + .16, bevelEnabled: false }); rG.translate(0, 0, zb); B.add(tileM, rG, 0, y0 + dh, 0);
+    const sG = new THREE.ExtrudeGeometry(tri(dw / 2 + .1, .38), { depth: dd + .12, bevelEnabled: false }); sG.translate(0, 0, zb); B.add(roofMat, sG, 0, y0 + dh + .08, 0);
+    litWin(B.frame(0, y0 + dh * .48, zf), .56, .48, false);
+  }
+  if (S.chimney) {   // 煙突
+    const x = W / 2 - 1.0, z = -F * .45;
+    B.box(SHM.brick, .55, 1.7, .55, x, top + 1.15, z);
+    B.box(SHM.stoneD, .7, .1, .7, x, top + 2.05, z);
+    B.box(roofMat, .66, .12, .66, x, top + 2.15, z);
+  }
+
+  // ---- 窓（枠・窓台・よろい戸・雪）
+  function litWin(P, w, h, shut, glass = null) {
+    if (glass) { glass.position.set(0, 0, .012); put(glass, P); } else B.add(upWinM, new THREE.PlaneGeometry(w, h), 0, 0, .012, 0, 0, 0, P);
+    const t = .07;
+    B.box(trimM, w + .14, t, .1, 0, h / 2 + t / 2, .04, 0, 0, 0, P);
+    B.box(trimM, w + .22, .07, .2, 0, -h / 2 - .035, .08, 0, 0, 0, P);
+    B.box(trimM, t, h, .1, -w / 2 - t / 2, 0, .04, 0, 0, 0, P); B.box(trimM, t, h, .1, w / 2 + t / 2, 0, .04, 0, 0, 0, P);
+    B.box(trimM, .045, h, .06, 0, 0, .04, 0, 0, 0, P); B.box(trimM, w, .045, .06, 0, h * .2, .04, 0, 0, 0, P);
+    B.box(roofMat, w + .18, .05, .18, 0, -h / 2 + .015, .09, 0, 0, 0, P);
+    if (shut) for (const s of [-1, 1]) B.box(shutM, w * .42, h + .04, .05, s * (w / 2 + t + w * .21 + .02), 0, .03, 0, 0, 0, P);
+  }
+  function flowerBox(P, w, h) {
+    if (!S.fl) return;
+    B.box(SHM.wood, w + .12, .2, .24, 0, -h / 2 - .19, .17, 0, 0, 0, P);
+    for (let i = 0; i < 7; i++) B.add(i % 2 ? SHM.green : SHM[pick(S.fl)], new THREE.SphereGeometry(i % 2 ? .08 : .07, 6, 5), -w / 2 + .04 + i * (w - .08) / 6, -h / 2 - .06 + rand(0, .04), .17 + rand(-.05, .05), 0, 0, 0, P);
+  }
+
+  // ---- 2階
+  const uy = H + U * .52, uw = .74, uh = 1.0;
+  const xs = S.cake ? [-W / 3, W / 3] : [-W / 3, 0, W / 3];
+  for (const x of xs) { const P = B.frame(x, uy, F); litWin(P, uw, uh, true); flowerBox(P, uw, uh); }
+  for (const s of [-1, 1]) {
+    litWin(B.frame(s * W / 2, uy, 0, s * Math.PI / 2), .7, .95, false);
+    for (const x of [-W / 4, W / 4]) litWin(B.frame(x, uy, -F, Math.PI), .7, .95, false);
+  }
+  if (S.up === 'timber') {
+    for (const y of [H + .2, top - .14]) { B.box(beamM, W + .02, .14, .06, 0, y, F + .03); for (const s of [-1, 1]) B.box(beamM, .06, .14, D + .02, s * (W / 2 + .03), y, 0); }
+    for (const x of [-W / 2 + .07, W / 2 - .07, -W / 6, W / 6]) B.box(beamM, .14, U - .2, .06, x, H + .1 + (U - .2) / 2, F + .03);
+    for (const s of [-1, 1]) {
+      for (const z of [-F + .07, F - .07, -F * .55, F * .55]) B.box(beamM, .06, U - .2, .14, s * (W / 2 + .03), H + .1 + (U - .2) / 2, z);
+      for (const k of [-1, 1]) {   // 斜めの筋かい
+        const z0 = k * (F - .07), z1 = k * F * .55, dz = z1 - z0, dy = U - .5, L2 = Math.hypot(dz, dy);
+        B.box(beamM, .06, L2, .12, s * (W / 2 + .03), H + .25 + dy / 2, (z0 + z1) / 2, 0, Math.atan2(dz, dy));
+      }
+    }
+  } else {   // 漆喰の家：角の石（コーナーストーン）
+    for (const s of [-1, 1]) for (let k = 0; k < 6; k++) {
+      const len = k % 2 ? .36 : .24, y = H + .3 + k * .34;
+      B.box(SHM.stone, len, .28, .05, s * (W / 2 - len / 2 + .02), y, F + .025);
+      B.box(SHM.stone, .05, .28, len, s * (W / 2 + .025), y, F - len / 2 + .02);
+    }
+  }
+
+  // ---- 1階の店構え
+  const sW = W - .7, sH = sW * 180 / 1024, fH = sH + .18, aTop = H - fH - .04;
+  for (const s of [-1, 1]) B.box(trimM, .3, H - .35 - fH + .02, .18, s * (W / 2 - .15), .35 + (H - .35 - fH) / 2, F + .09);
+  B.box(trimM, W + .1, fH, .2, 0, H - fH / 2, F + .1);
+  B.box(SHM.brass, W + .1, .04, .23, 0, H - fH, F + .1);
+  const sign = textTex(1024, 180, signDraw(sh));
+  const sm = new THREE.Mesh(new THREE.PlaneGeometry(sW, sH), new THREE.MeshBasicMaterial({ map: sign, color: new THREE.Color(1.12, 1.12, 1.12), toneMapped: false }));
+  sm.position.set(0, H - fH / 2, F + .205); g.add(sm);
+  // ショーウィンドウ（左右）
+  const winTex = canvasTex(1024, 320, WINDOW[sh.id]);
+  const winMat = (rx, ox) => { const t = winTex.clone(); t.repeat.set(rx, 1); t.offset.set(ox, 0); t.needsUpdate = true; return new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(.95, .92, .86), toneMapped: false }); };
+  const xi = .8, xo = W / 2 - .3, winW = xo - xi, yb = .85, yt = aTop - .02, winH = yt - yb;
+  const awT = canvasTex(128, 64, (c, w, h) => { const st = T.stripe, n = st.length < 3 ? 4 : st.length; for (let i = 0; i < n; i++) { c.fillStyle = st[i % st.length]; c.fillRect(i * w / n, 0, w / n + 1, h); } c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(0, 0, w, 5); });
+  awT.wrapS = THREE.RepeatWrapping; awT.repeat.set((winW + .16) / .9, 1);
+  const awM = shM(0xffffff, { map: awT, side: THREE.DoubleSide, emissive: 0x2a2018 });
+  const valT = canvasTex(256, 64, (c, w, h) => {
+    const st = T.stripe, n = 8; for (let i = 0; i < n; i++) { c.fillStyle = st[i % st.length]; c.fillRect(i * w / n, 0, w / n + 1, h); }
+    c.globalCompositeOperation = 'destination-in'; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, h * .45);
+    for (let i = n - 1; i >= 0; i--) c.arc((i + .5) * w / n, h * .45, w / n / 2, 0, Math.PI, false);
+    c.closePath(); c.fill(); c.globalCompositeOperation = 'source-over';
+  });
+  const valM = shM(0xffffff, { map: valT, side: THREE.DoubleSide, emissive: 0x2a2018, alphaTest: .5 });
+  const ad = .8, adrop = .38, aL = Math.hypot(ad, adrop), arx = -Math.atan2(ad, adrop);
+  for (const s of [-1, 1]) {
+    const xc = s * (xi + xo) / 2;
+    B.box(trimM, winW + .04, .5, .12, xc, .6, F + .06);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), winMat(.4, s < 0 ? .05 : .55)); gl.position.set(xc, yb + winH / 2, F + .012); g.add(gl);
+    B.add(sheenM, new THREE.PlaneGeometry(winW, winH), xc, yb + winH / 2, F + .03);
+    B.box(trimM, winW + .1, .08, .12, xc, yt, F + .06);
+    B.box(SHM.stone, winW + .16, .07, .22, xc, yb, F + .1);
+    for (const k of [-1, 1]) B.box(trimM, .08, winH, .12, xc + k * winW / 2, yb + winH / 2, F + .06);
+    B.box(trimM, .05, winH, .08, xc, yb + winH / 2, F + .05);
+    B.box(trimM, winW, .05, .08, xc, yb + winH * .78, F + .05);
+    B.box(trimM, .18, yt - .35, .14, s * .71, .35 + (yt - .35) / 2, F + .07);
+    // 日よけ（ストライプ＋波形のふち＋雪）
+    B.add(awM, new THREE.PlaneGeometry(winW + .16, aL), xc, aTop - adrop / 2, F + .02 + ad / 2, 0, arx);
+    B.add(valM, new THREE.PlaneGeometry(winW + .16, .22), xc, aTop - adrop - .11, F + .02 + ad);
+    const tS = .36; B.box(roofMat, winW + .08, aL * .72, .05, xc, aTop - adrop * tS + ad / aL * .03, F + .02 + ad * tS + adrop / aL * .03, 0, arx);
+    // 壁のランプ
+    const lx = s * (W / 2 - .15), ly = aTop - .1;
+    B.box(SHM.iron, .04, .04, .24, lx, ly + .1, F + .3);
+    B.box(SHM.glow, .13, .2, .13, lx, ly - .04, F + .4);
+    B.add(SHM.iron, new THREE.ConeGeometry(.13, .12, 4), lx, ly + .12, F + .4, Math.PI / 4);
+    const halo = new THREE.Sprite(haloM); halo.position.set(lx, ly - .04, F + .42); halo.scale.setScalar(.95); g.add(halo);
+  }
+  // 扉
+  const doorTop = Math.min(2.12, aTop - .3), dh2 = doorTop - .12;
+  B.box(trimM, 1.42, .12, .16, 0, doorTop + .06, F + .08);
+  if (aTop - doorTop - .14 > .08) B.add(SHM.doorGlass, new THREE.PlaneGeometry(1.24, aTop - doorTop - .14), 0, (doorTop + .12 + aTop) / 2, F + .012);
+  B.box(doorM, 1.06, dh2, .06, 0, .12 + dh2 / 2, F + .03);
+  B.add(SHM.doorGlass, new THREE.PlaneGeometry(.7, dh2 * .45), 0, .12 + dh2 * .66, F + .065);
+  B.box(doorM, .04, dh2 * .45, .03, 0, .12 + dh2 * .66, F + .075); B.box(doorM, .7, .04, .03, 0, .12 + dh2 * .66, F + .075);
+  B.box(SHM.brass, .05, .22, .06, .38, 1.05, F + .09);
+  B.box(SHM.brass, .9, .14, .02, 0, .27, F + .065);
+  B.add(SHM.green, new THREE.TorusGeometry(.19, .07, 6, 16), 0, .12 + dh2 * .66, F + .12);
+  B.add(SHM.red, new THREE.SphereGeometry(.06, 8, 6), 0, .12 + dh2 * .66 - .2, F + .16);
+  // 扉まわりのガーランド
+  {
+    const y2 = doorTop, cv = new THREE.CatmullRomCurve3([[-.76, .45], [-.78, 1.4], [-.74, y2 + .04], [-.42, y2 + .26], [0, y2 + .32], [.42, y2 + .26], [.74, y2 + .04], [.78, 1.4], [.76, .45]].map(([x, y]) => new THREE.Vector3(x, y, F + .17)));
+    B.add(SHM.green, new THREE.TubeGeometry(cv, 48, .075, 5, false));
+    for (let i = 1; i < 12; i++) { const p = cv.getPoint(i / 12); B.add(i % 2 ? SHM.red : SHM.gold, new THREE.SphereGeometry(.045, 8, 6), p.x, p.y - .04, p.z + .07); }
+    for (let i = 0; i < 14; i++) { const p = cv.getPoint((i + .5) / 14), b = bulb(pick(['#ffd27a', '#fff2c8', T.sm]), .18); b.position.set(p.x, p.y + .03, p.z + .08); g.add(b); }
+    const top2 = cv.getPoint(.5);
+    for (const s of [-1, 1]) B.add(SHM.red, new THREE.SphereGeometry(.09, 8, 6), top2.x + s * .1, top2.y, top2.z + .08);
+  }
+  // 横の窓（店内が見える）
+  for (const s of [-1, 1]) {
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.1), winMat(.35, .3));
+    litWin(B.frame(s * W / 2, H * .45, .3, s * Math.PI / 2), 1.3, 1.1, false, gl);
+    for (const x of [-W / 4, W / 4]) litWin(B.frame(x, H * .5, -F, Math.PI), .8, 1.0, false);
+  }
+  // 突き出し看板
+  if (S.blade !== false) {
+    const bx = W / 2 - .08, by = H + .42;
+    B.box(SHM.iron, .045, .045, .85, bx, by, F + .42);
+    B.add(SHM.iron, new THREE.TorusGeometry(.12, .015, 4, 12, Math.PI / 2), bx, by - .12, F + .12, Math.PI / 2);
+    for (const z of [F + .3, F + .8]) B.box(SHM.iron, .015, .08, .015, bx, by - .06, z);
+    const bt = textTex(256, 256, (c, w, h) => {
+      c.clearRect(0, 0, w, h); c.fillStyle = T.sd; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 6, 0, 7); c.fill();
+      c.lineWidth = 10; c.strokeStyle = T.sm; c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(w / 2, h / 2, w / 2 - 24, 0, 7); c.stroke();
+      c.fillStyle = T.sm; c.font = '900 120px "Zen Kaku Gothic New", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(sh.logo, w / 2, h / 2 + 6);
+    });
+    const bs = new THREE.Mesh(new THREE.PlaneGeometry(.62, .62), new THREE.MeshBasicMaterial({ map: bt, transparent: true, alphaTest: .5, side: THREE.DoubleSide, color: new THREE.Color(1.05, 1.05, 1.05), toneMapped: false }));
+    bs.position.set(bx, by - .4, F + .55); bs.rotation.y = Math.PI / 2; g.add(bs);
+  }
+  // 扉の両わきの鉢植えツリー
+  for (const s of [-1, 1]) {
+    const x = s * 1.08, z = F + .38;
+    B.add(SHM.pot, new THREE.CylinderGeometry(.21, .16, .36, 10), x, .18, z);
+    B.add(roofMat, new THREE.CylinderGeometry(.19, .19, .03, 10), x, .37, z);
+    [[.3, .55, .66], [.23, .45, .95], [.14, .36, 1.2]].forEach(([r, h, y]) => { B.add(SHM.green, new THREE.ConeGeometry(r, h, 7), x, y, z); B.add(roofMat, new THREE.ConeGeometry(r * .5, h * .35, 7), x, y + h * .34, z); });
+    for (let i = 0; i < 6; i++) { const t = i / 6, an = t * 9 + s, r = .27 * (1 - t * .8); const b = bulb(pick(['#ffd27a', '#ff5a4a', '#fff2c8']), .14); b.position.set(x + Math.cos(an) * r, .5 + t * .8, z + Math.sin(an) * r); g.add(b); }
+    props.push([x, z, .3]);
+  }
+  // ポップ（看板商品・A型スタンド）
+  {
+    const feat = sh.tabs[0].goods[0], pop = textTex(320, 400, popDraw(sh, feat));
+    const P = B.frame(W / 2 - .75, 0, F + 1.15, -.3), lean = .16;
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(.56, .7), new THREE.MeshLambertMaterial({ map: pop, emissive: 0x3a3a3a }));
+    st.position.set(0, .45, .08); st.rotation.x = -lean; put(st, P);
+    B.box(SHM.woodD, .6, .74, .03, 0, .43, -.08, 0, lean, 0, P);
+    props.push([W / 2 - .75, F + 1.15, .3]);
+  }
+  // 雪だまり
+  for (const [x, z, sx, sz] of [[-W / 2 - .12, F + .12, .5, .4], [W / 2 + .12, F + .12, .5, .4], [-W / 2 - .1, -F - .1, .6, .5], [W / 2 + .1, -F - .1, .6, .5], [-W / 2 - .15, 0, .35, .9], [W / 2 + .15, -.4, .35, .8]]) {
+    const sg = new THREE.SphereGeometry(1, 10, 6); sg.scale(sx, .22, sz); B.add(roofMat, sg, x, 0, z);
+  }
+
+  // ---- 店ごとの店先
+  const L0 = -W / 2;
+  if (sh.id === 'yoru') {
+    const vx = -W / 2 - .42, vz = F - .5;
+    B.box(shM(0x2a5ab8), .78, 1.8, .66, vx, .9, vz);
+    B.box(shM(0x1d2f6e), .82, .1, .7, vx, 1.85, vz);
+    B.box(roofMat, .8, .06, .68, vx, 1.92, vz);
+    const vf = new THREE.Mesh(new THREE.PlaneGeometry(.66, 1.6), new THREE.MeshBasicMaterial({ map: vendTex, color: new THREE.Color(1.05, 1.05, 1.1), toneMapped: false })); vf.position.set(vx, .95, vz + .335); g.add(vf);
+    props.push([vx, vz, .5]);
+    [[0x3a7ac8, F - .25], [0x3a9a5a, F - .72]].forEach(([c, z]) => {
+      const x = W / 2 + .3; B.box(shM(c), .4, .78, .4, x, .39, z); B.box(shM(0x1c2030), .44, .06, .44, x, .8, z); B.box(roofMat, .4, .05, .4, x, .85, z);
+    });
+    props.push([W / 2 + .3, F - .48, .45]);
+  } else if (sh.id === 'mugi') {
+    [[L0 + .45, F + .45], [L0 + .95, F + .8]].forEach(([x, z]) => {
+      B.add(SHM.wood, new THREE.CylinderGeometry(.26, .23, .62, 10), x, .31, z);
+      for (const y of [.12, .5]) B.add(SHM.iron, new THREE.CylinderGeometry(.27, .27, .04, 10), x, y, z);
+      B.add(SHM.wicker, new THREE.CylinderGeometry(.3, .22, .12, 10), x, .68, z);
+      for (let i = 0; i < 4; i++) { const bg = new THREE.SphereGeometry(.1, 8, 6); bg.scale(1.5, .7, .9); B.add(i % 2 ? SHM.bread : SHM.breadL, bg, x + (i - 1.5) * .12, .78, z + (i % 2 ? .06 : -.06), rand(-.4, .4)); }
+      props.push([x, z, .3]);
+    });
+  } else if (sh.id === 'belle') {
+    const x = L0 + .75, z = F + .5;
+    [[.95, .42, .55, 0, 0x6a3420], [.8, .36, .48, .15, 0x2a3a5a], [.55, .28, .36, -.2, 0x7a1f2a]].reduce((y, [w, h, d, r, c]) => {
+      const m = shM(c); B.box(m, w, h, d, x, y + h / 2, z, r);
+      for (const k of [-1, 1]) B.box(SHM.woodD, .07, h + .01, d + .01, x + Math.cos(r) * k * w * .28, y + h / 2, z - Math.sin(r) * k * w * .28, r);
+      B.box(SHM.brass, .14, .05, .05, x - Math.sin(r) * (d / 2 + .02), y + h * .62, z - Math.cos(r) * (d / 2 + .02) * -1, r);
+      return y + h;
+    }, 0);
+    props.push([x, z, .55]);
+    const cp = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.5), new THREE.MeshLambertMaterial({ map: carpetTex })); cp.rotation.x = -Math.PI / 2; cp.position.set(0, .012, F + 1.25); cp.receiveShadow = true; g.add(cp);
+  } else if (sh.id === 'fruit') {
+    const x = L0 + .85, cols = [SHM.red, SHM.orange, SHM.lime];
+    [[F + .95, .34], [F + .62, .6], [F + .3, .86]].forEach(([z, h], k) => {
+      B.box(SHM.wood, 1.2, h, .32, x, h / 2, z);
+      B.box(SHM.woodD, 1.22, .04, .33, x, h - .1, z);
+      for (let i = 0; i < 12; i++) B.add(cols[k], new THREE.SphereGeometry(k === 2 ? .085 : .075, 8, 6), x - .5 + (i % 6) * .2, h + .07, z - .07 + Math.floor(i / 6) * .14);
+      B.box(SHM.white, .18, .1, .01, x + .42, h - .06, z + .17, 0, -.2);
+    });
+    for (let i = 0; i < 9; i++) B.add(SHM.grape, new THREE.SphereGeometry(.05, 6, 5), W / 2 - .4 + (i % 3) * .07 - .07, 1.0 - Math.floor(i / 3) * .07, F + .45);
+    props.push([x, F + .62, .65]);
+  } else if (sh.id === 'fleur') {
+    const x = L0 + .85, fl = [SHM.red, SHM.white, SHM.pink, SHM.yellow];
+    [[F + .9, .22], [F + .55, .48]].forEach(([z, h], k) => {
+      B.box(SHM.wood, 1.3, h, .32, x, h / 2, z);
+      for (let j = 0; j < 3; j++) {
+        const bx = x - .42 + j * .42; B.add(SHM.metal, new THREE.CylinderGeometry(.15, .12, .3, 10), bx, h + .15, z);
+        const fm = fl[(j + k * 2) % fl.length];
+        for (let i = 0; i < 9; i++) B.add(i % 3 ? fm : SHM.greenL, new THREE.SphereGeometry(i % 3 ? .06 : .07, 6, 5), bx + rand(-.11, .11), h + .36 + rand(0, .18), z + rand(-.1, .1));
+      }
+    });
+    props.push([x, F + .7, .65]);
+  } else if (sh.id === 'miel') {
+    // 行列用のロープ
+    const posts = [[-1.45, F + 1.35], [-2.25, F + 1.35], [-2.25, F + .55]];
+    posts.forEach(([x, z]) => { B.add(SHM.brass, new THREE.CylinderGeometry(.03, .03, .9, 8), x, .45, z); B.add(SHM.brass, new THREE.CylinderGeometry(.13, .13, .03, 12), x, .015, z); B.add(SHM.brass, new THREE.SphereGeometry(.05, 8, 6), x, .92, z); props.push([x, z, .15]); });
+    for (let i = 0; i < posts.length - 1; i++) {
+      const [x0, z0] = posts[i], [x1, z1] = posts[i + 1];
+      const cv = new THREE.CatmullRomCurve3([new THREE.Vector3(x0, .85, z0), new THREE.Vector3((x0 + x1) / 2, .7, (z0 + z1) / 2), new THREE.Vector3(x1, .85, z1)]);
+      B.add(SHM.velvet, new THREE.TubeGeometry(cv, 12, .025, 5, false));
+    }
+    // 2階の壁のケーキ飾り
+    const cy = H + .3;
+    B.box(trimM, .95, .08, .5, 0, cy, F + .22);
+    [[.36, .26], [.27, .22], [.18, .2]].reduce((y, [r, h]) => {
+      B.add(SHM.white, new THREE.CylinderGeometry(r, r, h, 20), 0, y + h / 2, F + .3);
+      B.add(SHM.pink, new THREE.TorusGeometry(r, .035, 6, 24), 0, y + h - .02, F + .3, 0, Math.PI / 2);
+      return y + h;
+    }, cy + .04);
+    const ty = cy + .04 + .26 + .22 + .2;
+    for (let i = 0; i < 6; i++) { const an = i / 6 * Math.PI * 2; B.add(SHM.red, new THREE.SphereGeometry(.045, 8, 6), Math.cos(an) * .12, ty + .03, F + .3 + Math.sin(an) * .12); }
+    B.add(SHM.white, new THREE.CylinderGeometry(.022, .022, .18, 6), 0, ty + .09, F + .3);
+    const fl = bulb('#ffcf6a', .2); fl.position.set(0, ty + .22, F + .3); g.add(fl);
+  }
+
+  // 店先の光だまり
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(W, 3), new THREE.MeshBasicMaterial({ map: softTex, color: 0xfff0d0, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(0, .013, F + 1.4); g.add(pool);
+
+  B.flush(g);
+  boxes.push({ x: cx, z: cz, hw: W / 2 + .05, hd: D / 2 + .05, rot: psi });
+  g.updateMatrixWorld(true);
+  for (const [x, z, r] of props) { const p = g.localToWorld(new THREE.Vector3(x, 0, z)); colliders.push({ x: p.x, z: p.z, r }); }
+}
+
+SHOPS.forEach(buildShop2);
 
 /* ---------- 外周：街灯と電飾・入口のアーチ・ベンチ・小さなツリー ---------- */
 {
@@ -1978,7 +2713,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261203212310');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261203231422');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -6687,7 +7422,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203212310', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203231422', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -6952,7 +7687,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203212310', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203231422', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -7033,7 +7768,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261203212310';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261203231422';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -7227,7 +7962,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203212310', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203231422', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -7638,7 +8373,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203212310', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203231422', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -7978,7 +8713,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203212310', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203231422', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
