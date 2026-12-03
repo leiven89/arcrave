@@ -154,6 +154,16 @@
   body.eila #cutin .txt b{text-shadow:0 0 24px #b27bff,4px 4px 0 rgba(20,0,40,.85)}
   body.eila #cutin .txt small{color:#ffd84a}
   .ic.lu{background:linear-gradient(160deg,#3b2266,#0b0f2a)}
+  .ic.mi{background:linear-gradient(160deg,#1b2a66,#0a0f2a 55%,#4a1030)}
+  .ic.lock.mi-lock .sil{color:rgba(150,190,255,.6)}
+  .ic.lock.mi-lock .nm{font-size:10px;letter-spacing:.02em}
+  body.miko{--cy:#9cc4ff;--cy2:#ff7aa0;--line:rgba(156,196,255,.45)}
+  body.miko #decide{background:linear-gradient(120deg,rgba(40,60,160,.95),rgba(255,122,160,.92));color:#0a0820}
+  body.miko #info h1{text-shadow:0 0 18px rgba(156,196,255,.55)}
+  body.miko #cutin .band{background:linear-gradient(90deg,rgba(4,6,20,.97),rgba(20,32,90,.95) 45%,rgba(120,30,70,.92) 100%);box-shadow:0 0 0 3px #9cc4ff,0 0 40px rgba(255,122,160,.55)}
+  body.miko #cutin img{filter:drop-shadow(0 0 20px rgba(156,196,255,.85))}
+  body.miko #cutin .txt b{text-shadow:0 0 24px #9cc4ff,4px 4px 0 rgba(5,4,20,.85)}
+  body.miko #cutin .txt small{color:#ff9ab8}
   .ic.inv.lu-lock .sil{color:rgba(232,195,106,.55)}
   body.lucian{--cy:#e8c36a;--cy2:#7fe3ff;--line:rgba(232,195,106,.45)}
   body.lucian #decide{background:linear-gradient(120deg,rgba(20,26,58,.95),rgba(232,195,106,.95));color:#0b0f2a}
@@ -681,6 +691,7 @@ loader.load('./shino_lite.vrm', gltf => {
   loadFortuna();
   loadEila();
   loadLucian();
+  loadMiko();
   pbar.style.width = '100%'; lmsg.textContent = 'READY';
   setTimeout(() => document.getElementById('loading').classList.add('hide'), 300);
 }, e => { if (e.total) { const p = Math.round(e.loaded / e.total * 100); pbar.style.width = p + '%'; lmsg.textContent = `CHARACTER DATA … ${p}%`; } },
@@ -983,15 +994,17 @@ async function redeemInvite(code) {
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
 const EILA_OK = (() => { try { return !!localStorage.getItem('unlock_eila'); } catch (e) { return false; } })();
 const LUCIAN_OK = (() => { try { return !!localStorage.getItem('unlock_lucian'); } catch (e) { return false; } })();
+const MIKO_OK = (() => { try { return !!localStorage.getItem('unlock_miko'); } catch (e) { return false; } })();      // 月詠の社でドロップ
 const ROSTER = [
   { id: 'shino', name: '雪代しの', el: '❄', stars: 5, own: true },
   { id: 'karen', name: 'カレン', el: '♪', stars: 5, own: true }, { id: 'fortuna', name: 'フォルトゥナ', el: '♠', stars: 5, own: FORTUNA_OK, invite: true }, { id: 'eila', name: 'エイラ', el: '⚔', stars: 5, own: EILA_OK, invite: true },
-  { id: 'lucian', name: 'ルシアン', el: '★', stars: 5, own: LUCIAN_OK, invite: true }, { name: '？？？', el: '❄', stars: 3 }, { name: '？？？', el: '☾', stars: 4 }, { name: '？？？', el: '🔥', stars: 3 },
+  { id: 'lucian', name: 'ルシアン', el: '★', stars: 5, own: LUCIAN_OK, invite: true }, { name: '？？？', el: '❄', stars: 3 }, { id: 'miko', name: 'ミコ', el: '☾', stars: 5, own: MIKO_OK, drop: true }, { name: '？？？', el: '🔥', stars: 3 },
 ];
 const rosterEl = document.getElementById('roster');
 function cardHTML(c) {
   const icon = c.id === 'shino' ? iconURL : c.icon;
   if (c.own && icon) return `<img src="${icon}" alt=""><span class="st">${'★'.repeat(c.stars)}</span><span class="e">${c.el}</span><span class="nm">${c.name}</span>`;
+  if (c.drop && !c.own) return `<span class="sil">${c.el}</span><span class="st">${'★'.repeat(c.stars)}</span><span class="lk">🔒</span><span class="nm">月詠の社</span>`;
   if (c.invite && !c.own) return `<span class="sil">${c.el}</span><span class="st">${'★'.repeat(c.stars)}</span><span class="lk">🔒</span><span class="nm">招待限定</span>`;
   if (c.own) return `<span class="sil">${c.el}</span><span class="st">${'★'.repeat(c.stars)}</span><span class="ld">0%</span><span class="nm">${c.name}</span>`;
   return `<span class="sil">?</span><span class="st">${'★'.repeat(c.stars)}</span><span class="e">${c.el}</span><span class="lk">🔒</span><span class="nm">未所持</span>`;
@@ -1000,18 +1013,19 @@ function buildRoster() {
   ROSTER.forEach((c, i) => {
     const d = document.createElement('div'); c.card = d;
     const waiting = c.own && c.id !== 'shino' && !c.icon;
-    d.className = 'ic' + (c.own ? (c.id === 'karen' ? ' ka' : c.id === 'fortuna' ? ' fo' : c.id === 'eila' ? ' ei' : c.id === 'lucian' ? ' lu' : ' ur') : c.invite ? ' inv' + (c.id === 'eila' ? ' ei-lock' : c.id === 'lucian' ? ' lu-lock' : '') : ' lock') + (waiting ? ' lock wait' : '');
+    d.className = 'ic' + (c.own ? (c.id === 'karen' ? ' ka' : c.id === 'fortuna' ? ' fo' : c.id === 'eila' ? ' ei' : c.id === 'lucian' ? ' lu' : c.id === 'miko' ? ' mi' : ' ur') : c.drop ? ' lock mi-lock' : c.invite ? ' inv' + (c.id === 'eila' ? ' ei-lock' : c.id === 'lucian' ? ' lu-lock' : '') : ' lock') + (waiting ? ' lock wait' : '');
     d.innerHTML = cardHTML(c);
-    d.addEventListener('click', () => !c.own ? (c.invite ? openInvite() : toast('未所持のキャラクターです')) : c.id === 'karen' ? selectKaren(d) : c.id === 'fortuna' ? selectFortuna(d) : c.id === 'eila' ? selectEila(d) : c.id === 'lucian' ? selectLucian(d) : selectShino(d));
+    d.addEventListener('click', () => !c.own ? (c.invite ? openInvite() : c.id === 'miko' ? mikoLockedToast() : toast('未所持のキャラクターです')) : c.id === 'karen' ? selectKaren(d) : c.id === 'fortuna' ? selectFortuna(d) : c.id === 'eila' ? selectEila(d) : c.id === 'lucian' ? selectLucian(d) : c.id === 'miko' ? selectMiko(d) : selectShino(d));
     rosterEl.appendChild(d);
   });
 }
 let selected = false, appearT = -1, skill = null;
 const info = document.getElementById('info');
 function selectShino(el) {
-  if (skill || kFin || fFin || eFin || lFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin) return;
   if (active === 'eila') leaveEila();
   if (active === 'lucian') leaveLucian();
+  if (active === 'miko') leaveMiko();
   if (active === 'karen') leaveKaren();
   if (active === 'fortuna') leaveFortuna();
   active = 'shino'; charH = shinoH; setInfo('shino');
@@ -1060,6 +1074,7 @@ document.getElementById('decide').addEventListener('click', () => {
   if (active === 'fortuna') return fortunaDecide();
   if (active === 'eila') return eilaDecide();
   if (active === 'lucian') return lucianDecide();
+  if (active === 'miko') return mikoDecide();
   if (!selected || skill) return;
   skill = { t: 0, stage: 0 };
   appearT = -1; pillar.material.opacity = 0;
@@ -1635,7 +1650,7 @@ muteBtn.addEventListener('click', () => setMute(SND.on));
 
 /* ---------- 舞台の切り替え（しの：氷の舞台／カレン：暗転してスポットライト） ---------- */
 const nameTexOf = (text, col) => canvasTex(1024, 256, (g, w, h) => { g.font = '700 220px "Rajdhani", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = col; g.lineWidth = 3; g.strokeText(text, w / 2, h / 2 + 10); });
-const NAME_TEX = { shino: env.userData.nameMesh.material.map, karen: nameTexOf('KAREN', 'rgba(255,90,216,.6)'), fortuna: nameTexOf('FORTUNA', 'rgba(255,200,90,.6)'), eila: nameTexOf('EILA', 'rgba(178,123,255,.65)'), lucian: nameTexOf('LUCIAN', 'rgba(232,195,106,.6)') };
+const NAME_TEX = { shino: env.userData.nameMesh.material.map, karen: nameTexOf('KAREN', 'rgba(255,90,216,.6)'), fortuna: nameTexOf('FORTUNA', 'rgba(255,200,90,.6)'), eila: nameTexOf('EILA', 'rgba(178,123,255,.65)'), lucian: nameTexOf('LUCIAN', 'rgba(232,195,106,.6)'), miko: nameTexOf('MIKO', 'rgba(140,180,255,.65)') };
 const ringTexKaren = canvasTex(512, 512, g => {
   g.translate(256, 256); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 240, 0, Math.PI * 2); g.stroke();
   g.lineWidth = 2; for (const r of [214, 150, 110]) { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
@@ -1698,9 +1713,10 @@ function kStepAt(t) {
 const K_ARP = [69, 73, 76, 81, 85, 88];                                          // アルペジオ（上がっていく）
 const kAt = (x, y = .15) => new THREE.Vector3(x, y, 0);
 function selectKaren(el) {
-  if (skill || kFin || fFin || eFin || lFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin) return;
   if (active === 'eila') leaveEila();
   if (active === 'lucian') leaveLucian();
+  if (active === 'miko') leaveMiko();
   if (!karen) { toast('カレンを読み込み中です…'); return; }
   if (active === 'fortuna') leaveFortuna();
   document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
@@ -2165,13 +2181,13 @@ function modelIcon(model, root) {        // 顔アイコン（ほかのものを
   const em = model.expressionManager; em?.setValue('happy_mouth', .8); em?.setValue('brow_happy', .5); model.update(0);
   const cam = new THREE.PerspectiveCamera(20, renderer.domElement.width / renderer.domElement.height, .05, 50);
   cam.position.set(hp.x + .25, hp.y + .02, hp.z + 1.3); cam.lookAt(hp.x, hp.y - .02, hp.z);
-  const vis = [env, snow, magic, spotG, kRoot, fRoot, typeof eRoot !== 'undefined' ? eRoot : null, typeof lRoot !== 'undefined' ? lRoot : null, vrm?.scene].filter(Boolean).map(o => [o, o.visible]);
+  const vis = [env, snow, magic, spotG, kRoot, fRoot, typeof eRoot !== 'undefined' ? eRoot : null, typeof lRoot !== 'undefined' ? lRoot : null, typeof mRoot !== 'undefined' ? mRoot : null, vrm?.scene].filter(Boolean).map(o => [o, o.visible]);
   vis.forEach(([o]) => o.visible = false); deco.forEach(d => d.visible = false); root.visible = true;
   const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null;
   renderer.setClearColor(0x000000, 0); renderer.render(scene, cam);
   const src = renderer.domElement, Hh = src.height, W = src.width, cv = document.createElement('canvas'); cv.width = cv.height = 320;
   const side = Hh * .9; cv.getContext('2d').drawImage(src, (W - side) / 2, (Hh - side) / 2, side, side, 0, 0, 320, 320);
-  scene.background = bg; scene.fog = fog; vis.forEach(([o, v]) => o.visible = v); deco.forEach(d => d.visible = true); root.visible = (root === fRoot && active === 'fortuna') || (root === eRoot && active === 'eila') || (typeof lRoot !== 'undefined' && root === lRoot && active === 'lucian');
+  scene.background = bg; scene.fog = fog; vis.forEach(([o, v]) => o.visible = v); deco.forEach(d => d.visible = true); root.visible = (root === fRoot && active === 'fortuna') || (root === eRoot && active === 'eila') || (typeof lRoot !== 'undefined' && root === lRoot && active === 'lucian') || (typeof mRoot !== 'undefined' && root === mRoot && active === 'miko');
   em?.setValue('happy_mouth', 0); em?.setValue('brow_happy', 0);
   return cv.toDataURL('image/png');
 }
@@ -2205,9 +2221,10 @@ function loadFortuna() {
   err => { console.error(err); if (c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = 'ERROR'; } });
 }
 function selectFortuna(el) {
-  if (skill || kFin || fFin || eFin || lFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin) return;
   if (active === 'eila') leaveEila();
   if (active === 'lucian') leaveLucian();
+  if (active === 'miko') leaveMiko();
   if (!fortuna) { toast('フォルトゥナを読み込み中です…'); return; }
   if (active === 'karen') leaveKaren();
   document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
@@ -2447,9 +2464,10 @@ function loadEila() {
   err => { console.error(err); if (c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = 'ERROR'; } });
 }
 function selectEila(el) {
-  if (skill || kFin || fFin || eFin || lFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin) return;
   if (!eila) { toast('エイラを読み込み中です…'); return; }
   if (active === 'lucian') leaveLucian();
+  if (active === 'miko') leaveMiko();
   if (active === 'karen') leaveKaren();
   if (active === 'fortuna') leaveFortuna();
   document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
@@ -2610,7 +2628,7 @@ function loadLucian() {
   err => { console.error(err); if (c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = 'ERROR'; } });
 }
 function selectLucian(el) {
-  if (skill || kFin || fFin || eFin || lFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin) return;
   if (!lucian) { toast('ルシアンを読み込み中です…'); return; }
   if (active === 'karen') leaveKaren();
   if (active === 'fortuna') leaveFortuna();
@@ -2689,6 +2707,182 @@ function lucianTick(dt, rdt, t) {
   lTrayTick();
 }
 
+/* =====================================================================
+   月狐ミコ（★5・「月詠の社」のクリアで、確率＋天井で仲間になる）
+   ：青い狐火の輪から現れ、ちょこんとお辞儀。決定で「満月神楽」（背後に満月がのぼり、狐火が舞う）
+   ・モデルは _miko/miko_lite.vrm。狐面（ミコ柄）を頭の横につけている
+   ===================================================================== */
+const MIKO_URL = './_miko/miko_lite.vrm';
+let miko = null, mikoH = 1.6, mBaseHipsY = 0, mShow = null, mFin = null, mMoon = null, mFires = [];
+const mRoot = new THREE.Group(); mRoot.visible = false; scene.add(mRoot);
+const mbn = n => miko.humanoid.getNormalizedBoneNode(n);
+const M_STAND = {
+  hips: [0, 0, 0], spine: [.03, 0, 0], chest: [0, 0, 0], neck: [0, 0, 0], head: [.02, -.06, .06],
+  rightUpperArm: [.25, .2, 1.12], rightLowerArm: [0, 1.0, 0], rightHand: [0, .2, 0],
+  leftUpperArm: [.25, -.2, -1.12], leftLowerArm: [0, -1.0, 0], leftHand: [0, -.2, 0],
+  leftUpperLeg: [0, 0, -.03], leftLowerLeg: [.05, 0, 0], rightUpperLeg: [0, 0, .03], rightLowerLeg: [.05, 0, 0],
+};
+const M_BOW = { ...M_STAND, spine: [.28, 0, 0], chest: [.1, 0, 0], head: [.25, 0, 0] };
+const M_DANCE = { ...M_STAND, head: [-.12, .1, -.08], rightUpperArm: [-.2, -.2, -1.05], rightLowerArm: [0, .9, 0], leftUpperArm: [.1, -.5, -.75], leftLowerArm: [0, -1.2, 0] };       // 片手を高く、鈴を鳴らす
+const M_PRAY = { ...M_STAND, head: [.18, 0, 0], rightUpperArm: [.9, .55, .95], rightLowerArm: [0, 1.75, 0], leftUpperArm: [.9, -.55, -.95], leftLowerArm: [0, -1.75, 0] };       // 胸の前で手を合わせる
+function mApply(P, t) {
+  for (const n in P) { const b = mbn(n); if (b) b.rotation.set(P[n][0], P[n][1], P[n][2]); }
+  mbn('hips').position.y = mBaseHipsY + Math.sin(t * 1.8) * .005;
+  mbn('spine').rotation.z += Math.sin(t * .9) * .02;
+  mbn('head').rotation.z += Math.sin(t * .9 + .5) * .03;
+}
+function mFace(happy = 0, relaxed = 0, surprised = 0) { const em = miko.expressionManager; if (!em) return; em.setValue('happy', happy); em.setValue('relaxed', relaxed); em.setValue('surprised', surprised); }
+// 鈴と狐火の音（WebAudio で作る）
+function mBell(t0 = 0) {
+  const ac = audio(); if (!ac) return; const t = ac.currentTime + t0;
+  for (const [f, v] of [[1568, .16], [2350, .09], [3140, .05], [4700, .03]]) tone('sine', f, t, 1.4, v);
+  for (const [f, v] of [[1580, .1], [2365, .06]]) tone('sine', f, t + .09, 1.1, v);
+}
+function mSwoosh(t0 = 0) { const ac = audio(); if (!ac) return; hiss(ac.currentTime + t0, .7, .18, 'bandpass', 900, .8); }
+// 背後の満月・まわりの狐火
+function mMakeMoon() {
+  const tex = canvasTex(256, 256, (c, w, h) => { const m = w / 2, g = c.createRadialGradient(m, m, 0, m, m, 128); g.addColorStop(0, 'rgba(255,250,235,1)'); g.addColorStop(.42, 'rgba(255,238,200,1)'); g.addColorStop(.5, 'rgba(255,220,170,.55)'); g.addColorStop(.7, 'rgba(180,200,255,.15)'); g.addColorStop(1, 'rgba(120,150,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  s.visible = false; scene.add(s); return s;
+}
+function mMakeFires() {
+  const tex = canvasTex(64, 128, (c, w, h) => { const g = c.createRadialGradient(32, 84, 2, 32, 76, 40); g.addColorStop(0, 'rgba(230,245,255,1)'); g.addColorStop(.35, 'rgba(110,180,255,.9)'); g.addColorStop(1, 'rgba(60,90,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(32, 4); c.quadraticCurveTo(62, 70, 32, 124); c.quadraticCurveTo(2, 70, 32, 4); c.fill(); });
+  const out = [];
+  for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.scale.set(.16, .3, 1); s.visible = false; scene.add(s); out.push(s); }
+  return out;
+}
+// 狐面（ミコ柄）を頭の横に
+const M_MASK_FIT = { s: .88, side: [.068, .056, -.04, -.2, 1.2, .3] };
+function mMask(v) {
+  const head = v.humanoid.getRawBoneNode('head'); if (!head) return;
+  new GLTFLoader().loadAsync('_miko/fox_mask_miko.glb').then(g => {
+    const m = g.scene; m.traverse(o => { if (o.isMesh && o.material.map) { o.material.emissive.set(0xffffff); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .22; } });
+    const sc = v.scene, op = sc.position.clone(), orr = sc.rotation.clone(), rp = mRoot.position.clone(), rr = mRoot.rotation.clone();
+    sc.position.set(0, 0, 0); sc.rotation.set(0, 0, 0); mRoot.position.set(0, 0, 0); mRoot.rotation.set(0, 0, 0); mRoot.updateMatrixWorld(true);
+    const eL = v.humanoid.getRawBoneNode('leftEye'), eR = v.humanoid.getRawBoneNode('rightEye');
+    const mid = eL && eR ? eL.getWorldPosition(new THREE.Vector3()).add(eR.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5) : head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .06, .05));
+    const holder = new THREE.Group(); holder.position.copy(mid); scene.add(holder); head.attach(holder);
+    sc.position.copy(op); sc.rotation.copy(orr); mRoot.position.copy(rp); mRoot.rotation.copy(rr); mRoot.updateMatrixWorld(true);
+    const a = M_MASK_FIT.side; m.position.set(a[0], a[1], a[2]); m.rotation.set(a[3], a[4], a[5]); m.scale.setScalar(M_MASK_FIT.s); holder.add(m);
+  }).catch(e => console.warn('mask', e));
+}
+function loadMiko() {
+  const c = ROSTER.find(r => r.id === 'miko'); if (!c || !c.own) return;
+  loader.load(MIKO_URL, gltf => {
+    miko = gltf.userData.vrm;
+    VRMUtils.removeUnnecessaryVertices(gltf.scene);
+    VRMUtils.combineSkeletons ? VRMUtils.combineSkeletons(gltf.scene) : VRMUtils.removeUnnecessaryJoints?.(gltf.scene);
+    VRMUtils.rotateVRM0(miko);
+    miko.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    mRoot.add(miko.scene);
+    const box = new THREE.Box3().setFromObject(miko.scene);
+    mikoH = box.max.y - box.min.y;
+    miko.scene.position.y = 0.121 - box.min.y;
+    mBaseHipsY = mbn('hips').position.y;
+    if (miko.lookAt) miko.lookAt.target = lookTarget;
+    miko.springBoneManager?.joints?.forEach(j => { j.center = miko.scene; });
+    mApply(M_STAND, 0); miko.update(0);
+    mMask(miko);
+    c.icon = modelIcon(miko, mRoot);
+    mMoon = mMakeMoon(); mFires = mMakeFires();
+    if (c.card) { c.card.classList.remove('lock', 'wait'); c.card.innerHTML = cardHTML(c); }
+  }, e => { if (e.total && c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = Math.round(e.loaded / e.total * 100) + '%'; } },
+  err => { console.error(err); if (c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = 'ERROR'; } });
+}
+function mikoLockedToast() {
+  let p = 0, n = 0; try { p = Number(localStorage.getItem('miko_pity')) || 0; n = Number(localStorage.getItem('shrine_clears')) || 0; } catch (e) {}
+  toast(`ダンジョン「月詠の社」のクリアで出会えます（10%・あと${Math.max(1, 10 - p)}回で確定）`);
+}
+function selectMiko(el) {
+  if (skill || kFin || fFin || eFin || lFin || mFin) return;
+  if (!miko) { toast('ミコを読み込み中です…'); return; }
+  if (active === 'karen') leaveKaren();
+  if (active === 'fortuna') leaveFortuna();
+  if (active === 'eila') leaveEila();
+  if (active === 'lucian') leaveLucian();
+  document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
+  document.getElementById('prompt').classList.add('hide');
+  setInfo('miko'); info.classList.remove('hidden');
+  document.querySelectorAll('.stat .b i').forEach(i => { i.style.width = '0'; requestAnimationFrame(() => setTimeout(() => i.style.width = i.dataset.w + '%', 60)); });
+  document.getElementById('toLobby').classList.remove('show');
+  appearT = -1; pillar.material.opacity = 0; palmK = 0; palmFlake.visible = false;
+  if (vrm) vrm.scene.visible = false;
+  active = 'miko'; document.body.classList.add('miko');
+  charH = mikoH; focus.set(0, 0, 0); mRoot.visible = true; mRoot.rotation.y = 0;
+  env.userData.nameMesh.material.map = NAME_TEX.miko; env.userData.nameMesh.material.opacity = 0;
+  pillar.material.color.copy(glow(.6, 1.0, 2.2));
+  ringMat.color.copy(glow(.7, 1.1, 2.4)); ringMat.opacity = .5;
+  setShot('normal'); setFace({}); flash(.4, .35); mSwoosh();
+  mShow = { t: 0 };
+  selected = true;
+}
+function leaveMiko() {
+  mShow = mFin = null; active = null; mRoot.visible = false; if (mMoon) mMoon.visible = false; mFires.forEach(f => f.visible = false);
+  pillar.material.opacity = 0; pillar.material.color.copy(glow(.35, 1.1, 1.6)); camWide = 0; focus.y = 0;
+  document.body.classList.remove('miko', 'skill'); cutin.classList.remove('on'); cutRestore(); timeScale = 1;
+  env.userData.nameMesh.material.map = NAME_TEX.shino;
+  ringMat.map = ringTexShino; ringMat.color.copy(glow(.4, 1.6, 2.2)); ringMat.opacity = .55;
+  charH = shinoH; focus.set(0, 0, 0); setFace({});
+}
+function mikoDecide() {
+  if (mFin || mShow) return;
+  mFin = { t: 0 }; document.body.classList.add('skill');
+}
+const mAt = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), mRoot.rotation.y);
+const mSS = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+function mBlend(A, B, k) { const o = {}; for (const n in A) o[n] = A[n].map((v, i) => v + ((B[n] || A[n])[i] - v) * k); return o; }
+function mFiresTick(t, k, H) {
+  mFires.forEach((f, i) => {
+    f.visible = mRoot.visible && k > .01;
+    const a = t * .9 + i / mFires.length * Math.PI * 2, r = .75 + Math.sin(t * 2 + i) * .05;
+    f.position.copy(mAt(Math.cos(a) * r, H * (.35 + .25 * k) + Math.sin(t * 3 + i * 1.7) * .08, Math.sin(a) * r));
+    const s = (.7 + .3 * Math.sin(t * 9 + i)) * k; f.scale.set(.16 * s, .3 * s, 1);
+  });
+}
+function mikoTick(dt, rdt, t) {
+  let P = M_STAND, face = [.45, 0, 0], fireK = .55;
+  const H = mikoH;
+  if (mShow) {                         // 登場：青い光柱 → 狐火がまわる → ちょこんとお辞儀 → あいさつ
+    const s = mShow; s.t += rdt;
+    const cross = x => s.t - rdt < x && s.t >= x;
+    pillar.material.opacity = s.t < .1 ? s.t * 5 : Math.max(0, .5 - (s.t - .1) * 1.2); pillar.scale.set(1 - s.t * .5, 1, 1 - s.t * .5);
+    mRoot.visible = s.t > .12;
+    P = mBlend(M_STAND, M_BOW, mSS((s.t - .5) / .3) * (1 - mSS((s.t - 1.2) / .35)));
+    fireK = mSS(s.t / .6) * .55;
+    if (cross(.2)) { burstShock(1.4, .45); mBell(); }
+    if (cross(1.4)) say('きみが、新しい遊び相手？ ……ふふっ。いなくならないでね。', 4.4);
+    env.userData.nameMesh.material.opacity = Math.min(.9, Math.max(0, (s.t - .6) * 1.5));
+    if (s.t > 1.8) { mShow = null; pillar.material.opacity = 0; }
+  } else if (mFin) {                   // 決定：手を合わせる → カットイン → 満月がのぼる → 鈴を鳴らして舞う
+    const f = mFin; f.t += rdt;
+    const cross = x => f.t - rdt < x && f.t >= x;
+    P = f.t < 1.2 ? mBlend(M_STAND, M_PRAY, mSS(f.t / .3)) : f.t < 3.2 ? mBlend(M_PRAY, M_DANCE, mSS((f.t - 1.2) / .3)) : mBlend(M_DANCE, M_STAND, mSS((f.t - 3.2) / .5));
+    face = f.t < 1.2 ? [0, .6, 0] : [.6, 0, 0];
+    fireK = .55 + mSS((f.t - 1.2) / .6) * .9 * (1 - mSS((f.t - 3.4) / .5));
+    if (cross(.3)) { setCut('AWAKEN', '満月神楽', 'FULL MOON KAGURA', ROSTER.find(r => r.id === 'miko').icon); cutin.classList.remove('on'); void cutin.offsetWidth; cutin.classList.add('on'); timeScale = .2; mBell(); }
+    if (cross(1.2)) { cutin.classList.remove('on'); timeScale = 1; mMoon.visible = true; flash(.35, .4); mSwoosh(); }
+    if (mMoon.visible) { const k = mSS((f.t - 1.2) / .8), o = 1 - mSS((f.t - 3.4) / .5); mMoon.position.copy(mAt(-.15, H * (.5 + .55 * k), -2.2)); mMoon.scale.setScalar(1.5 * (.6 + .4 * k)); mMoon.material.opacity = o * .7; if (f.t > 3.9) mMoon.visible = false; }
+    if (cross(1.5)) say('満ちよ、月。……いっしょに、遊ぼ！', 2.6);
+    if (cross(2.2)) { mBell(); burstShock(2.6, .6); }
+    if (cross(2.7)) mBell(.0);
+    if (f.t > 4.0) {
+      mFin = null; document.body.classList.remove('skill'); cutRestore();
+      document.getElementById('toLobby').classList.add('show');
+      toast('月狐ミコ をパートナーに決定しました');
+      try { localStorage.setItem('partner', 'miko'); } catch (e) {}
+    }
+  }
+  mApply(P, t);
+  mFiresTick(t, fireK, H);
+  miko.humanoid.getRawBoneNode('head').getWorldPosition(headPos);
+  (miko.humanoid.getRawBoneNode('upperChest') || miko.humanoid.getRawBoneNode('chest')).getWorldPosition(chestPos);
+  updateCamera(t, rdt);
+  updateFace(rdt, miko);
+  mFace(...face);
+  miko.update(rdt);
+}
+window.__miko = () => ({ mShow, mFin, active, miko: !!miko, decide: mikoDecide });
+
 /* ---------- 右パネルの中身 ---------- */
 const CHARS = {
   shino: { rar: 'UR', stars: 5, el: '❄', role: '氷属性 ／ アタッカー', name: '雪代 <span>しの</span>', ep: '凍晶のオペレーター ── SHINO YUKISHIRO',
@@ -2706,6 +2900,9 @@ const CHARS = {
   lucian: { rar: 'UR', stars: 5, el: '★', role: '星属性 ／ バトラー', name: 'ルシアン・<span>アステル</span>', ep: '星を操るエセ執事 ── LUCIAN ASTEL',
     stats: [['HP', 70, '8,410'], ['ATK', 86, '3,620'], ['DEF', 60, '1,760'], ['SPD', 76, '134']],
     skill: 'イベント・ホライズン', skillEn: 'EVENT HORIZON', skillTxt: '辺りを夜で覆い、ブラックホールで敵を吸い寄せて連続ダメージ。指を鳴らした瞬間、まとめて消し飛ばす。このときだけ、執事の敬語が消える。' },
+  miko: { rar: 'UR', stars: 5, el: '☾', role: '月属性 ／ サポート', name: '月狐 <span>ミコ</span>', ep: '遊び相手を待つ狐の巫女 ── MIKO // MOON FOX',
+    stats: [['HP', 68, '8,260'], ['ATK', 64, '2,910'], ['DEF', 66, '1,880'], ['SPD', 82, '146']],
+    skill: '満月神楽', skillEn: 'FULL MOON KAGURA', skillTxt: '満月を呼び、まわりの仲間をまとめて全回復（倒れた仲間は起き上がる）。月光が敵を焼き、使い魔の子狐が九尾になって狐火を放つ。狐面を顔につけると舞は「攻」、横につけると「癒」に変わる。' },
 };
 function setInfo(id) {
   const c = CHARS[id];
@@ -2719,8 +2916,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261201133715');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261201133715');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261203191441');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261203191441');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================
@@ -2754,6 +2951,7 @@ function tick(rdt) {
     else if (active === 'fortuna' && fortuna) fortunaTick(dt, rdt, simT);
     else if (active === 'eila' && eila) eilaTick(dt, rdt, simT);
     else if (active === 'lucian' && lucian) lucianTick(dt, rdt, simT);
+    else if (active === 'miko' && miko) mikoTick(dt, rdt, simT);
     else {
       if (shot !== 'normal') setShot('normal');
       updateCamera(simT, rdt);

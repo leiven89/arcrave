@@ -33,7 +33,7 @@
   .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
   /* 画面上のボタン */
   #hud{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;z-index:5}
-  #hud button,#hud a{font:700 12px var(--jp);color:var(--ink);background:rgba(20,8,14,.6);border:1px solid rgba(255,215,122,.4);border-radius:4px;padding:8px 12px;cursor:pointer;text-decoration:none;backdrop-filter:blur(4px)}
+  #hud button,#hud a,#hud select{font:700 12px var(--jp);color:var(--ink);background:rgba(20,8,14,.6);border:1px solid rgba(255,215,122,.4);border-radius:4px;padding:8px 12px;cursor:pointer;text-decoration:none;backdrop-filter:blur(4px)}
   #hud button:hover,#hud a:hover{border-color:var(--gold)}
   #hud [hidden]{display:none}
   #endmenu{position:fixed;left:50%;bottom:calc(min(9vh,9vw) + 18px);transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto;opacity:0;transition:opacity .6s;z-index:5}
@@ -178,10 +178,11 @@
 <div id="help">移動：床タップ・ドラッグ・WASD　技：右下のボタン（J 攻撃 / U I O 技 / K 長押しで溜め / L 覚醒）</div>
 <div id="endmenu"><button class="btn" id="again" type="button">もう一度見る</button><button class="btn sub" id="towalk" type="button">カジノを歩く</button></div>
 <div id="hud">
+  <select id="skin" aria-label="スキン"></select>
   <button id="snd" type="button" aria-pressed="true">音：ON</button>
   <button id="replay" type="button" hidden>PVを見る</button>
   <button id="skip" type="button" hidden>スキップ</button>
-  <a href="lobby.html?v=20261201133715">ロビーへ</a>
+  <a href="lobby.html?v=20261203191441">ロビーへ</a>
 </div>
 <div id="gate" class="layer">
   <div class="gbox">
@@ -213,6 +214,35 @@ const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
 const SNAP_T = Q.has('t') ? Number(Q.get('t')) : null;     // ?t=8.5 … その時刻の1コマだけ描く（確認用）
 const SNAP_WALK = Q.get('mode') === 'walk';
+// スキン（?skin=gold など）。切り替えると、そのスキンでカジノを歩く画面から始める
+const SKINS = {
+  // [表示名, モデル, 変え方]  hide＝消す部品（hat 帽子・cards 腰のカード）／gold＝色だけ金にする
+  normal: ['いつもの', './fortuna.vrm'],
+  gold: ['ゴールド（試作）', './fortuna_lite.vrm', { gold: true }],
+  xmas: ['クリスマス', './_skins/fortuna_xmas_tripo_hat_cards.vrm', { hide: ['hat', 'cards'] }],
+  xmas_hat: ['クリスマス＋帽子', './_skins/fortuna_xmas_tripo_hat_cards.vrm', { hide: ['cards'] }],
+  xmas_cards: ['クリスマス＋カード', './_skins/fortuna_xmas_tripo_hat_cards.vrm', { hide: ['hat'] }],
+  xmas_hat_cards: ['クリスマス＋帽子＋カード', './_skins/fortuna_xmas_tripo_hat_cards.vrm', {}],
+};
+const PARTS = { hat: /^(Hat|Blue_feather|Gold_band|Ribbon_bow)/, cards: /^(Black_card_face|Card_gold_edge|Spade)/ };
+// ゴールド：tools/make_fortuna_gold.py と同じ色（テクスチャは _skins/gold/ に書き出したもの）
+const SKIN_GOLD = {
+  tex: { Material_upper_body: './_skins/gold/upper.jpg', Material_lower_body: './_skins/gold/lower.jpg', Material_hair: './_skins/gold/hair.jpg', Material_accessories: './_skins/gold/accessories.jpg' },
+  flat: { 'Ebony satin': [.0732, .0245, .0031], 'Sapphire feathers': [.6921, .3185, .022], 'Antique gold': [.89, .3424, .0174], 'Violet ribbon': [.2633, .0835, .0049] },
+};
+// スキンは開発中の確認用：手元（localhost）で開いたときだけ選べる。公開版のページには出さない（スキンのファイルも公開版には無い）
+const DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const HQ = new URLSearchParams(location.hash.slice(1));      // #skin=gold&start=walk（ファイルで開いたときも使える）
+const wantSkin = HQ.get('skin') || Q.get('skin');
+const SKIN = DEV && SKINS[wantSkin] ? wantSkin : 'normal';
+const START_WALK = (HQ.get('start') || Q.get('start')) === 'walk';
+{
+  const sel = $('skin'); if (!DEV) sel.remove();
+  for (const k in SKINS) { const o = document.createElement('option'); o.value = k; o.textContent = 'スキン：' + SKINS[k][0]; sel.appendChild(o); }
+  sel.value = SKIN;
+  // ページを読み直さずに、その場でモデルを入れ替える（スマホでファイルとして開くと、読み直しができないため）
+  sel.onchange = () => { sel.disabled = true; history.replaceState(null, '', '#skin=' + sel.value + '&start=walk'); swapSkin(sel.value, () => { sel.disabled = false; }); };
+}
 // 録画モード（?rec=1）：動画に書き出すため、絵・文字の動き・タイマー・音を同じ時計（recClock）で1コマずつ進める
 const REC = Q.has('rec'), REC_FPS = 30, REC_DUR = 50;
 let recClock = 0;
@@ -734,10 +764,11 @@ const hat = { pivot: new THREE.Object3D(), inner: new THREE.Group(), src: null, 
 hat.pivot.matrixAutoUpdate = false; hat.pivot.add(hat.inner); scene.add(hat.pivot);
 const bone = n => vrm.humanoid.getNormalizedBoneNode(n);
 const loader = new GLTFLoader(); loader.register(p => new VRMLoaderPlugin(p));
-loader.load('./fortuna.vrm', gltf => {
+function setupVrm(gltf, key) {
   vrm = gltf.userData.vrm;
   VRMUtils.removeUnnecessaryVertices(gltf.scene);
   VRMUtils.rotateVRM0(vrm);
+  applySkin(vrm, SKINS[key][2] || {});
   vrm.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   scene.add(vrm.scene);
   vrm.scene.position.y = DAIS_Y;
@@ -764,15 +795,55 @@ loader.load('./fortuna.vrm', gltf => {
   vrm.springBoneManager?.joints?.forEach(j => { j.center = vrm.scene; });
   vrm.springBoneManager?.setInitState?.();
   if (vrm.lookAt) vrm.lookAt.target = lookObj;
+}
+function swapSkin(key, done) {
+  loader.load(SKINS[key][1], gltf => {
+    const old = vrm, pos = old.scene.position.clone(), rotY = old.scene.rotation.y;
+    scene.remove(old.scene); VRMUtils.deepDispose?.(old.scene);
+    for (const m of [...hat.inner.children]) hat.inner.remove(m);
+    hat.rel = null; hat.mode = 'head'; hat.from = null;
+    setupVrm(gltf, key);
+    vrm.scene.position.copy(pos); vrm.scene.rotation.y = rotY;
+    if (mode !== 'walk') startWalk(); else { resetSkills?.(); vrm.springBoneManager?.reset?.(); }
+    done?.();
+  }, undefined, err => { console.error(err); alert('スキンの読み込みに失敗しました：' + err.message); done?.(); });
+}
+loader.load(SKINS[SKIN][1], gltf => {
+  setupVrm(gltf, SKIN);
   $('bar').firstChild.style.width = '100%';
   $('gmsg').textContent = '準備ができました。音が出ます。';
   $('go').disabled = false;
   makeFaceShot();
   if (SNAP_T !== null) snapshot(SNAP_T);
   else if (SNAP_WALK) { startWalk(); for (let i = 0; i < 60; i++) update(1 / 60); render(); window.__ready = true; }
+  else if (START_WALK) startWalk();
 }, e => { if (e.total) $('bar').firstChild.style.width = Math.round(e.loaded / e.total * 100) + '%'; },
 err => { console.error(err); $('gmsg').textContent = '読み込みに失敗しました：' + err.message; });
 const lookObj = new THREE.Object3D(); scene.add(lookObj);
+function applySkin(v, opt) {
+  // 部品を消す（帽子・カード）。帽子を消したスキンでは、ハットトリックで投げる帽子も無くなる
+  const rm = [];
+  for (const k of opt.hide || []) v.scene.traverse(o => { if (o.isMesh && PARTS[k].test(o.name)) rm.push(o); });
+  for (const o of rm) o.parent?.remove(o);
+  if (!opt.gold) return;
+  const tl = new THREE.TextureLoader(), cache = {};
+  const lin = c => new THREE.Color().setRGB(c[0], c[1], c[2]);
+  v.scene.traverse(o => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) {
+      if (!m || m.userData.goldDone) continue; m.userData.goldDone = true;
+      const url = SKIN_GOLD.tex[m.name];
+      if (url && m.map) {
+        const t = cache[url] ||= tl.load(url); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = m.map.wrapS; t.wrapT = m.map.wrapT;
+        m.map = t; if ('shadeMultiplyTexture' in m && m.shadeMultiplyTexture) m.shadeMultiplyTexture = t;
+      }
+      const f = SKIN_GOLD.flat[m.name];
+      if (f) { m.color?.copy(lin(f)); m.shadeColorFactor?.copy(lin(f.map(x => x * .55))); }
+      if (m.name !== 'Material_head' && m.parametricRimColorFactor) { m.parametricRimColorFactor.setRGB(1, .72, .25); m.parametricRimFresnelPowerFactor = 3; m.parametricRimLiftFactor = .05; }
+      m.needsUpdate = true;
+    }
+  });
+}
 
 /* =====================================================================
    ポーズ：腕は2関節のIK、ほかは骨の回転

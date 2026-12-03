@@ -119,6 +119,7 @@
   #dungeon .ic{font-size:20px;color:#9fe8ff;text-shadow:0 0 10px #3ab8ff}
   #dungeon .t b{display:block;font-size:17px;font-weight:900;letter-spacing:.2em;line-height:1.1}
   #dungeon .t small{display:block;font-family:var(--en);font-size:9px;letter-spacing:.4em;color:var(--cy)}
+  #soc .btn.shrine{background:linear-gradient(90deg,#3a1030,#6a1d3c);box-shadow:inset 0 0 0 1px rgba(255,140,170,.6),0 0 14px rgba(255,90,140,.25)}
   #dungeon .nm{margin-left:auto;font-size:11px;font-weight:700;color:#cfe9ff;opacity:.85}
   .gb{height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:20px;text-align:center}
   .gb b{font-size:11px;font-weight:700}
@@ -332,20 +333,20 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261201133715">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261203191441">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
     </button>
     <button id="dungeon" class="panel tap">
-      <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">氷晶の地下迷宮</span>
+      <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">地下迷宮 ／ 月詠の社</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261201133715">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261201133715">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap" data-href="select.html?v=20261203191441">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261203191441">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
       <button class="gb panel tap soon" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261201133715">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261203191441">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -541,8 +542,8 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261201133715"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261201133715"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261203191441"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261203191441"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
@@ -563,18 +564,20 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261201133715'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261203191441'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
 const EILA_OK = (() => { try { return !!localStorage.getItem('unlock_eila'); } catch (e) { return false; } })();     // エイラも招待コードで解放
 const LUCIAN_OK = (() => { try { return !!localStorage.getItem('unlock_lucian'); } catch (e) { return false; } })();     // ルシアンも招待コードで解放
-const PARTNER = (() => { try { const p = localStorage.getItem('partner'); return p === 'karen' ? 'karen' : p === 'fortuna' && FORTUNA_OK ? 'fortuna' : p === 'eila' && EILA_OK ? 'eila' : p === 'lucian' && LUCIAN_OK ? 'lucian' : 'shino'; } catch (e) { return 'shino'; } })();
-const chOf = c => c === 'karen' || c === 'fortuna' || c === 'eila' || c === 'lucian' ? c : 'shino';
+const MIKO_OK = (() => { try { return !!localStorage.getItem('unlock_miko'); } catch (e) { return false; } })();     // ミコは「月詠の社」でドロップ
+const PARTNER = (() => { try { const p = localStorage.getItem('partner'); return p === 'miko' && MIKO_OK ? 'miko' : p === 'karen' ? 'karen' : p === 'fortuna' && FORTUNA_OK ? 'fortuna' : p === 'eila' && EILA_OK ? 'eila' : p === 'lucian' && LUCIAN_OK ? 'lucian' : 'shino'; } catch (e) { return 'shino'; } })();
+const chOf = c => c === 'karen' || c === 'fortuna' || c === 'eila' || c === 'lucian' || c === 'miko' ? c : 'shino';
 document.documentElement.classList.toggle('karen', PARTNER === 'karen');
 document.documentElement.classList.toggle('fortuna', PARTNER === 'fortuna');
 document.documentElement.classList.toggle('eila', PARTNER === 'eila');
 document.documentElement.classList.toggle('lucian', PARTNER === 'lucian');
+document.documentElement.classList.toggle('miko', PARTNER === 'miko');
 
 /* ---------- オンライン共通：プレイヤーID・フレンド・パーティ・メッセージ ----------
    通信はタイトル画面（親フレーム）が受け持つ。ここでは自分の状態 x を presence に載せ、
@@ -693,7 +696,7 @@ function socSave() { SOC.L.set('arc_friends', SOC.friends); SOC.SS.set('arc_part
 function socX() {
   const p = SOC.party, now = Date.now();
   SOC.mb = SOC.mb.filter(m => now - m.at < 90000).slice(-8);          // 古いメッセージは片付ける
-  return { pid: SOC.pid, t: SOC.tab, nm: SOC.myName.slice(0, 16), pt: p ? { id: p.id, lead: p.lead, ...(p.lead === SOC.pid ? { m: p.m, go: p.go || 0 } : {}) } : null, mb: SOC.mb };
+  return { pid: SOC.pid, t: SOC.tab, nm: SOC.myName.slice(0, 16), pt: p ? { id: p.id, lead: p.lead, ...(p.lead === SOC.pid ? { m: p.m, go: p.go || 0, dz: p.dz === 'shrine' ? 'shrine' : 'dungeon' } : {}) } : null, mb: SOC.mb };
 }
 function socSend(to, k, p = {}) { SOC.mb.push({ n: ++SOC.mbN, to, k, p, at: Date.now() }); socSave(); }
 // ほかのプレイヤー（x を持つ人だけ。同じ人が重なったら新しい方）
@@ -730,7 +733,7 @@ function socDupCheck() {
 const areaLabel = a => a === 'lobby' ? 'ロビー' : a === 'noelberg' ? '出撃中' : a === 'casino' ? 'カジノ' : /^dg:/.test(a) ? 'ダンジョン' : '';
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
-const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm' };
+const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm', miko: './_miko/miko_lite.vrm' };
 function fetchModel(id, onProgress) {
   return fetch(MODEL_URL[id] || MODEL_URL.shino).then(async r => {
     if (!r.ok) throw new Error(r.status + ' ' + r.url);
@@ -749,7 +752,7 @@ function getModelBuf(id, onProgress) { return modelBufs[id] ||= fetchModel(id, o
 function loadPartner(loader, onLoad, onProgress, onError) { getModelBuf(PARTNER, onProgress).then(buf => loader.parse(buf, './', onLoad, onError)).catch(onError); }
 // カレンを選んでいる時は、しののセリフをカレン版に差し替える（値が [セリフ, 表情] のものもある）
 function partnerLine(text, emo) {
-  const T = PARTNER === 'karen' ? KAREN_LINES : PARTNER === 'fortuna' ? FORTUNA_LINES : PARTNER === 'eila' ? EILA_LINES : PARTNER === 'lucian' ? LUCIAN_LINES : null;
+  const T = PARTNER === 'karen' ? KAREN_LINES : PARTNER === 'fortuna' ? FORTUNA_LINES : PARTNER === 'eila' ? EILA_LINES : PARTNER === 'lucian' ? LUCIAN_LINES : PARTNER === 'miko' ? MIKO_LINES : null;
   if (!T) return [text, emo];
   const k = T[text];
   return k === undefined ? [text, emo] : Array.isArray(k) ? k : [k, emo];
@@ -842,6 +845,32 @@ const LUCIAN_LINES = {
   "……なでてくれると？ ……ん、嫌じゃなか。": ["……撫でるんですか。執事を？ ……まあ、悪くないです。", "surprised"],
   "……声、聞こえとる？ よろしくね。": ["声、届いていますか？ 本日より、キミ専属の執事です。", "happy"],
 };
+// ミコ版のセリフ（遊び相手を探している、月夜の狐の巫女）
+const MIKO_LINES = {
+  "……おかえり。今夜も、街がきれいやね。": ["おかえり！ ……ふふ、ちゃんと帰ってきてくれた。", "happy"],
+  "わ……っ。急につつかんで。びっくりするけん。": ["ひゃっ！ ……もう、いたずらっこ。お返しに化かしちゃうよ？", "surprised"],
+  "イベントの報酬、まだ残っとるみたいよ。": ["イベントのごほうび、まだ残ってるよ。もらっておいで。", "happy"],
+  "……そろそろ、出撃する？ ノエルベルク、雪が降っとるって。": ["そろそろ行く？ 雪の街も、きっと楽しいよ。", "happy"],
+  "あの車、どこまで飛んでいくっちゃろうね。": ["あの車、狐火より速いね。……ちょっとくやしい。", "relaxed"],
+  "呼んでくれたと？……ん、ちょっと嬉しい。": ["呼んだ？ ……えへへ。呼ばれるの、好き。", "happy"],
+  "この前の任務、ちょっと手強かったね……。次は、うちが守るけん。": ["この前は大変だったね。……次は、わたしが結界で守るから。", "relaxed"],
+  "屋上の風、けっこう冷たかよ。……うちは平気やけど。": ["屋上の風、社の夜風に似てる。……ちょっと、なつかしい。", "relaxed"],
+  "……ねえ。ちゃんと、見とる？": ["ねえ、ちゃんと見てる？ ……いなくなったり、しないでね。", "sad"],
+  "ネオンって、ずっと見とられるね。": ["ネオンもきれい。でもね、月のほうがもっときれいだよ。", "relaxed"],
+  "今日は、どこ行こっか。": ["今日はなにして遊ぶ？ どこでもついていくよ！", "happy"],
+  "ぼーっとしとったら、置いていくけんね。": ["ぼーっとしてたら、狐火でつついちゃうよ？", "happy"],
+  "こんな時間まで起きとると？……無理したらいかんよ。": ["こんな夜ふかし……狐の時間だね。ふふ、いっしょにいよ。", "relaxed"],
+  "……おはよう。今日も、よろしくね。": ["ふぁ……おはよ。狐は朝、ちょっとねむいの。", "relaxed"],
+  "……来てくれたと？ 待っとったよ。": ["来てくれた！ ……ずっと、待ってたんだよ。", "happy"],
+  "こんばんは。今夜も、おつかれさま。": ["こんばんは。今夜もおつかれさま。……鈴、鳴らしてあげる。", "relaxed"],
+  "……もう。つつきすぎ。怒るけんね。": ["……つつきすぎ。狐の尻尾は、さわっちゃだめなの！", "angry"],
+  "……なでてくれると？ ……ん、嫌じゃなか。": ["なでてくれるの？ ……ん。耳のうしろ、もうちょっと。", "happy"],
+  "……声、聞こえとる？ よろしくね。": ["きみが、新しい遊び相手？ ……よろしくね。いなくならないでね。", "happy"],
+};
+if (PARTNER === 'miko') {
+  document.querySelector('#plate h1').innerHTML = 'ミコ <span>月狐</span>';
+  document.querySelector('#plate .rn').textContent = 'MIKO // MOON FOX';
+}
 if (PARTNER === 'lucian') {
   document.querySelector('#plate h1').innerHTML = 'ルシアン <span>アステル</span>';
   document.querySelector('#plate .rn').textContent = 'LUCIAN ASTEL';
@@ -1818,6 +1847,7 @@ function hpMis() {
 // --- お知らせ
 const HP_NEWS = [
   { d: '2026.12.01', tag: 'EVENT', t: '期間限定ガチャ「紫閃の残響 ―ヴァイオレット・レゾナンス―」開催！', b: 'エイラ・ハヤセ のピックアップガチャを開催中です。引くと、エイラをパートナーとして使えるようになります。（雪代しの のガチャは終了しました）' },
+  { d: '2026.12.03', tag: 'NEW', t: '常設ダンジョン「月詠の社」', b: '月夜の神社に、遊び相手を探す狐たちが集まっています。最奥の「九尾・月詠」を鎮めると、★5「月狐ミコ」が仲間になることがあります（10回で確定）。初回クリアで全キャラ用の「狐面」も手に入ります。パーティ画面から出発できます（ひとりでもOK）。' },
   { d: '2026.12.01', tag: 'NEW', t: 'プレイヤーレベルを追加しました', b: '街で敵を倒す・ダンジョンをクリアする・ミッションやログインボーナスを受け取る・ガチャを引くと経験値がたまります。5レベルごとに報酬があります。左上のプレートから確認できます。' },
   { d: '2026.12.01', tag: 'INFO', t: 'ストーリーについて', b: 'ストーリーは内容を作り直すため、いったんお休みします。公開をお楽しみに。' },
   { d: '2026.11.28', tag: 'NEW', t: 'チュートリアルを追加しました', b: 'ロビーではボタンの使いかたを、街では実際に操作しながら基本を覚えられます。街のチュートリアルを最後まで終えると 1,000円 のプレゼントがあります。' },
@@ -2270,18 +2300,18 @@ function partyTick() {
     if (!m.includes(SOC.pid) && now - (P.joinT || 0) > 9000) { SOC.party = null; socSave(); toast('パーティに参加できませんでした'); renderSoc(); return updateChip(); }
     const go = Number(lp.go) || 0;
     if (P.goSeen === null || P.goSeen === undefined) { P.goSeen = go; socSave(); }
-    else if (go > P.goSeen && m.includes(SOC.pid)) { P.goSeen = go; socSave(); toast('リーダーが出発しました！'); setTimeout(goDungeon, 600); }
+    else if (go > P.goSeen && m.includes(SOC.pid)) { P.goSeen = go; P.dz = lp.dz === 'shrine' ? 'shrine' : 'dungeon'; socSave(); toast('リーダーが出発しました！'); setTimeout(goDungeon, 600); }
   }
   updateChip();
 }
-function startDungeon() {
+function startDungeon(dz = 'dungeon') {
   const P = SOC.party; if (!P || P.lead !== SOC.pid) return;
-  P.go = Date.now(); P.goSeen = P.go; socSave(); publish(true);
-  toast('ダンジョンへ出発します！'); setTimeout(goDungeon, 1400);
+  P.dz = dz === 'shrine' ? 'shrine' : 'dungeon'; P.go = Date.now(); P.goSeen = P.go; socSave(); publish(true);
+  toast(P.dz === 'shrine' ? '月詠の社へ向かいます！' : 'ダンジョンへ出発します！'); setTimeout(goDungeon, 1400);
 }
 function goDungeon() {
   const P = SOC.party; if (!P) return;
-  location.href = `walk.html?area=dungeon&party=${P.id}&lead=${P.lead}&m=${P.m.join(',')}`;
+  location.href = `walk.html?area=${P.dz === 'shrine' ? 'shrine' : 'dungeon'}&party=${P.id}&lead=${P.lead}&m=${P.m.join(',')}`;
 }
 function updateChip() {
   const c = $('partyChip'), P = SOC.party;
@@ -2318,7 +2348,7 @@ function renderSoc() {
   });
   const B = $('socBody'); B.innerHTML = ''; const pls = socPlayers(), P = SOC.party, lead = P && P.lead === SOC.pid;
   if (!online()) B.appendChild(el('p', 'note', LN.inFrame ? 'オンラインにつないでいます…（つながらない時は、ひとりでパーティを組んで出発できます）' : 'オフラインです。ひとりでパーティを組んで出発できます。'));
-  const charName = c => c === 'karen' ? 'カレン' : c === 'fortuna' ? 'フォルトゥナ' : c === 'eila' ? 'エイラ' : c === 'lucian' ? 'ルシアン' : 'しの';
+  const charName = c => c === 'karen' ? 'カレン' : c === 'fortuna' ? 'フォルトゥナ' : c === 'eila' ? 'エイラ' : c === 'lucian' ? 'ルシアン' : c === 'miko' ? 'ミコ' : 'しの';
   if (LN.tab === 'party') {
     if (!P) {
       B.appendChild(el('p', 'note', 'ダンジョンへは、パーティを組んでから出発します（最大4人・ひとりでもOK）。'));
@@ -2329,7 +2359,8 @@ function renderSoc() {
       for (const id of P.m) { const pl = pls.get(id); B.appendChild(row((id === P.lead ? '♛ ' : '') + nameOf(id) + (id === SOC.pid ? '（あなた）' : ''), id === SOC.pid ? charName(PARTNER) : pl ? `${charName(pl.ch)}・${areaLabel(pl.area)}` : '通信待ち', id === SOC.pid || !!pl)); }
       if (!P.m.includes(SOC.pid)) B.appendChild(el('p', 'note', 'リーダーに参加を伝えています…'));
       if (lead) {
-        B.appendChild(btn('ダンジョンへ出発', startDungeon, 'btn big'));
+        B.appendChild(btn('◆ 氷晶の地下迷宮へ出発', () => startDungeon('dungeon'), 'btn big'));
+        B.appendChild(btn('☾ 月詠の社へ出発', () => startDungeon('shrine'), 'btn big shrine'));
         const cands = [...pls.values()].filter(pl => pl.area === 'lobby' && !P.m.includes(pl.pid));
         B.appendChild(el('h3', '', '招待する（ロビーにいる人）'));
         if (!cands.length) B.appendChild(el('p', 'note', online() ? 'いまロビーにいるプレイヤーはいません。' : '—'));
@@ -2402,7 +2433,7 @@ let myPlate = null, banterOn = false, banterQ = [], banterTimer = 0;
 const PL = { frameS: 1, cx: 0, cz: 0, ty: .5 };
 function slotPos(i) { const [r, f] = MATE_SLOTS[i]; return new THREE.Vector3().addScaledVector(CAM_R, r).addScaledVector(CAM_F, f); }
 function makePlate(cls) { const e = document.createElement('div'); e.className = 'nplate ' + cls; e.innerHTML = '<b></b><small></small>'; document.body.appendChild(e); return e; }
-function setPlate(e, name, ch, lead) { e.querySelector('b').textContent = (lead ? '♛ ' : '') + name; e.querySelector('small').textContent = ch === 'karen' ? 'CAREN' : ch === 'eila' ? 'EILA' : ch === 'fortuna' ? 'FORTUNA' : ch === 'lucian' ? 'LUCIAN' : 'SHINO'; e.classList.toggle('karen', ch === 'karen'); }
+function setPlate(e, name, ch, lead) { e.querySelector('b').textContent = (lead ? '♛ ' : '') + name; e.querySelector('small').textContent = ch === 'karen' ? 'CAREN' : ch === 'eila' ? 'EILA' : ch === 'fortuna' ? 'FORTUNA' : ch === 'lucian' ? 'LUCIAN' : ch === 'miko' ? 'MIKO' : 'SHINO'; e.classList.toggle('karen', ch === 'karen'); }
 // 仲間のキャラを読み込む
 function addMate(pid, ch, slot) {
   const M = { pid, ch, vrm: null, slot, plate: makePlate(''), bub: document.createElement('div'), say: null, blinkT: rand(1, 4), blinkV: 0, gk: 99, wink: 0, ph: rand(0, 6), dead: false };

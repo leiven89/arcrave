@@ -52,6 +52,14 @@
   html.lucian #sub::before{content:"ルシアン";color:#e8c36a}
   html.lucian .sk i{text-shadow:0 0 10px rgba(127,227,255,.95)}
   html.lucian #awk{background:radial-gradient(ellipse at center,rgba(232,195,106,.28),rgba(5,4,12,.85))}
+  html.miko #sub::before{content:"ミコ";color:#ffb3cf}
+  html.miko .sk i{text-shadow:0 0 10px rgba(255,170,120,.95)}
+  html.miko #awk{background:radial-gradient(ellipse at center,rgba(255,236,170,.3),rgba(8,6,24,.85))}
+  .dmg.heal{color:#8affb4;font-size:22px}
+  #maskBtn{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 132px);z-index:6;padding:6px 12px;border-radius:16px;border:1px solid rgba(255,190,200,.6);background:rgba(30,10,30,.65);color:#ffe2ea;font:700 12px var(--jp);letter-spacing:.05em}
+  #dresDrop p{margin:6px 0 0;font:700 13px var(--jp);color:#dfe6ff}
+  #dresDrop p.got{color:#ffd98a;font-size:15px;text-shadow:0 0 10px rgba(255,190,90,.8)}
+  #dresDrop p.mask{color:#ffc2d6}
   #lDark{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at center,rgba(5,4,12,.15) 20%,rgba(5,4,12,.82) 75%)}
   #lDark.on{opacity:1}
   #lTest{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:40;padding:3px 12px;font:700 11px var(--en);letter-spacing:.2em;color:#141a3a;background:#e8c36a;border-radius:3px;pointer-events:none}
@@ -367,7 +375,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261201133715">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261201133715">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261203191441">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261203191441">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -396,6 +404,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -410,14 +419,19 @@ const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'
 const EILA_OK = (() => { try { return !!localStorage.getItem('unlock_eila'); } catch (e) { return false; } })();
 // ルシアンも招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const LUCIAN_OK = (() => { try { return !!localStorage.getItem('unlock_lucian'); } catch (e) { return false; } })();
-const PARTNER =(() => { try { const p = localStorage.getItem('partner'); return p === 'karen' ? 'karen' : p === 'fortuna' && FORTUNA_OK ? 'fortuna' : p === 'eila' && EILA_OK ? 'eila' : p === 'lucian' && LUCIAN_OK ? 'lucian' : 'shino'; } catch (e) { return 'shino'; } })();
-const chOf = c => c === 'karen' || c === 'fortuna' || c === 'eila' || c === 'lucian' ? c : 'shino';      // 送られてきたキャラ名を確かめる
+// ミコは月詠の社のクリアで仲間になる（確率＋天井）
+const MIKO_OK = (() => { try { return !!localStorage.getItem('unlock_miko'); } catch (e) { return false; } })();
+const PARTNER =(() => { try { const p = localStorage.getItem('partner'); return p === 'miko' && MIKO_OK ? 'miko' : p === 'karen' ? 'karen' : p === 'fortuna' && FORTUNA_OK ? 'fortuna' : p === 'eila' && EILA_OK ? 'eila' : p === 'lucian' && LUCIAN_OK ? 'lucian' : 'shino'; } catch (e) { return 'shino'; } })();
+const chOf = c => c === 'karen' || c === 'fortuna' || c === 'eila' || c === 'lucian' || c === 'miko' ? c : 'shino';      // 送られてきたキャラ名を確かめる
 document.documentElement.classList.toggle('karen', PARTNER === 'karen');
 document.documentElement.classList.toggle('fortuna', PARTNER === 'fortuna');
 document.documentElement.classList.toggle('eila', PARTNER === 'eila');
 document.documentElement.classList.toggle('lucian', PARTNER === 'lucian');
+document.documentElement.classList.toggle('miko', PARTNER === 'miko');
 // ダンジョン：walk.html?area=dungeon で開くと、街の代わりに地下迷宮になる
-const DUNGEON = new URLSearchParams(location.search).get('area') === 'dungeon';
+// 月詠の社：walk.html?area=shrine（しくみは地下迷宮と同じ。見た目と敵がちがう）
+const SHRINE = new URLSearchParams(location.search).get('area') === 'shrine';
+const DUNGEON = SHRINE || new URLSearchParams(location.search).get('area') === 'dungeon';
 // カジノ：walk.html?area=casino で開くと、街の代わりにイベント会場のカジノになる（ほかのプレイヤーとも一緒に歩ける）
 const CASINO = !DUNGEON && new URLSearchParams(location.search).get('area') === 'casino';
 document.documentElement.classList.toggle('dungeon', DUNGEON);
@@ -574,7 +588,7 @@ const BGM = (() => {
   };
 })();
 window.__bgm = BGM;
-BGM.play(DUNGEON ? 'explore' : CASINO ? 'casino' : 'city');
+BGM.play(SHRINE ? 'shrine_explore' : DUNGEON ? 'explore' : CASINO ? 'casino' : 'city');
 SFX.preload(['ui_tap', 'ui_open', 'ui_notify', 'ui_coin', 'ui_clear', 'step_snow', 'step_stone', 'shino_slash', 'shino_skill1', 'shino_wall', 'shino_step', 'shino_charge', 'shino_awaken', 'karen_snap', 'karen_note', 'karen_star', 'karen_step', 'karen_clone', 'karen_boom', 'karen_arpeggio', 'karen_awaken', 'karen_finale', 'hit_enemy', 'hurt_player', 'golem_step', 'golem_punch', 'golem_slam', 'golem_die', 'boss_roar', 'ice_spikes', 'wisp_cast', 'wisp_bolt', 'wisp_die', 'gate', 'chest', 'heal', 'portal']);
 // しののボイス（技名の掛け声）。音量はファイルごとにそろえ、頭の無音を少し飛ばす
 const VOICE = {
@@ -631,14 +645,14 @@ function shinoVoice(id) { const v = VOICE[id]; if (v && PARTNER === 'shino') SFX
 function sfxAt(n, pos, vol = 1, rate = 1) { const d = Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z); SFX.play(n, vol * Math.max(0, 1 - d / 24), rate); }
 // 技が始まった時の音
 function sfxAct(A, name) {
-  if (isF(A) || isE(A) || isL(A)) return;          // フォルトゥナ・エイラ・ルシアンの音は技の中で鳴らす
+  if (isF(A) || isE(A) || isL(A) || isM(A)) return;          // フォルトゥナ・エイラ・ルシアンの音は技の中で鳴らす
   const k = isK(A), n = { s1: k ? 'karen_step' : null, s3: k ? 'karen_arpeggio' : 'shino_step', charge: k ? null : 'shino_charge' }[name];
   if (n) sfxAt(n, A.pos, A === player ? .9 : .6);
 }
 const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino' : 'noelberg';      // 同じ場所の人だけ表示する
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
-const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm' };
+const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm', miko: './_miko/miko_lite.vrm' };
 function fetchModel(id, onProgress) {
   return fetch(MODEL_URL[id] || MODEL_URL.shino).then(async r => {
     if (!r.ok) throw new Error(r.status + ' ' + r.url);
@@ -1748,6 +1762,7 @@ loadPartner(loader, gltf => {
   if (vrm.lookAt) vrm.lookAt.target = lookTarget;
   // 揺れ物（髪・コート）をキャラ基準で計算する：街を移動しても置いていかれない
   vrm.springBoneManager?.joints?.forEach(j => { j.center = vrm.scene; });
+  if (PARTNER === 'miko') { maskSet(maskInit(player, vrm, 'miko', 'miko'), 1, 'miko'); mSkillLabel(false); } else accMaskSetup();      // ミコの狐面／報酬の狐面
   if (PARTNER === 'eila') eLoadSword();   // 刀は後から読み込む（重いので、キャラの表示を待たせない）
   vrm.springBoneManager?.setInitState?.();
   syncRemotes();
@@ -1847,7 +1862,7 @@ function animate(dt, t, st = player, turn = headTurn, hipsY = baseHipsY) {
   }
   lCarry(st);
   applyAction(st);
-  if (!eSwordPose(st, dt, br) && !isL(st)) earIK((1 - Math.min(1, w * 1.6)) * (1 - (st.actW || 0)));      // エイラ（短剣あり）は右腕を短剣に、左腕を構えに合わせる
+  if (!eSwordPose(st, dt, br) && !isL(st) && !isM(st)) earIK((1 - Math.min(1, w * 1.6)) * (1 - (st.actW || 0)));      // エイラ（短剣あり）は右腕を短剣に、左腕を構えに合わせる
 }
 
 /* =====================================================================
@@ -1882,6 +1897,7 @@ function say(text, face = { relaxed_eye: .3, brow_relaxed: .4, happy_mouth: .3 }
   if (PARTNER === 'karen') { text = partnerLine(text)[0]; face = karenFace(face); }
   else if (PARTNER === 'fortuna') text = partnerLine(text)[0];
   else if (PARTNER === 'lucian') { const e = LUCIAN_LINES[text] ?? (L_OWN.has(text) ? text : null); if (!e) return; text = e; }
+  else if (PARTNER === 'miko') { const e = MIKO_LINES[text] ?? (M_OWN.has(text) ? text : null); if (!e) return; text = e; }
   else if (PARTNER === 'eila') { const e = EILA_LINES[text] ?? (E_OWN.has(text) ? text : null); if (!e) return; text = e; }   // エイラ用のセリフだけ出す（しののセリフは出さない）
   clearTimeout(subT); speech = { chars: [...text], mora: toMora(text), i: 0, t: 0 };
   // 収録ボイスがあるセリフはそれを鳴らす（口パクは声が終わるまで続ける）
@@ -1961,7 +1977,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261201133715');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261203191441');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -2283,6 +2299,7 @@ function makeRemote(p) {
     v.springBoneManager?.joints?.forEach(j => { j.center = v.scene; });
     v.scene.position.set(r.pos.x, r.footY, r.pos.z); v.scene.rotation.y = r.yaw;
     scene.add(v.scene); r.vrm = v;
+    if (r.ch === 'miko') maskSet(maskInit(r, v, 'miko', 'miko'), 1, 'miko');
   }, err => console.warn('remote vrm', err))).catch(err => console.warn('remote vrm', err));
   return r;
 }
@@ -2296,6 +2313,7 @@ function applyPresence(r, p) {
   if (first) { r.pos.set(X, 0, Z); r.yaw = r.tgt.yaw; }
   r.name = peerName(p); r.nameEl.textContent = r.name;
   applyPv(r, p.presence.pv);
+  accMaskRemote(r, p.presence.mk);
   const act = p.presence.act;
   if (!act && r.actN === null) r.actN = -1;          // 合図なしを見た：次の合図からは必ず再生する
   if (!p.presence.say && r.sayN === null) r.sayN = -1;
@@ -2332,7 +2350,7 @@ function netTick(dt, t) {
   if (IN_FRAME && NET.status.available && netSendT <= 0 && MYAREA) {
     netSendT = .1;
     const r2 = v => Math.round(v * 100) / 100;
-    const patch = { area: MYAREA, ch: PARTNER, x: socX(), dg: DUNGEON ? dNetOut() : null, st: [r2(player.pos.x), r2(player.pos.z), r2(Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw))), r2(player.speed)], say: mySay.n ? mySay : null, act: myAct.n ? myAct : null, pv: [Math.round(PV.hp), PV.koN, (PV.freezeT > 0 ? 1 : 0) | (PV.invT > 0 ? 2 : 0)] };
+    const patch = { area: MYAREA, ch: PARTNER, x: socX(), dg: DUNGEON ? dNetOut() : null, st: [r2(player.pos.x), r2(player.pos.z), r2(Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw))), r2(player.speed)], say: mySay.n ? mySay : null, act: myAct.n ? myAct : null, mk: accMaskNet(), pv: [Math.round(PV.hp), PV.koN, (PV.freezeT > 0 ? 1 : 0) | (PV.invT > 0 ? 2 : 0)] };
     const key = JSON.stringify(patch);
     netKeepT -= .1;
     if (key !== lastSent || netKeepT <= 0) { lastSent = key; netKeepT = 3; netPost({ type: 'net:presence', patch }); }   // 3秒ごとに念のため送り直す
@@ -2393,6 +2411,7 @@ const SK_NAMES = {
   karen: { s1: 'スキル1《アドリブ・ステップ》', s2: 'スキル2《フェイク・フィナーレ》', s3: 'スキル3《トリック・アルペジオ》', charge: '特殊', awaken: '覚醒《カデンツァ・グランドショー》' },
   eila: { s1: 'スキル1《ファントム・ダッシュ》', s2: 'スキル2《セブンス・リッパー》', s3: 'スキル3《ZERO BREAK》', charge: '特殊', awaken: '覚醒' },
   lucian: { s1: 'スキル1《マーズ・ストライク》', s2: 'スキル2《グラビティ・サーブ》', s3: 'スキル3《ルナ・ティータイム》', charge: '特殊《メテオ・シャワー》', awaken: '覚醒《イベント・ホライズン》' },
+  miko: { s1: 'スキル1《狐火灯籠》', s2: 'スキル2《月見結界》', s3: 'スキル3《狐面の舞》', charge: '特殊《神楽鈴》', awaken: '覚醒《満月神楽》' },
 };
 for (const id in SK) SK[id].name = SK_NAMES[PARTNER][id];
 if (PARTNER === 'karen') {
@@ -2422,6 +2441,13 @@ if (PARTNER === 'lucian') {
     const e = $(id); e.querySelector('i').textContent = ch; e.querySelector('small').textContent = sm; e.setAttribute('aria-label', al);
   }
   if (false) { const tag = document.createElement('div'); tag.id = 'lTest'; tag.textContent = 'TEST BUILD — LUCIAN ASTEL'; document.body.appendChild(tag); }
+}
+if (PARTNER === 'miko') {
+  $('awk').querySelector('b').textContent = '覚醒《満月神楽》'; $('awk').querySelector('small').textContent = 'FULL  MOON  KAGURA';
+  $('sk_awaken').setAttribute('aria-label', '覚醒 満月神楽');
+  for (const [id, ch, sm, al] of [['sk_atk', '符', 'お札', '通常攻撃 お札投げ'], ['sk_s1', '灯', '灯籠', 'スキル1 狐火灯籠'], ['sk_s2', '結', '結界', 'スキル2 月見結界'], ['sk_s3', '舞', '舞・攻', 'スキル3 狐面の舞'], ['sk_charge', '鈴', '神楽鈴', '特殊 神楽鈴']]) {
+    const e = $(id); e.querySelector('i').textContent = ch; e.querySelector('small').textContent = sm; e.setAttribute('aria-label', al);
+  }
 }
 if (PARTNER === 'eila') {
   SFX.preload(['atk_1', 'atk_2', 'atk_3', 'skill_s1', 'skill_s2', 'skill_s3', 'win'].map(n => 'voice/eila/' + n));      // 技の声は先に読み込む
@@ -2783,7 +2809,7 @@ function dmgMul() { return CB.awakenT > 0 ? 1.3 : 1; }
 function hit(d, dmg, opt = {}) {
   if (d.deadT > 0) return;
   if (DPARTY && opt.remote && !opt.net) return;          // 仲間の攻撃は、その人の画面で判定して送られてくる
-  dmg = opt.raw ? Math.round(dmg) : Math.round(dmg * (opt.mul ?? dmgMul()) * (d.defT > 0 ? 1.1 : 1) * rand(.92, 1.08));
+  dmg = opt.raw ? Math.round(dmg) : Math.round(dmg * (opt.mul ?? dmgMul()) * (d.defT > 0 ? 1.1 : 1) * (d.moonT > 0 ? MIKO.markMul : 1) * (opt.remote ? 1 : mAtkMul()) * rand(.92, 1.08));
   const toHost = DPARTY && !dIsHost() && !opt.net && d.idx !== undefined;
   if (toHost) dQueueHit(d, dmg, opt); else d.hp -= dmg;
   d.hitT = .25;
@@ -2969,7 +2995,7 @@ function attack() {
   const n = CB.comboT > 0 ? (CB.combo % 3) + 1 : 1;
   if (PARTNER === 'eila') { if (n === 1) CB.eBridged = false; CB.combo = n; autoAim(E.aim); startAct('atk' + n); say(E_VOICE['atk' + n], { relaxed_eye: .15 }); return; }
   const walking = PARTNER === 'karen' && player.speed > .5;
-  CB.combo = n; if (!walking) autoAim(PARTNER === 'karen' ? 15 : PARTNER === 'fortuna' ? 12 : PARTNER === 'lucian' ? 6 : 5); startAct('atk' + n);
+  CB.combo = n; if (!walking) autoAim(PARTNER === 'karen' ? 15 : PARTNER === 'fortuna' ? 12 : PARTNER === 'miko' ? 10 : PARTNER === 'lucian' ? 6 : 5); startAct('atk' + n);
   if (PARTNER === 'lucian' && n === 3 && Math.random() < .5) say(pick(L_LINES.atk3), L_FACE);
   if (PARTNER === 'karen') say(K_ATK[n].line, { happy_eye: .35, brow_happy: .4, happy_mouth: .5 });
 }
@@ -2980,6 +3006,7 @@ function useSkill(id) {
   if (PARTNER === 'fortuna') return fUseSkill(id);
   if (PARTNER === 'eila') return eUseSkill(id);
   if (PARTNER === 'lucian') return lUseSkill(id);
+  if (PARTNER === 'miko') return mUseSkill(id);
   if (CB.cd[id] > 0 || (player.act && !player.act.name.startsWith('atk'))) return;
   if (player.act) player.act = null;
   const enh = id !== 'charge' && enhanced();
@@ -3002,7 +3029,7 @@ function useAwaken() {
   if (player.act) player.act = null;
   CB.gauge = 0; startAct('awaken'); shinoVoice('awaken'); if (PARTNER === 'fortuna') fVoice('awaken');
   const c = $('awk'); c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 1700);
-  if (PARTNER !== 'lucian') say('白夜に咲け……氷の約束。', { relaxed_eye: .1, brow_relaxed: .1 });
+  if (PARTNER !== 'lucian' && PARTNER !== 'miko') say('白夜に咲け……氷の約束。', { relaxed_eye: .1, brow_relaxed: .1 });
 }
 
 // 技の途中で起きること（当たり・移動・効果）。A は技を出しているキャラ（自分 or ほかのプレイヤー）
@@ -3017,6 +3044,7 @@ function actTick(dt, A = player) {
   if (isE(A) && a.name !== 'awaken') eAct(dt, A, a, def, k0, k, local);      // エイラの覚醒は共通の処理（仮）
   else if (isF(A)) fAct(dt, A, a, def, k0, k, local);
   else if (isL(A)) lAct(dt, A, a, def, k0, k, local);
+  else if (isM(A)) mAct(dt, A, a, def, k0, k, local);
   else if (isK(A) && KOWN.has(a.name)) kAct(dt, A, a, def, k0, k, local);
   else if (a.name.startsWith('atk')) {
     fwd(def.lunge, .25, .55);
@@ -3114,6 +3142,7 @@ if (PARTNER === 'karen') aura.material.color.setRGB(2.6, 1.3, .6);     // カレ
 if (PARTNER === 'fortuna') aura.material.color.setRGB(2.2, 1.5, 2.4);   // フォルトゥナは金と紫
 if (PARTNER === 'eila') aura.material.color.setRGB(1.6, .5, 2.6);      // エイラは紫
 if (PARTNER === 'lucian') aura.material.color.setRGB(2.4, 1.8, .8);      // ルシアンは金
+if (PARTNER === 'miko') aura.material.color.setRGB(2.4, 2.0, 1.2);      // ミコは月の色
 const guardM = new THREE.Mesh(new THREE.IcosahedronGeometry(.95, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.3, 1.9), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, wireframe: true }));
 scene.add(guardM);
 
@@ -3172,6 +3201,7 @@ function hurtMe(A, n, opt) {
   SFX.play('hurt_player', .8);
   if (PARTNER === 'eila') opt = eOnHurt(opt);      // エイラ：七閃解体の最中は凍結を受けない・鈍足半減（無敵ではない）／被弾ののけぞり
   if (PV.defT > 0) n = Math.round(n * 1.1);
+  if (MB.guardT > 0) n = Math.round(n * MIKO.kekkai.cut);      // ミコの月見結界の中
   if (opt.def) PV.defT = Math.max(PV.defT, opt.defT || 3);
   if (opt.conf) PV.confT = Math.max(PV.confT, opt.conf);
   PV.hp = Math.max(0, PV.hp - n); PV.calmT = 5;
@@ -3316,7 +3346,7 @@ const K_ATK = [null,
   { dmg: 20, color: KCOL.red, size: .45, hand: -1, line: 'こっちこっち！' },
   { dmg: 35, color: KCOL.gold, size: .9, hand: 0, star: true, boom: 1.6, line: 'ざーんねん！' }];
 const K_ATK_RANGE = 15;
-const actOf = (A, name) => (isK(A) ? KACT : isF(A) ? FACT : isE(A) ? EACT : isL(A) ? LACT : ACT)[name];
+const actOf = (A, name) => (isK(A) ? KACT : isF(A) ? FACT : isE(A) ? EACT : isL(A) ? LACT : isM(A) ? MACT : ACT)[name];
 
 /* ---------- 見た目の部品：音符・紙吹雪・スポットライト・魔法陣 ---------- */
 const noteTex = ['♪', '♫', '♬'].map(ch => canvasTex(64, 64, (g, w, h) => { g.font = 'bold 50px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#fff'; g.shadowBlur = 8; g.fillStyle = '#fff'; g.fillText(ch, w / 2, h / 2 + 2); }));
@@ -3414,7 +3444,7 @@ function kArea(A, x, z, r, base, opt = {}, set) {
 }
 // 敵はすり抜け、壁や建物では止まる
 let foeColsSet = null;
-const foeCols = () => PARTNER === 'eila' ? new Set(dummies.map(d => d.col)) : (foeColsSet ||= new Set(dummies.map(d => d.col)));
+const foeCols = () => PARTNER === 'eila' || DUNGEON ? new Set(dummies.map(d => d.col)) : (foeColsSet ||= new Set(dummies.map(d => d.col)));
 function kSlide(A, d) {
   const p = A.pos, dx = Math.sin(A.yaw) * d, dz = Math.cos(A.yaw) * d;
   if (A !== player) { p.x += dx; p.z += dz; return true; }
@@ -4627,6 +4657,478 @@ function lFrame(dt) {
 }
 
 /* =====================================================================
+   月狐ミコ（★5・サポート）。月詠の社のクリアで、確率＋天井で仲間になる
+   通常《お札投げ》3段：お札を投げる。当たった敵に「月印」（受けるダメージ +15%・5秒）。3段目は扇状に3枚
+   技1《狐火灯籠》：前に灯籠を置く。まわりの味方を少しずつ回復し、近くの敵を狐火で焼く
+   技2《月見結界》：足元に結界。中にいる味方は受けるダメージ -40%・状態異常を消す
+   技3《狐面の舞》：狐面を着ける／外す。着けて舞う＝まわりの味方の攻撃アップ、外して舞う＝まわりの味方を回復
+   特殊《神楽鈴》：鈴を鳴らして、まわりの味方を回復・敵をはじき飛ばす。次の技を強化
+   覚醒《満月神楽》：満月がのぼる。まわりの味方を全回復（倒れていたら起こす）。使い魔の狐が九尾になる
+   使い魔：子狐がついてきて、近くの敵に噛みつく（月印もつける）
+   味方への効果は、それぞれの画面で「自分がどこにいるか」で決める（ほかの人のミコの技も、自分の画面で動かす）
+   ===================================================================== */
+const isM = A => A.ch === 'miko';
+const MIKO = {
+  cd: { s1: 12, s2: 16, s3: 6, charge: 10 },
+  atk: [0, 52, 52, 38], speed: 17, range: 11, mark: 5, markMul: 1.15,
+  lantern: { life: 9, lifeEnh: 12, r: 3.8, rEnh: 4.8, heal: 45, healEnh: 65, burn: 30, burnEnh: 45 },
+  kekkai: { life: 6, lifeEnh: 8, r: 4.2, rEnh: 5.2, cut: .6 },
+  dance: { r: 7, atkT: 10, atkTEnh: 14, atk: 1.25, atkEnh: 1.35, heal: 300, healEnh: 450, regenT: 8, regen: 40 },
+  bell: { r: 5, heal: 220, knockR: 3.6, dmg: 90 },
+  awaken: { r: 18, dmg: 320, dmgR: 6 },
+  fam: { dmg: 45, dmgAw: 95, cd: 1.2, range: 7, fire: 70 },
+};
+const MCOL = { moon: [2.2, 2.0, 1.4], fire: [.55, 1.25, 2.6], red: [2.6, .5, .45], gold: [2.4, 1.7, .6], heal: [.8, 2.4, 1.2], pink: [2.4, 1.0, 1.8] };
+// 自分にかかっているミコの効果（どのミコからでも）
+const MB = { atkT: 0, atkMul: 1, regenT: 0, guardT: 0, said: false };
+if (PARTNER === 'miko') for (const id of ['s1', 's2', 's3', 'charge']) SK[id].cd = MIKO.cd[id];      // 技ボタンのクールタイムの輪
+const mAtkMul = () => MB.atkT > 0 ? MB.atkMul : 1;
+function mHeal(n, from) {
+  if (PV.hp <= 0 || PV.downT > 0) return;
+  const before = PV.hp; PV.hp = Math.min(PV.MAX, PV.hp + n); const got = Math.round(PV.hp - before);
+  if (got > 0) dmgText(new THREE.Vector3(player.pos.x, 1.9, player.pos.z), '+' + got, 'heal');
+}
+const mNear = (A, r) => Math.hypot(player.pos.x - A.pos.x, player.pos.z - A.pos.z) < r;
+// 音（WebAudio で作る。鈴・お札・灯籠）
+function mTone(kind, pos, vol = 1) {
+  const c = SFX._ctx(); if (!c || !SFX._s.master) return;
+  const d = pos ? Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z) : 0, v = vol * Math.max(0, 1 - d / 24) * .5; if (v <= .01) return;
+  const t = c.currentTime, g = c.createGain(); g.connect(SFX._s.master);
+  if (kind === 'bell') {
+    for (const [f, a, dec] of [[1320, 1, 1.6], [1980, .5, 1.1], [2640, .35, .8], [3960, .2, .5], [1325, .6, 1.8]]) {
+      for (let k = 0; k < 3; k++) { const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = f * (1 + k * .002); og.gain.setValueAtTime(0, t + k * .09); og.gain.linearRampToValueAtTime(v * a * .35, t + k * .09 + .005); og.gain.exponentialRampToValueAtTime(.0001, t + k * .09 + dec); o.connect(og); og.connect(g); o.start(t + k * .09); o.stop(t + k * .09 + dec + .05); }
+    }
+  } else if (kind === 'paper') {
+    const n = c.createBuffer(1, c.sampleRate * .18, c.sampleRate), ch = n.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+    const s = c.createBufferSource(); s.buffer = n; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(4200, t + .15); f.Q.value = 1.2;
+    g.gain.value = v * .7; s.connect(f); f.connect(g); s.start(t);
+  } else if (kind === 'fire') {
+    const o = c.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(660, t + .25);
+    g.gain.setValueAtTime(v * .25, t); g.gain.exponentialRampToValueAtTime(.0001, t + .5); o.connect(g); o.start(t); o.stop(t + .55);
+  } else if (kind === 'moon') {
+    for (const f of [392, 523.25, 659.25, 783.99, 1046.5]) { const o = c.createOscillator(), og = c.createGain(); o.type = 'sine'; o.frequency.value = f; og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(v * .12, t + .4); og.gain.exponentialRampToValueAtTime(.0001, t + 3.2); o.connect(og); og.connect(g); o.start(t); o.stop(t + 3.3); }
+  }
+}
+// お札の絵
+const mOfudaTex = canvasTex(64, 160, (c, w, h) => {
+  c.fillStyle = '#fbf6e8'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c8281e'; c.lineWidth = 5; c.strokeRect(5, 5, w - 10, h - 10);
+  c.fillStyle = '#c8281e'; c.font = 'bold 34px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('月', w / 2, 46); c.fillText('狐', w / 2, 92);
+  c.beginPath(); c.arc(w / 2, 132, 9, 0, 7); c.fill();
+});
+const mOfudaMat = new THREE.MeshBasicMaterial({ map: mOfudaTex, side: THREE.DoubleSide, transparent: true, toneMapped: false });
+const mOfudaGeo = new THREE.PlaneGeometry(.16, .4);
+// 月印のしるし
+const mMarkTex = canvasTex(64, 64, (c, w) => { c.fillStyle = '#ffe9a8'; c.shadowColor = '#ffcf6a'; c.shadowBlur = 10; c.beginPath(); c.arc(w / 2, w / 2, 22, 0, 7); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(w / 2 + 11, w / 2 - 6, 19, 0, 7); c.fill(); });
+const mShots = [], mLanterns = [], mKekkai = [], mMoons = [], mFamOwners = new Set();
+function mMark(d) {
+  if (d.lantern) return;
+  const fresh = !(d.moonT > 0); d.moonT = MIKO.mark;
+  if (!d.moonSpr) { d.moonSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: mMarkTex, transparent: true, depthWrite: false, toneMapped: false, color: new THREE.Color(1.6, 1.4, 1) })); d.moonSpr.scale.setScalar(.42); d.g.add(d.moonSpr); }
+  d.moonSpr.position.y = (d.K ? d.K.h : 2.1) + .7; d.moonSpr.visible = true;
+  if (fresh) dmgText(new THREE.Vector3(d.g.position.x, 2.2, d.g.position.z), '月印', 'ktag');
+}
+// お札を投げる
+function mThrow(A, yawOff = 0, dmg) {
+  const P = A.pos, Y = A.yaw + yawOff, from = new THREE.Vector3(P.x + Math.sin(Y) * .5, 1.25, P.z + Math.cos(Y) * .5);
+  const m = new THREE.Mesh(mOfudaGeo, mOfudaMat); m.position.copy(from); scene.add(m);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(...MCOL.gold), transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); glow.scale.setScalar(.5); m.add(glow);
+  mShots.push({ A, m, dir: new THREE.Vector3(Math.sin(Y), 0, Math.cos(Y)), dist: 0, dmg, set: new Set(), spin: rand(0, 6) });
+  mTone('paper', P, A === player ? 1 : .6);
+}
+function mShotsTick(dt) {
+  for (let i = mShots.length - 1; i >= 0; i--) {
+    const S = mShots[i], p = S.m.position, step = MIKO.speed * dt;
+    p.addScaledVector(S.dir, step); S.dist += step; S.spin += dt * 14;
+    S.m.lookAt(p.clone().add(S.dir)); S.m.rotateZ(S.spin); S.m.rotateX(Math.PI / 2 * .3);
+    if (Math.random() < .4) kSpark(p, MCOL.gold, .18, .25);
+    let done = S.dist > MIKO.range || !inside(p.x, p.z);
+    if (!done) for (const d of aliveDummies()) {
+      if (Math.hypot(d.g.position.x - p.x, d.g.position.z - p.z) < (d.col?.r || .5) + .35) {
+        hit(d, S.dmg, { remote: S.A !== player, mul: awMul(S.A) }); mMark(d); done = true; break;
+      }
+    }
+    if (!done && pvp(S.A, q => Math.hypot(q.x - p.x, q.z - p.z) < .6, S.dmg, { set: S.set })) done = true;
+    if (done) { scene.remove(S.m); S.m.children[0].material.dispose(); burst(p.clone(), 8, 1.6, 1.8, .8, MCOL.gold); mShots.splice(i, 1); }
+  }
+}
+// 狐火灯籠
+function mLanternStart(A, enh, local) {
+  const L = MIKO.lantern, P = A.pos, c = new THREE.Vector3(P.x + Math.sin(A.yaw) * 1.8, 0, P.z + Math.cos(A.yaw) * 1.8);
+  if (!inside(c.x, c.z)) c.copy(P);
+  const g = new THREE.Group(); g.position.copy(c); scene.add(g);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.5, 6), new THREE.MeshStandardMaterial({ color: 0x3a2418 })); pole.position.y = .75; g.add(pole);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .5, 12), new THREE.MeshStandardMaterial({ color: 0xfff4e0, emissive: 0x6ab8ff, emissiveIntensity: 1.4, transparent: true, opacity: .92 })); lamp.position.y = 1.75; g.add(lamp);
+  for (const y of [1.5, 2.0]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(.23, .23, .05, 12), new THREE.MeshStandardMaterial({ color: 0x1a1414 })); r.position.y = y; g.add(r); }
+  const fire = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(...MCOL.fire), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); fire.position.y = 1.75; fire.scale.setScalar(1.6); g.add(fire);
+  const r = enh ? L.rEnh : L.r;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(r - .12, r, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(...MCOL.fire), transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .04; g.add(ring);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshBasicMaterial({ map: dPoolTex ?? softTex, color: new THREE.Color(.15, .3, .6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = .03; g.add(disc);
+  const orbs = []; for (let i = 0; i < 3; i++) { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(...MCOL.fire), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); o.scale.setScalar(.35); g.add(o); orbs.push(o); }
+  mLanterns.push({ A, g, fire, ring, orbs, r, t: 0, life: enh ? L.lifeEnh : L.life, next: .5, enh, local, set: null });
+  groundRing(c, r, .7, MCOL.fire); burst(new THREE.Vector3(c.x, 1.7, c.z), 16, 2, 2, 1, MCOL.fire); mTone('fire', c, local ? 1 : .6);
+}
+function mLanternTick(dt, t) {
+  for (let i = mLanterns.length - 1; i >= 0; i--) {
+    const L = mLanterns[i], c = L.g.position; L.t += dt;
+    const k = 1 + Math.sin(t * 9) * .06; L.fire.scale.setScalar(1.6 * k); L.ring.material.opacity = .35 + Math.sin(t * 3) * .12;
+    L.orbs.forEach((o, j) => { const a = t * 1.6 + j * 2.1; o.position.set(Math.cos(a) * .9, 1.4 + Math.sin(t * 2 + j) * .25, Math.sin(a) * .9); });
+    if (L.t >= L.next) {
+      L.next += .5; const aw = (L.A === player ? CB.awakenT : L.A.awakenT || 0) > 0;
+      if (Math.hypot(player.pos.x - c.x, player.pos.z - c.z) < L.r) mHeal((L.enh ? MIKO.lantern.healEnh : MIKO.lantern.heal) * (aw ? 1.5 : 1));
+      for (const d of aliveDummies()) if (Math.hypot(d.g.position.x - c.x, d.g.position.z - c.z) < L.r) { hit(d, L.enh ? MIKO.lantern.burnEnh : MIKO.lantern.burn, { remote: L.A !== player, mul: awMul(L.A) }); kSpark(new THREE.Vector3(d.g.position.x, 1, d.g.position.z), MCOL.fire, .5, .4); }
+    }
+    if (L.t > L.life - .4) L.g.scale.setScalar(Math.max(.01, (L.life - L.t) / .4));
+    if (L.t >= L.life) { scene.remove(L.g); L.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } if (o.isSprite) o.material.dispose(); }); mLanterns.splice(i, 1); }
+  }
+}
+// 月見結界
+const mKekkaiTex = canvasTex(512, 512, (c, w) => {
+  const m = w / 2; c.strokeStyle = 'rgba(255,240,200,.95)'; c.shadowColor = 'rgba(255,200,120,1)'; c.shadowBlur = 14;
+  c.lineWidth = 6; c.beginPath(); c.arc(m, m, m * .94, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.arc(m, m, m * .8, 0, 7); c.stroke();
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; c.save(); c.translate(m + Math.cos(a) * m * .87, m + Math.sin(a) * m * .87); c.rotate(a + Math.PI / 2); c.fillStyle = 'rgba(255,240,200,.95)'; c.font = 'bold 34px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(['月', '守', '結', '界', '月', '見', '護', '符'][i], 0, 0); c.restore(); }
+  c.fillStyle = 'rgba(255,236,180,.9)'; c.beginPath(); c.arc(m, m, m * .32, 0, 7); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(m + m * .16, m - m * .08, m * .28, 0, 7); c.fill();
+});
+function mKekkaiStart(A, enh, local) {
+  const K = MIKO.kekkai, r = enh ? K.rEnh : K.r, c = A.pos.clone(); c.y = 0;
+  const g = new THREE.Group(); g.position.copy(c); scene.add(g);
+  const disc = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: mKekkaiTex, color: new THREE.Color(...MCOL.moon), transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = .05; g.add(disc);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(.9, .8, .5), transparent: true, opacity: .07, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false })); g.add(dome);
+  const tal = []; for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(mOfudaGeo, mOfudaMat); m.scale.setScalar(1.6); g.add(m); tal.push(m); }
+  mKekkai.push({ A, g, disc, dome, tal, r, t: 0, life: enh ? K.lifeEnh : K.life });
+  groundRing(c, r, .8, MCOL.moon); burst(new THREE.Vector3(c.x, 1, c.z), 20, 2.5, 2.5, 1, MCOL.moon); mTone('bell', c, local ? .7 : .4);
+}
+function mKekkaiTick(dt, t) {
+  let inK = false;
+  for (let i = mKekkai.length - 1; i >= 0; i--) {
+    const K = mKekkai[i], c = K.g.position; K.t += dt;
+    const fin = Math.min(1, K.t / .3) * Math.min(1, (K.life - K.t) / .4);
+    K.disc.rotation.z = t * .3; K.disc.material.opacity = .9 * fin; K.dome.material.opacity = .07 * fin; K.dome.scale.y = .6 + .4 * Math.min(1, K.t / .4);
+    K.tal.forEach((m, j) => { const a = t * .8 + j / K.tal.length * Math.PI * 2; m.position.set(Math.cos(a) * K.r * .92, 1.2 + Math.sin(t * 2 + j) * .2, Math.sin(a) * K.r * .92); m.rotation.y = -a; });
+    if (Math.hypot(player.pos.x - c.x, player.pos.z - c.z) < K.r) inK = true;
+    if (K.t >= K.life) { scene.remove(K.g); K.g.traverse(o => { if (o.isMesh && o.material !== mOfudaMat) { o.geometry.dispose(); o.material.dispose(); } }); mKekkai.splice(i, 1); }
+  }
+  MB.guardT = inK ? .2 : Math.max(0, MB.guardT - dt);
+  if (inK && (PV.slowT > 0 || PV.freezeT > 0 || PV.confT > 0 || PV.defT > 0)) { PV.slowT = PV.freezeT = PV.confT = PV.defT = 0; dmgText(new THREE.Vector3(player.pos.x, 2, player.pos.z), '浄化', 'tag'); }
+}
+// 狐面の舞（着ける＝攻撃アップの舞／外す＝回復の舞）
+function mDanceEnd(A, on, enh, local) {
+  const D = MIKO.dance, P = A.pos;
+  groundRing(P, D.r, 1, on ? MCOL.red : MCOL.heal); burst(new THREE.Vector3(P.x, 1.2, P.z), 30, 3, 3, 1.2, on ? MCOL.red : MCOL.heal);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; kSpark(new THREE.Vector3(P.x + Math.cos(a) * 1.4, 1 + rand(0, 1), P.z + Math.sin(a) * 1.4), on ? MCOL.pink : MCOL.heal, .5, .8); }
+  mTone('bell', P, local ? .8 : .5);
+  if (!mNear(A, D.r) || PV.hp <= 0 || PV.downT > 0) return;
+  if (on) { MB.atkT = enh ? D.atkTEnh : D.atkT; MB.atkMul = enh ? D.atkEnh : D.atk; dmgText(new THREE.Vector3(player.pos.x, 2.1, player.pos.z), '攻撃アップ', 'ktag'); }
+  else { mHeal(enh ? D.healEnh : D.heal); MB.regenT = D.regenT; }
+}
+// 神楽鈴
+function mBell(A, enh, local) {
+  const B = MIKO.bell, P = A.pos;
+  mTone('bell', P, local ? 1 : .6); groundRing(P, B.r, .8, MCOL.gold); groundRing(P, B.knockR, .5, MCOL.moon); burst(new THREE.Vector3(P.x, 1.3, P.z), 20, 2.5, 2.5, 1, MCOL.gold);
+  if (mNear(A, B.r)) mHeal(B.heal);
+  for (const d of aliveDummies()) { const dd = Math.hypot(d.g.position.x - P.x, d.g.position.z - P.z); if (dd < B.knockR + (d.col?.r || 0)) { hit(d, B.dmg, { remote: A !== player, mul: awMul(A) }); if (!d.boss && !d.lantern) eKnock(d, P, 1.8); } }
+  pvp(A, q => Math.hypot(q.x - P.x, q.z - P.z) < B.knockR, B.dmg, {});
+}
+// 満月神楽（覚醒）
+function mMoonStart(A, local) {
+  const P = A.pos;
+  const g = new THREE.Group(); g.position.set(P.x, 0, P.z); scene.add(g);
+  const moonS = new THREE.Sprite(new THREE.SpriteMaterial({ map: SHMOON(), color: new THREE.Color(1.5, 1.4, 1.2), transparent: true, depthWrite: false, toneMapped: false })); moonS.position.y = 7; moonS.scale.setScalar(.1); g.add(moonS);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(1.2, 1.1, .8), transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); halo.position.y = 7; halo.scale.setScalar(.1); g.add(halo);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 5.5, 7, 24, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 1.0, .75), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false })); shaft.position.y = 3.5; g.add(shaft);
+  mMoons.push({ A, g, moonS, halo, shaft, t: 0, local, hitDone: false });
+  mTone('moon', P, local ? 1 : .6);
+  if (local) { CB.awakenT = 12; CB.charged = false; for (const id in CB.cd) CB.cd[id] = 0; }
+  else { A.awakenT = 12; A.charged = false; netToast(`${A.name} さんが ${SK_NAMES.miko.awaken}！`); }
+}
+let _mMoonTex = null;
+function SHMOON() { return _mMoonTex ||= canvasTex(256, 256, (c, w) => {
+  const gr = c.createRadialGradient(w * .45, w * .42, w * .05, w / 2, w / 2, w * .48); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(.85, '#f2e6c8'); gr.addColorStop(1, '#d8c8a0');
+  c.fillStyle = gr; c.beginPath(); c.arc(w / 2, w / 2, w * .47, 0, 7); c.fill();
+  for (let i = 0; i < 18; i++) { c.fillStyle = `rgba(150,140,120,${.08 + Math.random() * .12})`; c.beginPath(); c.arc(w / 2 + (Math.random() - .5) * w * .6, w / 2 + (Math.random() - .5) * w * .6, 6 + Math.random() * 24, 0, 7); c.fill(); }
+}); }
+function mMoonTick(dt, t) {
+  for (let i = mMoons.length - 1; i >= 0; i--) {
+    const M = mMoons[i]; M.t += dt; const A = M.A, aw = A === player ? CB.awakenT : (A.awakenT || 0);
+    M.g.position.x = damp(M.g.position.x, A.pos.x, 3, dt); M.g.position.z = damp(M.g.position.z, A.pos.z, 3, dt);
+    const rise = Math.min(1, M.t / 1.2), fade = M.t > 1.5 ? Math.max(0, Math.min(1, aw / .8)) : 1;
+    M.moonS.scale.setScalar(4.2 * (1 - (1 - rise) ** 3)); M.halo.scale.setScalar(13 * rise); M.moonS.position.y = M.halo.position.y = 4 + rise * 3.5;
+    M.moonS.material.opacity = fade; M.halo.material.opacity = .55 * fade; M.shaft.material.opacity = (M.t < 2 ? Math.sin(Math.min(1, M.t / 2) * Math.PI) * .3 : 0) + .04 * fade;
+    if (!M.hitDone && M.t > 1.0) {
+      M.hitDone = true; const P = A.pos, W = MIKO.awaken;
+      groundRing(P, W.dmgR, 1.1, MCOL.moon); groundRing(P, W.r * .5, 1.4, MCOL.gold); burst(new THREE.Vector3(P.x, 2, P.z), 50, 5, 5, 1.6, MCOL.moon);
+      for (const d of aliveDummies()) if (Math.hypot(d.g.position.x - P.x, d.g.position.z - P.z) < W.dmgR + (d.col?.r || 0)) { hit(d, W.dmg, { big: true, crit: true, remote: A !== player }); mMark(d); }
+      pvp(A, q => Math.hypot(q.x - P.x, q.z - P.z) < W.dmgR, W.dmg, { big: true });
+      if (mNear(A, W.r)) {
+        if (PV.downT > 0) { PV.downT = 0; PV.hp = PV.MAX; PV.invT = 2; player.act = null; dmgText(new THREE.Vector3(player.pos.x, 2.1, player.pos.z), '復活', 'ktag'); groundRing(player.pos, 2, .8, MCOL.moon); }
+        else mHeal(PV.MAX);
+        PV.slowT = PV.freezeT = PV.confT = PV.defT = 0;
+      }
+    }
+    if (M.t > 1.5 && aw <= 0) { scene.remove(M.g); M.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } if (o.isSprite) o.material.dispose(); }); mMoons.splice(i, 1); }
+  }
+}
+/* ---- 使い魔の子狐 ---- */
+function mFamTick(A, dt, t) {
+  if (!FOXM.tpl) { foxLoad(); return; }
+  let f = A.mFam;
+  if (!f) {
+    const F = foxMake({ scale: .36, tails: 'one', emi: [.12, .1, .06] });
+    F.root.position.set(A.pos.x, 0, A.pos.z); scene.add(F.root);
+    f = A.mFam = { F, yaw: A.yaw, t: 0, act: 'sit', at: 0, cd: 0, target: null, sc: .36, fireCD: 1 }; mFamOwners.add(A);
+  }
+  const F = f.F, R = F.root, aw = (A === player ? CB.awakenT : (A.awakenT || 0)) > 0;
+  // 覚醒中は九尾になる
+  const wantSc = aw ? .7 : .36; f.sc = damp(f.sc, wantSc, 3, dt); R.scale.setScalar(f.sc);
+  if (aw === F.tailsOne) { foxTails(F, !aw); burst(new THREE.Vector3(R.position.x, .8, R.position.z), 24, 2.5, 3, 1.2, MCOL.fire); }
+  for (const m of F.mats) m.emissive.setRGB(.12 + (aw ? .15 : 0), .1 + (aw ? .22 : 0), .06 + (aw ? .45 : 0));
+  f.cd -= dt; f.fireCD -= dt; f.t += dt;
+  // ねらう敵：ミコの近く
+  if (!f.target || f.target.deadT > 0 || f.target.gone || Math.hypot(f.target.g.position.x - A.pos.x, f.target.g.position.z - A.pos.z) > MIKO.fam.range + 2) {
+    f.target = null; let bd = MIKO.fam.range;
+    for (const d of aliveDummies()) { if (d.lantern) continue; const dd = Math.hypot(d.g.position.x - A.pos.x, d.g.position.z - A.pos.z); if (dd < bd) { bd = dd; f.target = d; } }
+  }
+  let goal, spd = 0;
+  if (f.act === 'bite') {
+    f.at += dt; const k = f.at / .9 * 1.6;
+    if (!f.hitDone && k >= .56 && f.target) { f.hitDone = true; hit(f.target, aw ? MIKO.fam.dmgAw : MIKO.fam.dmg, { remote: A !== player, mul: awMul(A) }); mMark(f.target); kSpark(new THREE.Vector3(f.target.g.position.x, .8, f.target.g.position.z), MCOL.fire, .5, .4); }
+    if (f.at >= .9) { f.act = 'run'; f.cd = MIKO.fam.cd * (aw ? .6 : 1); }
+  }
+  if (f.act !== 'bite') {
+    if (f.target) {
+      const q = f.target.g.position, dd = Math.hypot(q.x - R.position.x, q.z - R.position.z), reach = (f.target.col?.r || .5) + .9 * f.sc / .36;
+      goal = q; if (dd > reach) spd = 6.5; else if (f.cd <= 0) { f.act = 'bite'; f.at = 0; f.hitDone = false; }
+      if (aw && f.fireCD <= 0) { f.fireCD = 1.4; mFamFire(A, f, f.target); }
+    } else {
+      const side = A.yaw + 2.4; goal = new THREE.Vector3(A.pos.x + Math.sin(side) * 1.1, 0, A.pos.z + Math.cos(side) * 1.1);
+      const dd = Math.hypot(goal.x - R.position.x, goal.z - R.position.z); spd = dd > 2.5 ? 7 : dd > .35 ? Math.max(1.5, dd * 2.2) : 0;
+    }
+    if (goal) { const a = Math.atan2(goal.x - R.position.x, goal.z - R.position.z); let da = a - f.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); f.yaw += THREE.MathUtils.clamp(da, -8 * dt, 8 * dt); }
+    if (spd) { const nx = R.position.x + Math.sin(f.yaw) * spd * dt, nz = R.position.z + Math.cos(f.yaw) * spd * dt; if (inside(nx, nz) || Math.hypot(A.pos.x - nx, A.pos.z - nz) < Math.hypot(A.pos.x - R.position.x, A.pos.z - R.position.z)) { R.position.x = nx; R.position.z = nz; } }
+    if (Math.hypot(A.pos.x - R.position.x, A.pos.z - R.position.z) > 14) R.position.set(A.pos.x, 0, A.pos.z);      // 離れすぎたらミコの足元へ
+    f.act = spd > 3.5 ? 'run' : spd > 0 ? 'walk' : 'sit';
+  }
+  R.rotation.y = f.yaw;
+  foxPose(F, f.act === 'bite' ? 'bite' : f.act, f.act === 'bite' ? f.at / .9 * 1.6 : f.t);
+  if (aw && Math.random() < dt * 10) kSpark(new THREE.Vector3(R.position.x + rand(-.5, .5), rand(.3, 1.4), R.position.z + rand(-.5, .5)), MCOL.fire, .3, .6);
+}
+function mFamFire(A, f, d) {
+  const from = f.F.root.position.clone(); from.y = 1;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(...MCOL.fire), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.scale.setScalar(.6); s.position.copy(from); scene.add(s);
+  addFx(s, .35, (o, k) => { o.position.lerpVectors(from, new THREE.Vector3(d.g.position.x, 1, d.g.position.z), k); if (k >= .99 && !o.userData.hit) { o.userData.hit = true; if (d.deadT <= 0) hit(d, MIKO.fam.fire, { remote: A !== player, mul: awMul(A) }); burst(o.position.clone(), 8, 1.6, 1.6, 1, MCOL.fire); } });
+  mTone('fire', from, A === player ? .5 : .3);
+}
+function mFamRemove(A) { mFamOwners.delete(A); if (!A.mFam) return; scene.remove(A.mFam.F.root); A.mFam = null; }
+
+/* ---- 狐面（ミコは技3で着け外し。ほかのキャラは月詠の社の報酬「狐面」で着けられる） ---- */
+const MASK_SRC = { miko: '_miko/fox_mask_miko.glb', common: '_miko/fox_mask_common.glb' };
+const maskSrcP = {};
+const maskLoad = k => maskSrcP[k] ||= new GLTFLoader().loadAsync(MASK_SRC[k]).then(g => { g.scene.traverse(o => { if (o.isMesh && o.material.map) { o.material.emissive.set(0xffffff); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .22; } }); return g.scene; });
+const MASK_EYE_Y = .0102, MASK_EYE_BACK = .0355;
+const MASK_FIT = {      // _skin_test.html で見ながら合わせた値（s 大きさ・h 縦・y 上下・z 前後・side 頭の横に着ける時）
+  miko: { s: .88, h: .76, y: .002, z: .02, side: [.068, .056, -.04, -.2, 1.2, .3] },
+  shino: { s: .95, h: .82, y: .015, z: .02, side: [.068, .056, -.04, -.2, 1.2, .3] },
+  fortuna: { s: .88, h: .76, y: .004, z: .022, side: [.068, .056, -.04, -.2, 1.2, .3] },
+  karen: { s: .86, h: .74, y: .003, z: .02, side: [.068, .056, -.04, -.2, 1.2, .3] },
+  eila: { s: .88, h: .76, y: -.028, z: .02, side: [.068, .03, -.04, -.2, 1.2, .3] },
+  lucian: { s: .9, h: .82, y: .002, z: .024, side: [.068, .056, -.04, -.2, 1.2, .3] },
+};
+// モデルを読み込んだ直後（まだ姿勢をつける前）に呼ぶ
+function maskInit(A, v, ch, style) {
+  const sc = v.scene, op = sc.position.clone(), orr = sc.rotation.clone();
+  sc.position.set(0, 0, 0); sc.rotation.set(0, 0, 0); sc.updateMatrixWorld(true);
+  const eL = v.humanoid.getRawBoneNode('leftEye'), eR = v.humanoid.getRawBoneNode('rightEye'), head = v.humanoid.getRawBoneNode('head');
+  const mid = eL && eR ? eL.getWorldPosition(new THREE.Vector3()).add(eR.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5) : head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .06, .05));
+  const faces = []; sc.traverse(o => { if (o.isMesh && !/hair|bang|spring/i.test(o.name)) faces.push(o); });
+  const hitR = new THREE.Raycaster(new THREE.Vector3(mid.x, mid.y, mid.z + 1), new THREE.Vector3(0, 0, -1)).intersectObjects(faces, false)[0];
+  const holder = new THREE.Group(); holder.position.copy(mid); scene.add(holder); head.attach(holder);
+  sc.position.copy(op); sc.rotation.copy(orr); sc.updateMatrixWorld(true);
+  const st = { A, holder, faceZ: hitR ? hitR.point.z - mid.z : .06, ch, style, mode: -1, obj: null, objStyle: null };
+  A.mask = st; return st;
+}
+function maskSet(st, mode, style = st.style) {
+  if (!st) return; st.mode = mode; st.style = style;
+  maskLoad(style).then(src => {
+    if (st.objStyle !== style) { if (st.obj) st.holder.remove(st.obj); st.obj = src.clone(); st.holder.add(st.obj); st.objStyle = style; }
+    const m = st.obj, F = MASK_FIT[st.ch] || MASK_FIT.miko, h = F.h || 1;
+    if (st.mode === 0) { m.position.set(0, F.y - MASK_EYE_Y * F.s * h, st.faceZ + F.z - MASK_EYE_BACK * F.s); m.rotation.set(0, 0, 0); m.scale.set(F.s, F.s * h, F.s); m.visible = true; }
+    else if (st.mode === 1) { const a = F.side; m.position.set(a[0], a[1], a[2]); m.rotation.set(a[3], a[4], a[5]); m.scale.setScalar(F.s); m.visible = true; }
+    else m.visible = false;
+  });
+}
+// 自分のアクセサリーの狐面（ミコ以外）：0 顔・1 横・2 外す
+const ACC_MASK = (() => { try { return !!localStorage.getItem('acc_foxmask'); } catch (e) { return false; } })();
+const ACC_MIKO = (() => { try { return !!localStorage.getItem('acc_foxmask_miko'); } catch (e) { return false; } })();     // ミコのマスタリー報酬（ミコ柄）
+let accMode = (() => { try { return Number(localStorage.getItem('acc_foxmask_mode') ?? 2) || 0; } catch (e) { return 2; } })();
+let accStyle = (() => { try { return localStorage.getItem('acc_foxmask_style') === 'miko' && ACC_MIKO ? 'miko' : 'common'; } catch (e) { return 'common'; } })();
+function accMaskSetup() {
+  if (PARTNER === 'miko' || !ACC_MASK || !vrm) return;
+  const st = maskInit(player, vrm, PARTNER, accStyle); maskSet(st, accMode);
+  const b = document.createElement('button'); b.id = 'maskBtn'; b.type = 'button';
+  const label = () => { b.textContent = '狐面：' + ['顔', '横', 'なし'][accMode] + (ACC_MIKO ? (accStyle === 'miko' ? '（ミコ柄）' : '') : ''); };
+  b.addEventListener('click', e => { e.stopPropagation(); accMode = (accMode + 1) % 3; if (accMode === 0 && ACC_MIKO) accStyle = accStyle === 'miko' ? 'common' : 'miko';
+    try { localStorage.setItem('acc_foxmask_mode', accMode); localStorage.setItem('acc_foxmask_style', accStyle); } catch (err) {} maskSet(st, accMode, accStyle); label(); SFX.play('ui_tap', .6); });
+  label(); document.body.appendChild(b);
+}
+// 送る：アクセサリーの狐面の状態（ミコは技から分かるので送らない）
+const accMaskNet = () => PARTNER !== 'miko' && ACC_MASK ? accMode + (accStyle === 'miko' ? 3 : 0) : null;
+function accMaskRemote(r, mk) {
+  if (!r.vrm || r.ch === 'miko' || !Number.isInteger(mk) || mk < 0 || mk > 5) return;
+  const mode = mk % 3, style = mk >= 3 ? 'miko' : 'common';
+  if (!r.mask) maskInit(r, r.vrm, r.ch, style);
+  if (r.mask.mode !== mode || r.mask.style !== style) maskSet(r.mask, mode, style);
+}
+
+/* ---- 動き ---- */
+const MACT = {
+  ...ACT,
+  atk1: { dur: .45, hit: .5, poses: [            // 右手でお札を放つ
+    [0, { chest: [0, -.35, 0], spine: [.04, -.15, 0], rightUpperArm: [0, -.4, .55], rightLowerArm: [0, 1.6, 0], rightHand: [0, 0, .3] }],
+    [.35, { chest: [0, -.45, 0], spine: [.05, -.2, 0], rightUpperArm: [0, -.55, .4], rightLowerArm: [0, 1.8, 0] }],
+    [.55, { chest: [0, .35, 0], spine: [.08, .15, 0], rightUpperArm: [0, 1.35, -.05], rightLowerArm: [0, .1, 0], rightHand: [0, 0, -.3] }],
+    [1, { chest: [0, .12, 0], rightUpperArm: [0, .5, .8], rightLowerArm: [0, .5, 0] }]] },
+  atk2: { dur: .45, hit: .5, poses: [            // 左手で
+    [0, { chest: [0, .35, 0], spine: [.04, .15, 0], leftUpperArm: [0, .4, -.55], leftLowerArm: [0, -1.6, 0], leftHand: [0, 0, -.3] }],
+    [.35, { chest: [0, .45, 0], spine: [.05, .2, 0], leftUpperArm: [0, .55, -.4], leftLowerArm: [0, -1.8, 0] }],
+    [.55, { chest: [0, -.35, 0], spine: [.08, -.15, 0], leftUpperArm: [0, -1.35, .05], leftLowerArm: [0, -.1, 0], leftHand: [0, 0, .3] }],
+    [1, { chest: [0, -.12, 0], leftUpperArm: [0, -.5, -.8], leftLowerArm: [0, -.5, 0] }]] },
+  atk3: { dur: .7, hit: .5, poses: [             // 胸の前で交差させた両手を、扇のように開いて3枚
+    [0, { spine: [.1, 0, 0], rightUpperArm: [0, 1.15, .55], leftUpperArm: [0, -1.15, -.55], rightLowerArm: [0, 1.5, 0], leftLowerArm: [0, -1.5, 0] }],
+    [.4, { spine: [.14, 0, 0], head: [.08, 0, 0], rightUpperArm: [0, 1.25, .5], leftUpperArm: [0, -1.25, -.5], rightLowerArm: [0, 1.7, 0], leftLowerArm: [0, -1.7, 0] }],
+    [.55, { spine: [-.04, 0, 0], head: [-.08, 0, 0], rightUpperArm: [0, .85, -.25], leftUpperArm: [0, -.85, .25], rightLowerArm: [0, .1, 0], leftLowerArm: [0, -.1, 0] }],
+    [1, { rightUpperArm: [0, .3, .8], leftUpperArm: [0, -.3, -.8], rightLowerArm: [0, .4, 0], leftLowerArm: [0, -.4, 0] }]] },
+  s1: { dur: .8, hit: .5, poses: [                // しゃがんで、灯籠をそっと置く
+    [0, {}],
+    [.35, { ...CROUCH, spine: [.35, 0, 0], head: [.15, 0, 0], rightUpperArm: [0, 1.2, .75], leftUpperArm: [0, -1.2, -.75], rightLowerArm: [0, .35, 0], leftLowerArm: [0, -.35, 0], _drop: [.18] }],
+    [.7, { ...CROUCH, spine: [.3, 0, 0], rightUpperArm: [0, 1.1, .8], leftUpperArm: [0, -1.1, -.8], rightLowerArm: [0, .5, 0], leftLowerArm: [0, -.5, 0], _drop: [.18] }],
+    [1, { _drop: [0] }]] },
+  s2: { dur: .9, hit: .5, poses: [                // 両手で頭の上に円を描いて、ひらく
+    [0, {}],
+    [.4, { head: [-.18, 0, 0], spine: [-.06, 0, 0], rightUpperArm: [0, .3, -1.1], leftUpperArm: [0, -.3, 1.1], rightLowerArm: [0, .9, 0], leftLowerArm: [0, -.9, 0] }],
+    [.6, { head: [-.18, 0, 0], spine: [-.06, 0, 0], rightUpperArm: [0, .25, -1.15], leftUpperArm: [0, -.25, 1.15], rightLowerArm: [0, 1.0, 0], leftLowerArm: [0, -1.0, 0] }],
+    [1, { rightUpperArm: [0, .15, .25], leftUpperArm: [0, -.15, -.25], rightLowerArm: [0, .1, 0], leftLowerArm: [0, -.1, 0] }]] },
+  s3: { dur: 1.5, hit: .9, poses: [               // 狐面を着けて、くるりと舞う（攻撃アップ）
+    [0, { rightUpperArm: [0, 1.1, -.4], rightLowerArm: [0, 2.0, 0], head: [.05, 0, 0], _spin: [0] }],
+    [.2, { rightUpperArm: [0, 1.05, -.5], rightLowerArm: [0, 2.2, 0], head: [.1, 0, 0], _spin: [0] }],
+    [.35, { rightUpperArm: [0, 0, .1], leftUpperArm: [0, 0, -.1], rightLowerArm: [0, .2, 0], leftLowerArm: [0, -.2, 0], _spin: [0] }],
+    [.7, { rightUpperArm: [0, .2, -.5], leftUpperArm: [0, -.2, .3], rightLowerArm: [0, .3, 0], leftLowerArm: [0, -.6, 0], spine: [0, 0, .12], _spin: [Math.PI * 1.2] }],
+    [.9, { rightUpperArm: [0, .9, -.7], leftUpperArm: [0, -.3, -.2], rightLowerArm: [0, .2, 0], spine: [.05, 0, -.08], _spin: [Math.PI * 2] }],
+    [1, { _spin: [Math.PI * 2] }]] },
+  charge: { dur: 1.1, hit: .7, poses: [           // 鈴を高く掲げて鳴らす
+    [0, { rightUpperArm: [0, .6, -.5], rightLowerArm: [0, .7, 0], head: [-.1, 0, 0] }],
+    [.2, { rightUpperArm: [0, .5, -.75], rightLowerArm: [0, .5, 0], rightHand: [0, 0, .5], head: [-.15, 0, 0] }],
+    [.3, { rightHand: [0, 0, -.5] }], [.4, { rightHand: [0, 0, .5] }], [.5, { rightHand: [0, 0, -.5] }], [.6, { rightHand: [0, 0, .5] }], [.7, { rightHand: [0, 0, -.4], rightUpperArm: [0, .6, -.9] }],
+    [1, { rightUpperArm: [0, .2, .9], rightLowerArm: [0, .4, 0], rightHand: [0, 0, 0] }]] },
+  awaken: { dur: 2.0, hit: .5, poses: [           // 天に手を伸ばして、満月を呼ぶ
+    [0, {}],
+    [.3, { head: [-.35, 0, 0], spine: [-.12, 0, 0], rightUpperArm: [0, .25, -1.25], leftUpperArm: [0, -.25, 1.25], rightLowerArm: [0, .2, 0], leftLowerArm: [0, -.2, 0] }],
+    [.8, { head: [-.3, 0, 0], spine: [-.1, 0, 0], rightUpperArm: [0, .2, -1.3], leftUpperArm: [0, -.2, 1.3], rightLowerArm: [0, .1, 0], leftLowerArm: [0, -.1, 0] }],
+    [1, {}]] },
+};
+MACT.s3b = { ...MACT.s3, poses: MACT.s3.poses };      // 狐面を外して舞う（回復）
+if (!ACT.s3b) ACT.s3b = ACT.s3;                       // ほかの人のミコの「外す舞」を受け取れるように
+
+/* ---- 技の途中で起きること ---- */
+function mAct(dt, A, a, def, k0, k, local) {
+  const crossed = kk => k0 < kk && k >= kk, P = A.pos;
+  if (a.name.startsWith('atk')) {
+    const n = +a.name[3];
+    if (crossed(def.hit)) {
+      if (n < 3) mThrow(A, 0, MIKO.atk[n]);
+      else for (const o of [-.22, 0, .22]) mThrow(A, o, MIKO.atk[3]);
+    }
+  } else if (a.name === 's1') { if (crossed(def.hit)) mLanternStart(A, a.enh, local); }
+  else if (a.name === 's2') { if (crossed(def.hit)) mKekkaiStart(A, a.enh, local); }
+  else if (a.name === 's3' || a.name === 's3b') {
+    const on = a.name === 's3';
+    if (crossed(.2)) { maskSet(A.mask, on ? 0 : 1, 'miko'); burst(new THREE.Vector3(P.x, 1.6, P.z), 10, 1.2, 1.2, .8, on ? MCOL.red : MCOL.heal); }
+    if (k > .3 && k < .9 && Math.random() < dt * 30) { const ang = rand(0, 6.28); kSpark(new THREE.Vector3(P.x + Math.cos(ang) * 1.2, rand(.3, 1.8), P.z + Math.sin(ang) * 1.2), on ? MCOL.pink : MCOL.heal, .35, .6); }
+    if (crossed(def.hit)) mDanceEnd(A, on, a.enh, local);
+  } else if (a.name === 'charge') {
+    if (k > .15 && k < .7 && Math.random() < dt * 20) kSpark(new THREE.Vector3(P.x + Math.sin(A.yaw) * .3, 2.1, P.z + Math.cos(A.yaw) * .3), MCOL.gold, .3, .4);
+    if (crossed(def.hit)) { mBell(A, a.enh, local); if (local) CB.charged = true; else A.charged = true; }
+  } else if (a.name === 'awaken') {
+    if (crossed(.25)) mMoonStart(A, local);
+    if (crossed(.3) && local) say('満ちよ、月。……満月神楽！', { happy_eye: .3, brow_happy: .3 });
+  }
+}
+/* ---- 技を出す（自分） ---- */
+const M_LINES = {
+  s1: ['灯れ、狐火。', 'ここで、ひと休みしていって。'],
+  s2: ['月見の結界、張るよ！', 'この中なら、だいじょうぶ。'],
+  s3: ['お面、つけるね。……舞うよ！', '狐の舞、見ててね！'],
+  s3b: ['お面、外すね。……癒やしの舞。', 'ゆっくり、ゆっくり……。'],
+  charge: ['しゃらん……♪', '鈴の音、届いて！'],
+};
+function mUseSkill(id) {
+  const cur = player.act;
+  if (cur && !cur.name.startsWith('atk')) return;
+  if (CB.cd[id] > 0) return;
+  const enh = id !== 'charge' && (CB.charged || CB.awakenT > 0);
+  if (enh && CB.awakenT <= 0) CB.charged = false;
+  player.act = null;
+  CB.cd[id] = MIKO.cd[id] * cdMul();
+  let name = id;
+  if (id === 's3') name = player.mask && player.mask.mode === 0 ? 's3b' : 's3';
+  if (id === 's1') autoAim(8);
+  startAct(name, { enh });
+  showSkillName(id === 's3' ? (name === 's3' ? 'スキル3《狐面の舞・攻》' : 'スキル3《狐面の舞・癒》') : SK[id].name, enh);
+  say(pick(M_LINES[name]), { happy_eye: .3, brow_happy: .3, happy_mouth: .3 });
+  mSkillLabel(name === 's3');
+}
+function mSkillLabel(masked) {      // 技3のボタン：次に出る舞
+  if (PARTNER !== 'miko') return; const e = $('sk_s3'); if (!e) return;
+  e.querySelector('small').textContent = masked ? '舞・癒' : '舞・攻';
+}
+function mFrame(dt, t) {
+  mShotsTick(dt); mLanternTick(dt, t); mKekkaiTick(dt, t); mMoonTick(dt, t);
+  // 自分にかかっている効果
+  MB.atkT = Math.max(0, MB.atkT - dt); MB.regenT = Math.max(0, MB.regenT - dt);
+  if (MB.regenT > 0 && PV.hp > 0 && PV.downT <= 0) PV.hp = Math.min(PV.MAX, PV.hp + MIKO.dance.regen * dt);
+  // 月印
+  for (const d of dummies) if (d.moonT > 0) { d.moonT -= dt; if (d.moonSpr) { d.moonSpr.visible = d.moonT > 0 && d.deadT <= 0; d.moonSpr.material.rotation = Math.sin(t * 3) * .2; } }
+  // ミコたち：使い魔（帰った人の使い魔は片付ける）
+  if (mFamOwners.size) { const rs = new Set(remotes.values()); for (const A of [...mFamOwners]) if (A !== player && !rs.has(A)) mFamRemove(A); }
+  for (const A of [player, ...remotes.values()]) {
+    if (!isM(A) || !(A === player ? vrm : A.vrm) || A.dead) { if (A.mFam) mFamRemove(A); continue; }
+    mFamTick(A, dt, t);
+    if (awOf(A) && Math.random() < dt * 10) kSpark(new THREE.Vector3(A.pos.x + rand(-.6, .6), rand(.2, 1.9), A.pos.z + rand(-.6, .6)), Math.random() < .5 ? MCOL.moon : MCOL.fire, .3, .8);
+  }
+}
+// ミコのセリフ（キー：しののセリフ → ミコのセリフ）。ここにないセリフは、ミコの時は出さない
+const MIKO_LINES = {
+  // 月詠の社
+  'きれいな月……。ここが月詠の社やね。': 'ようこそ、月詠の社へ。……ふふっ、今夜はいっぱい遊べそう。',
+  '奥の結界、閉じとる……。狐を鎮めれば開くみたい。': '結界はね、狐たちを鎮めたら開くよ。',
+  '子狐がいっぱい……！ 囲まれんようにね。': '子狐たち、はしゃいでるね。遊んであげよっか！',
+  '灯籠に狐火を灯せば、結界が解けるっちゃない？': '灯籠に狐火を灯して。そしたら道が開くから。',
+  '一つ灯った……！ あと三つ。': '灯った！ あと三つだよ。',
+  '四つとも灯った！ あとは残りの狐を鎮めよ。': 'ぜんぶ灯った！ あとは、残りの子たちと遊ぼ。',
+  '手水舎……。お清めして、ひと休みしよ。': '手水舎だよ。お清めして、ひと休みしよ。',
+  '……冷たか。気持ちが落ち着く。': 'ふぅ……冷たくて、気持ちいい。',
+  '月の光……あったかい。': '月の光、あったかいね。',
+  'この先、すごい気配……。覚悟はよか？': 'この先に、九尾さまがいるよ。……本気で遊んでくれるかな？',
+  '九本の尻尾……！ あれが、ここの主。': '九尾さま、お客さんだよ！ いっしょに遊ぼ！',
+  '月が赤く……！ 狐火が増えるよ、気をつけて！': '月が赤い……！ 九尾さま、本気になっちゃった！',
+  // 氷晶の地下迷宮
+  'ここが地下迷宮……。ひんやりしとるね。気をつけて進も。': 'ここが地下迷宮……。ひんやりしてて、なんだかわくわくする。',
+  '奥の扉、閉まっとる……。部屋の敵を倒せば開くみたい。': '奥の扉、閉まってる。部屋の子たちと遊んだら開くみたい。',
+  '閉じ込められた……！ 来るよ。': '閉じ込められちゃった。……ふふっ、遊ぼっか。',
+  '今度は数が多か……。背中、任せたけん。': 'いっぱい来たね。背中は、わたしと狐さんに任せて。',
+  '宝物庫みたい……。泉の水で、少し休んでいこ。': '宝物庫だ！ 泉で少し休んでいこ。',
+  'この扉の向こう……すごい冷気。覚悟はよか？': 'この向こう、すっごく冷たい気配。……準備はいい？',
+  '……でっかい。でも、うちらなら勝てる。': 'おっきい……！ でも、きみとならだいじょうぶ。',
+  '氷霊を呼んだ……！ 先に数を減らそ。': '仲間を呼んだよ！ 先に小さい子たちから！',
+  // 共通
+  'ふう……片付いたね。先へ進も。': 'ふふっ、楽しかった。次いこ！',
+  '勝った……！ おつかれさま。いっしょに帰ろ。': 'すごいすごい！ きみ、ほんとに強いね。……また遊んでくれる？',
+  'う……やられた……。': 'いたた……まだ遊べるもん。',
+  '……つよかね。次は負けんけん。': 'きみ、強いね……。次は負けないよ。',
+  'いたた……。もう一回、やろ。': 'もう一回！ もう一回遊ぼ！',
+  'ここがノエルベルク……。雪、きれいやね。ちょっと歩こっか。': '雪の街……！ 社の外って、こんなにきらきらしてるんだ。',
+};
+const M_OWN = new Set([...Object.values(M_LINES).flat(), '満ちよ、月。……満月神楽！']);
+
+/* =====================================================================
    【テスト専用】エイラ・ハヤセ（ヴァイオレットブレード）
    通常《紫閃》3段：一文字(1hit) → 交差刃(2hit) → 残光連断(3+1hit)
    技1《ファントム・ダッシュ》：約8mの高速移動。通過した敵を斬る。出だし0.2秒無敵。敵はすり抜け、壁では止まる
@@ -5360,7 +5862,7 @@ function kFrame(dt, t) {
     CB.kqT -= dt / cdMul();
     if (CB.kqT <= 0) { CB.kq++; CB.kqT = CB.kq < KAREN.step.max ? KAREN.step.cd : 0; }
   }
-  kShotsTick(dt); kClonesTick(dt); kTrailsTick(dt); fFrame(dt); eFrame(dt); lFrame(dt);
+  kShotsTick(dt); kClonesTick(dt); kTrailsTick(dt); fFrame(dt); eFrame(dt); lFrame(dt); mFrame(dt, t);
   if (CASINO) cFrame(dt, t);
   for (const m of confetti) if (m.visible) {
     const u = m.userData; u.life += dt; u.v.y -= 5 * dt; u.v.multiplyScalar(1 - dt * 1.6); m.position.addScaledVector(u.v, dt);
@@ -5455,6 +5957,7 @@ function combatTick(dt, t) {
   // 人形
   for (const d of dummies) {
     if (d.golem) { golemTick(d, dt, t); continue; }
+    if (d.sTick) { d.sTick(d, dt, t); continue; }      // 月詠の社の敵（狐・鬼火・灯籠）
     if (d.wisp) { wispTick(d, dt, t); continue; }
     if (d.deadT > 0) {
       d.deadT -= dt; d.body.rotation.x = Math.min(1.45, d.body.rotation.x + dt * 5); d.bar.visible = false;
@@ -5531,6 +6034,9 @@ function updateSkillHud() {
   if (PV.defT > 0) buffs.push(['dbf', '防御低下']);
   if (CB.charged && CB.awakenT <= 0) buffs.push(['chg', 'チャージ：次のスキル強化']);
   if (CB.speedT > 0) buffs.push(['spd', '霜道：移動速度アップ']);
+  if (MB.atkT > 0) buffs.push(['chg', `狐の舞：攻撃アップ ${MB.atkT.toFixed(0)}s`]);
+  if (MB.regenT > 0) buffs.push(['spd', '癒やしの舞：回復中']);
+  if (MB.guardT > 0) buffs.push(['grd', '月見結界：被ダメージ減・浄化']);
   if (CB.guard) buffs.push(['grd', '白霜障壁：守られている']);
   if (PV.freezeT > 0) buffs.push(['dbf', '凍結']); else if (PV.slowT > 0) buffs.push(['dbf', '鈍足']);
   if (PV.invT > 0) buffs.push(['grd', '復帰直後：無敵']);
@@ -5550,6 +6056,159 @@ addEventListener('keydown', e => {
    ===================================================================== */
 
 /* =====================================================================
+   狐（_enemy/enemy.fbx）。月詠の社の敵（子狐・狛狐・九尾）と、ミコの使い魔に使う
+   骨はコードで動かす（_enemy.html で作った動きをそのまま移したもの）
+   向き：頭が +z。角度は「狐の体の向きを基準にした軸」で指定する
+   ===================================================================== */
+const FOXM = { tpl: null, p: null };
+const FOX_LEG = { FR: [11, 12, 13, 14], FL: [15, 16, 17, 18], HR: [1, 2, 3], HL: [4, 5, 6] };
+const FOX_TAILS = [[42, 43, 44, 45, 46], [47, 48, 49, 50, 51], [52, 53, 54, 55, 56], [57, 58, 59], [32, 33, 34, 35], [36, 37, 38, 39, 40]];
+const FOX_TASSEL = [21, 22, 23, 24];
+function foxLoad() {
+  if (FOXM.p) return FOXM.p;
+  const tex = new THREE.TextureLoader().load('_enemy/enemy_tex.jpg'); tex.colorSpace = THREE.SRGBColorSpace;
+  const mgr = new THREE.LoadingManager(); mgr.setURLModifier(u => /\.fbm\//.test(u) ? '_enemy/enemy_tex.jpg' : u);
+  return FOXM.p = new FBXLoader(mgr).loadAsync('_enemy/enemy.fbx').then(obj => {
+    obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = new THREE.MeshStandardMaterial({ map: tex, roughness: .75, transparent: true }); } });
+    // 自動リグのまちがい直し：首より後ろの頂点についている「頭・首」の骨の重みを外す（_enemy.html と同じ）
+    obj.updateMatrixWorld(true);
+    const bb0 = new THREE.Box3().setFromObject(obj), zlen = bb0.max.z - bb0.min.z;
+    const HEADB = new Set(['bone_19', 'bone_20', 'bone_21', 'bone_22', 'bone_23', 'bone_24', 'bone_25', 'bone_26', 'bone_27', 'bone_28', 'bone_29', 'bone_30', 'bone_31']);
+    obj.traverse(sk => {
+      if (!sk.isSkinnedMesh) return;
+      const names = sk.skeleton.bones.map(b => b.name), neck = sk.skeleton.bones[names.indexOf('bone_19')];
+      const nz = neck.getWorldPosition(new THREE.Vector3()).z, tailI = names.indexOf('bone_41');
+      const pos = sk.geometry.attributes.position, si = sk.geometry.attributes.skinIndex, sw = sk.geometry.attributes.skinWeight, v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(sk.matrixWorld);
+        if (v.z > nz - .15 * zlen) continue;
+        let bad = 0, keep = 0;
+        for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (HEADB.has(names[si.getComponent(i, k)])) { bad += w; sw.setComponent(i, k, 0); } else keep += w; }
+        if (!bad) continue;
+        if (keep > .001) for (let k = 0; k < 4; k++) sw.setComponent(i, k, sw.getComponent(i, k) / keep);
+        else { si.setComponent(i, 0, tailI); sw.setComponent(i, 0, 1); }
+      }
+      sw.needsUpdate = true;
+    });
+    // 高さ 2m にそろえて、足を床に
+    const size = new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());
+    obj.scale.multiplyScalar(2 / Math.max(size.y, .001)); obj.updateMatrixWorld(true);
+    const b2 = new THREE.Box3().setFromObject(obj);
+    obj.position.y -= b2.min.y; obj.position.x -= (b2.min.x + b2.max.x) / 2; obj.position.z -= (b2.min.z + b2.max.z) / 2;
+    FOXM.len = b2.max.z - b2.min.z;
+    return FOXM.tpl = obj;
+  });
+}
+// 1匹ぶん：o.scale 大きさ・o.tails 'one'（1本だけ）・o.stone 石像の色・o.tint 色
+function foxMake(o = {}) {
+  const obj = SkeletonUtils.clone(FOXM.tpl), mats = [];
+  obj.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); m.frustumCulled = false; mats.push(m.material);
+    if (o.stone) { m.material.color.setRGB(.62, .64, .7); m.material.roughness = 1; }
+    if (o.tint) m.material.color.setRGB(...o.tint);
+    m.material.emissive.setRGB(...(o.emi || [0, 0, 0])); } });
+  const bones = {}; obj.traverse(b => { if (b.isBone) bones[b.name] = b; });
+  const rest = {}; for (const n in bones) rest[n] = bones[n].quaternion.clone();
+  const order = []; (function walk(q) { if (q.isBone) order.push(q); q.children.forEach(walk); })(obj);
+  const root = new THREE.Group(); root.add(obj); root.scale.setScalar(o.scale || 1);
+  const F = { obj, root, bones, rest, order, mats, pose: new Map(), base: obj.position.clone(), baseRot: obj.rotation.clone(), emi: o.emi || [0, 0, 0], tailsOne: false };
+  F.B = n => bones['bone_' + n] || bones[n];
+  F.HIPS = bones.tripoHead_0; F.SPINE = [bones.tripoSpine_0, F.B(9), F.B(10)]; F.NECK = [F.B(19), F.B(20)]; F.HEAD = F.B(26); F.EARS = [F.B(27), F.B(28)]; F.JAW = F.B(31); F.TAILROOT = F.B(41);
+  // しっぽを1本に見せる：それぞれのしっぽを、平均の向きへ寄せる（骨を縮めると、まわりの頂点がトゲのように伸びるため）
+  root.updateMatrixWorld(true);
+  const dirs = FOX_TAILS.map(ch => { const a = F.B(ch[0]).getWorldPosition(new THREE.Vector3()), b = F.B(ch[ch.length - 1]).getWorldPosition(new THREE.Vector3()); return b.sub(a).normalize(); });
+  const avg = dirs.reduce((s, v) => s.add(v), new THREE.Vector3()).normalize();
+  F.tailCorr = FOX_TAILS.map((ch, k) => { const ax = new THREE.Vector3().crossVectors(dirs[k], avg), l = ax.length(); return [F.B(ch[0]), l > 1e-4 ? ax.divideScalar(l) : new THREE.Vector3(0, 1, 0), Math.acos(Math.min(1, Math.max(-1, dirs[k].dot(avg)))) * .92]; });
+  foxTails(F, o.tails === 'one');
+  return F;
+}
+// しっぽを1本だけにする／九本に戻す（使い魔の覚醒で九本になる）
+function foxTails(F, one) { F.tailsOne = one; }
+const _fq = new THREE.Quaternion(), _fp = new THREE.Quaternion(), _fr = new THREE.Quaternion(), _fF = new THREE.Quaternion(), _fA = new THREE.Vector3();
+const FAX = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+function fRot(F, b, axis, a) { if (!b || !a) return; let L = F.pose.get(b); if (!L) F.pose.set(b, L = []); L.push(axis, a); }
+function foxApply(F) {
+  for (const b of F.order) b.quaternion.copy(F.rest[b.name]);
+  F.root.updateMatrixWorld(true);
+  F.root.getWorldQuaternion(_fF);           // 狐の向き（この軸で回す）
+  for (const b of F.order) {
+    const L = F.pose.get(b); if (!L) continue;
+    b.parent.getWorldQuaternion(_fp);
+    for (let i = 0; i < L.length; i += 2) { _fA.copy(typeof L[i] === 'string' ? FAX[L[i]] : L[i]).applyQuaternion(_fF); _fr.setFromAxisAngle(_fA, L[i + 1]); _fq.copy(_fp).invert().multiply(_fr).multiply(_fp); b.quaternion.premultiply(_fq); }
+    b.updateMatrixWorld(true);
+  }
+}
+const fSm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const fEnv = (t, a, b, c, d) => fSm(a, b, t) * (1 - fSm(c, d, t));
+function fTails(F, t, amp, spd, up = 0, fan = 0) {
+  FOX_TAILS.forEach((ch, k) => ch.forEach((n, j) => {
+    const w = t * spd - j * .7 + k * 1.3, f = (j + 1) / ch.length, b = F.B(n);
+    fRot(F, b, 'y', Math.sin(w) * amp * (.5 + f * .5));
+    fRot(F, b, 'x', Math.sin(w * .7 + 1) * amp * .5 + up * (j === 0 ? 1 : .25));
+    if (j === 0 && !F.tailsOne) fRot(F, b, 'y', fan * (k % 2 ? 1 : -1) * (.6 + .15 * k));
+  }));
+}
+function fLeg(F, name, phase, amp, lift) {
+  const b = FOX_LEG[name].map(F.B), s = Math.sin(phase), up = Math.max(0, Math.cos(phase)) * lift;
+  fRot(F, b[0], 'x', -s * amp); fRot(F, b[1], 'x', up * (name[0] === 'F' ? -1.2 : 1.2)); fRot(F, b[2], 'x', -up * (name[0] === 'F' ? -.8 : .9));
+}
+function fEars(F, t, k = 1) { fRot(F, F.EARS[0], 'z', Math.sin(t * 9) * .08 * Math.max(0, Math.sin(t * .9)) * k); fRot(F, F.EARS[1], 'z', -Math.sin(t * 8 + 1) * .08 * Math.max(0, Math.sin(t * .7 + 2)) * k); }
+function fTassel(F, t, k) { FOX_TASSEL.forEach((n, i) => fRot(F, F.B(n), 'x', Math.sin(t * 6 + i) * .15 * k)); }
+// 動き（t＝その動きの経過秒）。位置のずれ（噛みつきの踏み込みなど）は F.obj に入れる
+const FOX_ANIM = {
+  idle(F, t) { const br = Math.sin(t * Math.PI); fRot(F, F.SPINE[2], 'x', br * .03); fRot(F, F.NECK[0], 'x', -br * .03); fRot(F, F.HEAD, 'y', Math.sin(t * .8) * .12); fRot(F, F.HEAD, 'x', Math.sin(t * .6) * .04); fTails(F, t, .14, 1.6); fEars(F, t); fTassel(F, t, .3); F.obj.position.y += br * .005; },
+  walk(F, t) { const p = t / 1.2 * Math.PI * 2;
+    fLeg(F, 'FL', p, .35, .45); fLeg(F, 'HR', p + .3, .35, .45); fLeg(F, 'FR', p + Math.PI, .35, .45); fLeg(F, 'HL', p + Math.PI + .3, .35, .45);
+    F.obj.position.y += Math.abs(Math.sin(p)) * .025; fRot(F, F.HIPS, 'z', Math.sin(p) * .03); fRot(F, F.SPINE[2], 'z', -Math.sin(p) * .03);
+    fRot(F, F.HEAD, 'x', Math.sin(p * 2) * .04); fTails(F, t, .18, 3); fTassel(F, t, .6); fEars(F, t, .5); },
+  run(F, t) { const p = t / .5 * Math.PI * 2, ext = Math.sin(p);
+    fLeg(F, 'FL', p, .85, 1.1); fLeg(F, 'FR', p - .4, .85, 1.1); fLeg(F, 'HL', p + Math.PI, .75, 1.0); fLeg(F, 'HR', p + Math.PI - .4, .75, 1.0);
+    fRot(F, F.SPINE[2], 'x', -ext * .1); fRot(F, F.HIPS, 'x', ext * .12); F.obj.rotation.x += -ext * .06; F.obj.position.y += Math.max(0, Math.sin(p - .5)) * .14 - .02;
+    fRot(F, F.NECK[0], 'x', .22 + ext * .06); fRot(F, F.HEAD, 'x', -.12 - ext * .05); F.EARS.forEach(e => fRot(F, e, 'x', -.45));
+    fTails(F, t, .07, 13, -.32); FOX_TAILS.forEach(ch => fRot(F, F.B(ch[0]), 'x', -ext * .08)); fTassel(F, t, 1.6); fRot(F, F.JAW, 'x', .08 + Math.max(0, ext) * .05); },
+  threat(F, t) { const low = fEnv(t, 0, .5, 1.1, 1.4), up = fEnv(t, 1.15, 1.45, 2.4, 3);
+    fRot(F, F.SPINE[2], 'x', low * .12 - up * .1); fRot(F, F.NECK[0], 'x', low * .35 - up * .4); fRot(F, F.HEAD, 'x', low * .2 - up * .35);
+    ['FL', 'FR'].forEach(n => { fRot(F, F.B(FOX_LEG[n][0]), 'x', -low * .25); fRot(F, F.B(FOX_LEG[n][1]), 'x', low * .4); });
+    fRot(F, F.JAW, 'x', up * .45 + Math.sin(t * 40) * up * .03); fTails(F, t, .1 + up * .12, 3 + up * 8, up * .4, up * .4); F.EARS.forEach(e => fRot(F, e, 'x', low * .5)); fTassel(F, t, 1);
+    F.obj.position.y -= low * .05; },
+  bite(F, t) { const crouch = fEnv(t, 0, .35, .4, .5), lunge = fEnv(t, .42, .55, .8, 1.25), snap = fEnv(t, .5, .56, .6, .7);
+    F.obj.position.z += lunge * .9; F.obj.position.y += -crouch * .08 + Math.sin(Math.min(1, lunge) * Math.PI) * .12;
+    fRot(F, F.SPINE[2], 'x', crouch * .1 - lunge * .08); fRot(F, F.NECK[0], 'x', -lunge * .35 + crouch * .2); fRot(F, F.HEAD, 'x', -lunge * .2);
+    fRot(F, F.JAW, 'x', Math.max(0, (lunge - snap * 1.2) * .6));
+    ['FL', 'FR'].forEach(n => fRot(F, F.B(FOX_LEG[n][0]), 'x', -lunge * .6 + crouch * .2)); ['HL', 'HR'].forEach(n => fRot(F, F.B(FOX_LEG[n][0]), 'x', lunge * .5 - crouch * .2));
+    fTails(F, t, .15, 5, lunge * .3); fTassel(F, t, 1.5); F.EARS.forEach(e => fRot(F, e, 'x', crouch * .6)); },
+  // 狐火：顔を上げ、しっぽを立てて広げる（火の玉はゲーム側で出す）
+  cast(F, t, len = 3.6) { const rise = fEnv(t, .1, .7, len - 1, len - .4);
+    fRot(F, F.NECK[0], 'x', -rise * .3); fRot(F, F.HEAD, 'x', -rise * .25); fRot(F, F.JAW, 'x', fEnv(t, len * .4, len * .45, len * .53, len * .6) * .4);
+    fTails(F, t, .08 + rise * .04, 4, rise * .45, rise * .5); fEars(F, t, 1); },
+  // 狐火2：ためて、口から前へ撃つ
+  lob(F, t, len = 3) { const charge = fEnv(t, 0, .4, len * .45, len * .52), aim = fEnv(t, len * .38, len * .47, len * .55, len * .75);
+    fRot(F, F.SPINE[2], 'x', charge * .06 - aim * .05); fRot(F, F.NECK[0], 'x', -charge * .12 + aim * .2); fRot(F, F.HEAD, 'x', -charge * .1 + aim * .05);
+    fRot(F, F.JAW, 'x', aim * .45); ['FL', 'FR'].forEach(n => { fRot(F, F.B(FOX_LEG[n][0]), 'x', -charge * .15); fRot(F, F.B(FOX_LEG[n][1]), 'x', charge * .25); });
+    fTails(F, t, .06 + charge * .05, 5 + charge * 6, charge * .4 - aim * .25, charge * .55); fEars(F, t, 1); F.EARS.forEach(e => fRot(F, e, 'x', aim * .3));
+    F.obj.position.y -= charge * .04; },
+  hurt(F, t) { const k = fEnv(t, 0, .06, .15, .7);
+    F.obj.position.z -= k * .15; fRot(F, F.SPINE[2], 'z', k * .08); fRot(F, F.NECK[0], 'x', -k * .3); fRot(F, F.HEAD, 'y', k * .35);
+    F.EARS.forEach(e => fRot(F, e, 'x', k * .7)); fTails(F, t, .25 * k + .05, 12); fTassel(F, t, 2 * k); },
+  death(F, t) { const stag = fEnv(t, 0, .3, .9, 1.2), fall = fSm(.9, 1.7, t);
+    fRot(F, F.NECK[0], 'x', -stag * .4 + fall * .3); fRot(F, F.HEAD, 'z', fall * .3);
+    ['FL', 'FR', 'HL', 'HR'].forEach((n, i) => { fRot(F, F.B(FOX_LEG[n][0]), 'z', fall * (i % 2 ? .6 : -.2)); fRot(F, F.B(FOX_LEG[n][1]), 'x', fall * (n[0] === 'F' ? -.4 : .4)); });
+    F.obj.rotation.z += fall * 1.35; F.obj.position.y += fall * .25 - fall * fall * .05;
+    fTails(F, t, .2 * (1 - fall) + .02, 4 * (1 - fall) + .5); FOX_TAILS.forEach(ch => fRot(F, F.B(ch[0]), 'x', fall * .5)); F.EARS.forEach(e => fRot(F, e, 'x', fall * .8)); },
+  // 座る（使い魔の待機）：前足を立てて、後ろ足を曲げる
+  sit(F, t) { fRot(F, F.HIPS, 'x', .55); fRot(F, F.SPINE[2], 'x', -.25); fRot(F, F.NECK[0], 'x', -.25); fRot(F, F.HEAD, 'x', .1); fRot(F, F.HEAD, 'y', Math.sin(t * .7) * .2);
+    ['HL', 'HR'].forEach(n => { fRot(F, F.B(FOX_LEG[n][0]), 'x', -1.0); fRot(F, F.B(FOX_LEG[n][1]), 'x', 1.6); fRot(F, F.B(FOX_LEG[n][2]), 'x', -.9); });
+    ['FL', 'FR'].forEach(n => fRot(F, F.B(FOX_LEG[n][0]), 'x', .45)); F.obj.position.y -= .18; fTails(F, t, .12, 1.4); fEars(F, t); },
+};
+// 姿勢を決める（a：動きの名前、t：経過秒、hit：被弾の赤み、arg：動きの長さなど）
+function foxPose(F, a, t, hit = 0, arg) {
+  F.pose.clear(); F.obj.position.copy(F.base); F.obj.rotation.copy(F.baseRot);
+  if (F.tailsOne) for (const [b, ax, an] of F.tailCorr) fRot(F, b, ax, an);      // しっぽを1本にまとめる（先に回す）
+  FOX_ANIM[a](F, t, arg);
+  foxApply(F);
+  for (const m of F.mats) m.emissive.setRGB(F.emi[0] + hit * .7, F.emi[1] + hit * .12, F.emi[2] + hit * .12);
+}
+
+/* =====================================================================
    ダンジョン《氷晶の地下迷宮》（walk.html?area=dungeon）
    入口の広間 → 戦闘の部屋1 → 戦闘の部屋2 → 宝物庫（宝箱・回復の泉）→ ボスの間
    戦闘の部屋に入ると扉が閉まり、敵を全部倒すと開く。ボスを倒すとクリア。
@@ -5564,7 +6223,7 @@ const DX = 200;
 // 敵の番号：部屋ごとに決める（部屋1は10〜、部屋2は20〜、ボスの間は40〜、召喚は50〜）。画面ごとに作る順番がずれても合う
 function dRegister(d) { d.idx = DG.spawnBase + DG.spawnN++; DG.enemies.push(d); DG.byId[d.idx] = d; }
 const DN = { evN: 0, lastEv: null, hits: [], hitN: 0, seenHit: {}, snapT: 0, snap: null, snapQ: 0, gotQ: -1, hostPid: null, wasHost: true };
-const DSTATES = ['idle', 'chase', 'punch', 'slam', 'spikes', 'rise', 'dead'];
+const DSTATES = ['idle', 'chase', 'punch', 'slam', 'spikes', 'rise', 'dead', 'bite', 'fire', 'zone', 'roar', 'fuse'];
 function dHostPid() {
   if (!DPARTY) return SOC.pid;
   const here = new Set([SOC.pid]);
@@ -5643,6 +6302,9 @@ function dNetTick(dt) {
       if (e[0] <= DN.lastEv) continue; DN.lastEv = e[0];
       const d = DG.byId[e[2]]; if (!d || !e.slice(3).every(v => typeof v === 'number' && isFinite(v))) continue;
       if (e[1] === 's' && e.length >= 8) dShot(d, new THREE.Vector3(e[3], e[4], e[5]), new THREE.Vector3(e[6], 0, e[7]).normalize(), 115);
+      else if (e[1] === 'f' && e.length >= 5) sVolley(d, e[3], e[4]);       // 月詠の社：九尾の狐火
+      else if (e[1] === 'z' && e.length >= 5) sZone(d, e[3], e[4]);         // 狐火のゾーン
+      else if (e[1] === 'x' && e.length >= 5) sBoom(d, e[3], e[4]);         // 鬼火が爆ぜた
       else if (e[1] === 'k') { const pts = []; for (let j = 3; j + 1 < e.length && pts.length < 6; j += 2) pts.push({ x: e[j], z: e[j + 1] }); dSpikes(d, pts); }
     }
   }
@@ -5682,6 +6344,7 @@ function dInit() {
   for (let i = CITY_FROM; i < CITY_TO; i++) { const o = scene.children[i]; if (o && !o.isLight && o.visible && o !== lookTarget) o.visible = false; }
   for (const d of [...dummies]) { d.g.visible = false; }
   dummies.length = 0; colliders.length = 0; boxes.length = 0; interactables.length = 0;
+  if (SHRINE) { player.pos.set(DX, 0, -3); player.yaw = Math.PI; camYaw = 0; return sInit(); }
   scene.fog = new THREE.Fog(0x070b1a, 9, 40); scene.background = new THREE.Color(0x04060e);
   document.querySelector('#area small').textContent = 'AREA 02 // UNDERGROUND'; $('areaName').textContent = '氷晶の地下迷宮';
   document.querySelector('#loading .s').textContent = '氷晶の地下迷宮'; document.title = '氷晶の地下迷宮';
@@ -6004,7 +6667,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261201133715', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203191441', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -6179,6 +6842,7 @@ Object.assign(FORTUNA_LINES, {
   "勝った……！ おつかれさま。いっしょに帰ろ。": "勝ったわ……！ おつかれさま。一緒に帰りましょう。",
 });
 function dIntro() {
+  if (SHRINE) return sIntro();
   showTitle('AREA 02 // UNDERGROUND', '氷晶の地下迷宮', '── 凍てつく聖堂の奥へ ──');
   setTimeout(() => say('ここが地下迷宮……。ひんやりしとるね。気をつけて進も。', { relaxed_eye: .3, brow_relaxed: .4 }), 3400);
   setTimeout(() => { if (!speech) say('奥の扉、閉まっとる……。部屋の敵を倒せば開くみたい。', { relaxed_eye: .2, brow_relaxed: .3 }); }, 9000);
@@ -6186,6 +6850,7 @@ function dIntro() {
 }
 let dBossDoorSaid = false;
 function dTick(dt, t) {
+  if (SHRINE) sTick(dt, t);
   const P = player.pos, lx = P.x - DX;
   // 灯り
   DG.lightP.position.set(P.x + Math.sin(camYaw) * 2.5, 4.5, P.z + Math.cos(camYaw) * 2.5);   // カメラ側の上から照らす
@@ -6212,7 +6877,7 @@ function dTick(dt, t) {
       if (R.started && !R.cleared && R.enemies && R.enemies.every(e => e.deadT > 0 || e.gone)) dClearRoom(R);
     }
   }
-  if (!dBossDoorSaid && P.z < -85 && P.z > -91) { dBossDoorSaid = true; say('この扉の向こう……すごい冷気。覚悟はよか？', { brow_relaxed: .2 }); }
+  if (!SHRINE && !dBossDoorSaid && P.z < -85 && P.z > -91) { dBossDoorSaid = true; say('この扉の向こう……すごい冷気。覚悟はよか？', { brow_relaxed: .2 }); }
   // ボス：HPが半分で氷霊を呼ぶ
   const B = DG.boss;
   if (B && !B.gone) {
@@ -6231,9 +6896,9 @@ function dStartRoom(R, net) {
   if (R.boss) setTimeout(() => SFX.play('boss_roar', 1), 900);
   const [x0, x1, z0, z1] = R.rect;
   R.started = true; DG.checkpoint = R.at; DG.lightR.position.set(DX + (x0 + x1) / 2, 5, (z0 + z1) / 2); DG.lightR.color.set(R.light); DG.lightR.intensity = R.boss ? 18 : 10;
-  showTitle(R.sm, R.name, R.safe ? '── ひと休み ──' : R.boss ? '── 氷殻の守護者 ──' : '── 敵をすべて倒せ ──');
-  if (!R.safe) BGM.play(R.boss ? 'boss' : 'battle');            // 戦いの曲へ
-  if (!R.safe) { for (const g of R.entry) dSetGate(g, true); DG.spawnBase = (DG.rooms.indexOf(R) + 1) * 10; DG.spawnN = 0; R.enemies = R.spawn(); }
+  showTitle(R.sm, R.name, R.safe ? '── ひと休み ──' : R.sub ? R.sub : R.boss ? '── 氷殻の守護者 ──' : '── 敵をすべて倒せ ──');
+  if (!R.safe) BGM.play((SHRINE ? 'shrine_' : '') + (R.boss ? 'boss' : 'battle'));            // 戦いの曲へ
+  if (!R.safe) { for (const g of R.entry) dSetGate(g, true); DG.spawnBase = R.base ?? (DG.rooms.indexOf(R) + 1) * 10; DG.spawnN = 0; R.enemies = R.spawn(); }
   else R.cleared = true;
   setTimeout(() => say(R.lock, { surprised_eye: .2, brow_relaxed: .2 }), 700);
   if (R.boss) $('bossHud').classList.add('on');
@@ -6242,17 +6907,19 @@ function dStartRoom(R, net) {
   if (!R.safe && !(lx > x0 + .5 && lx < x1 - .5 && P.z > z0 + .5 && P.z < z1 - .5)) { P.set(R.at.x + rand(-1.5, 1.5), 0, R.at.z - rand(0, 1)); player.yaw = R.at.yaw; camInit = false; if (net) netToast('仲間が部屋に入りました'); }
 }
 function dClearRoom(R) {
-  R.cleared = true; BGM.play('explore');
+  R.cleared = true; BGM.play(SHRINE ? 'shrine_explore' : 'explore');
   for (const g of [...(R.entry || []), ...(R.exit || [])]) dSetGate(g, false);
   if (R.boss) dClear();
   else { SFX.play('ui_notify', .8); netToast('部屋を制圧した！ 扉が開いた'); showSkillName('CLEAR!'); setTimeout(() => say('ふう……片付いたね。先へ進も。', { happy_eye: .4, brow_happy: .4, happy_mouth: .4 }), 600); }
 }
 function dSummon() {
+  if (SHRINE) return sSummon();
   DG.summoned = true; const R = DG.rooms[3], b = DG.boss.bounds; DG.spawnBase = 50; DG.spawnN = 0;
   (R.enemies ||= []).push(makeWisp(-8, -100, b), makeWisp(8, -100, b), makeWisp(0, -116, b));
   showSkillName('氷霊召喚'); setTimeout(() => say('氷霊を呼んだ……！ 先に数を減らそ。', { surprised_eye: .3 }), 300);
 }
 function dClear() {
+  if (SHRINE) return sClear();
   addExp(150);              // プレイヤー経験値（ダンジョンクリア）
   SFX.play('ui_clear', .9);
   DG.cleared = true;
@@ -6265,7 +6932,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261201133715', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203191441', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -6288,6 +6955,682 @@ function drawDungeonMap() {
   mg.fillStyle = '#3ff0ff'; mg.shadowColor = '#3ff0ff'; mg.shadowBlur = 12;
   mg.beginPath(); mg.moveTo(0, -16); mg.lineTo(11, 12); mg.lineTo(0, 6); mg.lineTo(-11, 12); mg.closePath(); mg.fill();
   mg.restore();
+}
+
+/* =====================================================================
+   ダンジョン《月詠の社》（walk.html?area=shrine）。常設。クリアで月狐ミコが仲間になることがある（確率＋天井）
+   千本鳥居 → 狐の参道（子狐・鬼火）→ 狐火の境内（灯籠に狐火を灯す）→ 手水舎（宝箱・休憩）→ 月詠の本殿（九尾）
+   部屋の形と扉の位置は氷晶の地下迷宮と同じ（DG.regions）。見た目と敵だけを差し替える
+   ===================================================================== */
+const MIKO_RATE = .1, MIKO_PITY = 10;            // ミコが仲間になる確率と、天井（この回数クリアで必ず）
+const SHR = { pools: [], uT: { value: 0 }, red: 0, sky: null, moonS: null, moonG: null, fires: [], zones: [], orbs: [], said: {}, waves: 0, lit: 0, statues: [] };
+const sVerm = new THREE.MeshStandardMaterial({ color: 0xc23418, roughness: .55, emissive: 0x300802 });
+const sBlack = new THREE.MeshStandardMaterial({ color: 0x1c1616, roughness: .6 });
+const sStone = new THREE.MeshStandardMaterial({ color: 0x80848f, roughness: .95, flatShading: true });
+const sWood = new THREE.MeshStandardMaterial({ color: 0x4e3424, roughness: .85 });
+const sRoof = new THREE.MeshStandardMaterial({ color: 0x2c3038, roughness: .7, flatShading: true });
+const sCedar = new THREE.MeshStandardMaterial({ color: 0x15342a, roughness: 1, flatShading: true });
+const sTrunk = new THREE.MeshStandardMaterial({ color: 0x2e1e14, roughness: 1 });
+const sRope = new THREE.MeshStandardMaterial({ color: 0xd8c690, roughness: .9 });
+const sPaperM = new THREE.MeshStandardMaterial({ color: 0xf6f2e6, emissive: 0x3a342a, side: THREE.DoubleSide });
+const sGold = new THREE.MeshStandardMaterial({ color: 0xe8b850, roughness: .35, metalness: .8, emissive: 0x302000 });
+const S_BLUE = [.55, 1.25, 2.6], S_WARM = [2.4, 1.5, .6];
+// 青い狐火の玉（敵の火の玉・使い魔の火・灯籠の火）
+const sFireTex = canvasTex(128, 128, (g, n) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(240,255,255,1)'); gr.addColorStop(.25, 'rgba(120,220,255,.9)'); gr.addColorStop(.6, 'rgba(60,120,255,.35)'); gr.addColorStop(1, 'rgba(30,60,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+// キツネの紋（とがった耳・面長の顔・細い目）
+function sFoxMark(g, n, lw, col = 'rgba(200,245,255,1)', glow = 'rgba(90,190,255,1)') {
+  const s = n / 256; g.save(); g.scale(s, s); g.translate(128, 136);
+  g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = col; g.shadowColor = glow; g.shadowBlur = 14; g.lineWidth = lw;
+  g.beginPath(); g.moveTo(-70, -30); g.lineTo(-62, -104); g.lineTo(-24, -52); g.lineTo(24, -52); g.lineTo(62, -104); g.lineTo(70, -30);
+  g.lineTo(40, 22); g.lineTo(0, 78); g.lineTo(-40, 22); g.closePath(); g.stroke();
+  g.lineWidth = lw * .8; g.beginPath(); g.moveTo(-46, -8); g.quadraticCurveTo(-30, -20, -12, -6); g.moveTo(46, -8); g.quadraticCurveTo(30, -20, 12, -6); g.stroke();
+  g.beginPath(); g.moveTo(0, -44); g.lineTo(0, -22); g.moveTo(-10, -36); g.lineTo(10, -36); g.stroke();
+  g.restore();
+}
+const sZoneTex = canvasTex(512, 512, (g, n) => {
+  const c = n / 2, gr = g.createRadialGradient(c, c, 0, c, c, c);
+  gr.addColorStop(0, 'rgba(90,190,255,.45)'); gr.addColorStop(.7, 'rgba(40,110,255,.25)'); gr.addColorStop(.92, 'rgba(120,220,255,.7)'); gr.addColorStop(1, 'rgba(40,110,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(200,245,255,.95)'; g.shadowColor = 'rgba(90,190,255,1)'; g.shadowBlur = 12;
+  g.lineWidth = 5; g.beginPath(); g.arc(c, c, c * .9, 0, 7); g.stroke(); g.lineWidth = 3; g.beginPath(); g.arc(c, c, c * .62, 0, 7); g.stroke();
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 - Math.PI / 2, x = c + Math.cos(a) * c * .76, y = c + Math.sin(a) * c * .76;
+    g.beginPath(); g.moveTo(x, y - 18); g.quadraticCurveTo(x + 12, y, x, y + 12); g.quadraticCurveTo(x - 12, y, x, y - 18); g.fillStyle = 'rgba(210,250,255,.95)'; g.fill(); }
+  g.translate(c - n * .22, c - n * .22); sFoxMark(g, n * .44, 9);
+});
+const sMarkTex = canvasTex(256, 256, (g, n) => sFoxMark(g, n, 7));
+const sFlameTex = canvasTex(128, 128, (g, n) => {
+  const gr = g.createLinearGradient(0, n, 0, 0); gr.addColorStop(0, 'rgba(60,140,255,0)'); gr.addColorStop(.3, 'rgba(110,210,255,.9)'); gr.addColorStop(.7, 'rgba(220,250,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.shadowColor = 'rgba(80,180,255,1)'; g.shadowBlur = 16; g.beginPath(); g.moveTo(64, 8); g.bezierCurveTo(100, 60, 98, 96, 64, 120); g.bezierCurveTo(30, 96, 28, 60, 64, 8); g.fill();
+});
+const sAdd = (map, col, op = 1) => new THREE.SpriteMaterial({ map, color: new THREE.Color(...col), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+const sFlat = (map, col, op = 1) => new THREE.MeshBasicMaterial({ map, color: new THREE.Color(...col), transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide });
+
+/* ---------- 地形 ---------- */
+function sInit() {
+  scene.fog = new THREE.Fog(0x0a1030, 14, 70); scene.background = new THREE.Color(0x060a1c);
+  document.querySelector('#area small').textContent = 'AREA 03 // MOONLIT SHRINE'; $('areaName').textContent = '月詠の社';
+  document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
+  document.querySelector('#dres b').textContent = '月詠の社 踏破！';
+  document.querySelector('#bossHud b').textContent = '九尾・月詠';
+  warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
+  SFX.loop('dungeon_amb', .12);
+  foxLoad();
+  sBuild();
+}
+// 玉砂利と石畳
+const sGravelTex = canvasTex(512, 512, (c, w) => {
+  c.fillStyle = '#3c4054'; c.fillRect(0, 0, w, w);
+  for (let i = 0; i < 9000; i++) { const v = 70 + Math.random() * 90; c.fillStyle = `rgba(${v},${v + 4},${v + 16},${.35 + Math.random() * .5})`; c.beginPath(); c.arc(Math.random() * w, Math.random() * w, .8 + Math.random() * 2.2, 0, 7); c.fill(); }
+});
+sGravelTex.wrapS = sGravelTex.wrapT = THREE.RepeatWrapping;
+const sPaveTex = canvasTex(256, 512, (c, w, h) => {
+  c.fillStyle = '#2a2c36'; c.fillRect(0, 0, w, h);
+  let y = 0; while (y < h) { const rh = 50 + Math.random() * 40; let x = -Math.random() * 60; while (x < w) { const rw = 60 + Math.random() * 70, v = 90 + Math.random() * 40;
+    c.fillStyle = `rgb(${v * .86},${v * .88},${v})`; c.fillRect(x + 3, y + 3, rw - 6, rh - 6); c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x + 3, y + 3, rw - 6, 4); x += rw; } y += rh; }
+});
+sPaveTex.wrapS = sPaveTex.wrapT = THREE.RepeatWrapping;
+function sPlane(x0, x1, z0, z1, map, rep, y = 0) {
+  const t = map.clone(); t.needsUpdate = true; t.repeat.set(...rep);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshStandardMaterial({ map: t, roughness: .95 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(DX + (x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; scene.add(m); return m;
+}
+// 鳥居（まとめて描く）：[x, z, 大きさ, 向き]
+const _sM = new THREE.Matrix4(), _sP = new THREE.Matrix4(), _sQ = new THREE.Quaternion(), _sV = new THREE.Vector3(), _sS = new THREE.Vector3();
+function sInst(geo, mat, list) {        // list: Matrix4 の配列
+  const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = true; im.receiveShadow = true; scene.add(im); return im;
+}
+function sToriiSet(list) {
+  const pil = [], box = [], blk = [];
+  const part = (arr, T, x, y, z, sx, sy, sz, rz = 0) => { _sQ.setFromAxisAngle(new THREE.Vector3(0, 0, 1), rz); _sP.compose(_sV.set(x, y, z), _sQ, _sS.set(sx, sy, sz)); arr.push(T.clone().multiply(_sP)); };
+  for (const [x, z, s, ry = 0] of list) {
+    _sQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry); const T = new THREE.Matrix4().compose(_sV.set(DX + x, 0, z), _sQ.clone(), _sS.set(s, s, s));
+    for (const sx of [-1, 1]) { part(pil, T, sx * 1.55, 1.85, 0, 1, 3.7, 1); part(blk, T, sx * 1.55, .16, 0, .44, .32, .44); }
+    part(box, T, 0, 3.02, 0, 3.9, .17, .15);                 // 貫
+    part(box, T, 0, 3.66, 0, 4.25, .2, .28);                 // 島木
+    part(blk, T, 0, 3.86, 0, 4.7, .2, .34);                  // 笠木（黒）
+    for (const sx of [-1, 1]) part(blk, T, sx * 2.32, 3.93, 0, .3, .16, .34, sx * .25);   // 笠木の反り
+    part(box, T, 0, 3.34, 0, .16, .5, .14);                  // 額束
+  }
+  sInst(new THREE.CylinderGeometry(.14, .16, 1, 10), sVerm, pil); sInst(new THREE.BoxGeometry(1, 1, 1), sVerm, box); sInst(new THREE.BoxGeometry(1, 1, 1), sBlack, blk);
+}
+// 杉の森（歩ける場所のまわり）
+function sForest() {
+  const reg = DG.regions, out = (x, z, m) => !reg.some(r => x > r[0] - m && x < r[1] + m && z > r[2] - m && z < r[3] + m);
+  const near = (x, z) => reg.some(r => Math.max(r[0] - x, 0, x - r[1]) ** 2 + Math.max(r[2] - z, 0, z - r[3]) ** 2 < 100);
+  const trunks = [], leaves = [];
+  for (let x = -28; x <= 28; x += 2.4) for (let z = 10; z >= -134; z -= 2.4) {
+    const px = x + rand(-.9, .9), pz = z + rand(-.9, .9);
+    if (!out(px, pz, 2.2) || !near(px, pz)) continue;
+    const h = rand(9, 14), r = rand(.22, .34);
+    trunks.push(new THREE.Matrix4().compose(_sV.set(DX + px, h / 2, pz), _sQ.identity(), _sS.set(r, h, r)).clone());
+    for (let k = 0; k < 3; k++) { const y = h * (.42 + k * .2), w = (2.2 - k * .55) * rand(.85, 1.15); leaves.push(new THREE.Matrix4().compose(_sV.set(DX + px, y, pz), _sQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand(0, 6)), _sS.set(w, h * .38, w)).clone()); }
+  }
+  const tg = new THREE.CylinderGeometry(.7, 1, 1, 6), lg = new THREE.ConeGeometry(1, 1, 7);
+  const t = sInst(tg, sTrunk, trunks), l = sInst(lg, sCedar, leaves); t.castShadow = l.castShadow = false;
+}
+// 玉垣（朱の柵）。gaps: 開ける所の x の範囲（北・南の辺）
+function sFence(x0, x1, z0, z1, doors = {}) {
+  const posts = [], rails = [];
+  const edge = (ax, az, bx, bz, gap) => {
+    const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 1.3));
+    for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (gap && Math.abs(x) < 2.3) continue; posts.push(new THREE.Matrix4().compose(_sV.set(DX + x, .6, z), _sQ.identity(), _sS.set(.14, 1.2, .14)).clone()); }
+    const segs = gap ? [[ax, Math.min(-2.3, bx)], [2.3, bx]].filter(s => s[1] > s[0]) : [[ax, bx]];
+    for (const [sa, sb] of segs) for (const y of [.5, 1.05]) {
+      if (az === bz) rails.push(new THREE.Matrix4().compose(_sV.set(DX + (sa + sb) / 2, y, az), _sQ.identity(), _sS.set(sb - sa, .08, .08)).clone());
+      else rails.push(new THREE.Matrix4().compose(_sV.set(DX + ax, y, (az + bz) / 2), _sQ.identity(), _sS.set(.08, .08, Math.abs(bz - az))).clone());
+    }
+  };
+  const m = .2;
+  edge(x0 - m, z1 + m, x1 + m, z1 + m, doors.n); edge(x0 - m, z0 - m, x1 + m, z0 - m, doors.s);
+  edge(x0 - m, z0 - m, x0 - m, z1 + m); edge(x1 + m, z0 - m, x1 + m, z1 + m);
+  const b = new THREE.BoxGeometry(1, 1, 1); sInst(b, sVerm, posts); sInst(b, sVerm, rails);
+}
+// 石灯籠（暖かい火）
+function sIshidoro(x, z, s = 1, lit = true) {
+  const g = new THREE.Group(); g.position.set(DX + x, 0, z); g.scale.setScalar(s); scene.add(g);
+  const add = (geo, mat, y, sy = 1) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.scale.y = sy; m.castShadow = true; g.add(m); return m; };
+  add(new THREE.CylinderGeometry(.42, .5, .25, 6), sStone, .12); add(new THREE.CylinderGeometry(.13, .16, .9, 8), sStone, .7);
+  add(new THREE.CylinderGeometry(.36, .3, .16, 6), sStone, 1.2);
+  const box = add(new THREE.BoxGeometry(.42, .38, .42), new THREE.MeshStandardMaterial({ color: 0x2a2620, emissive: lit ? 0xffa040 : 0x000000, emissiveIntensity: lit ? 1.4 : 0, roughness: .8 }), 1.47);
+  add(new THREE.ConeGeometry(.55, .38, 4), sStone, 1.85).rotation.y = Math.PI / 4; add(new THREE.SphereGeometry(.09, 8, 6), sStone, 2.1);
+  let glow = null;
+  if (lit) { glow = new THREE.Sprite(sAdd(softTex, [1.4, .8, .35], .55)); glow.position.y = 1.5; glow.scale.setScalar(1.6); g.add(glow); DECO.flames.push({ s: glow, base: 1.6, ph: rand(0, 6), sp: 4 });
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshBasicMaterial({ map: dPoolTex, color: new THREE.Color(.3, .17, .06), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    pool.rotation.x = -Math.PI / 2; pool.position.y = .03 / s; g.add(pool); }
+  colliders.push({ x: DX + x, z, r: .45 * s });
+  return { g, box, glow };
+}
+// すすき（風でそよぐ）
+const sSusukiTex = canvasTex(256, 256, (c, w, h) => {
+  for (let i = 0; i < 26; i++) {
+    const x0 = w / 2 + (Math.random() - .5) * 40, lean = (Math.random() - .5) * 150, top = 20 + Math.random() * 70;
+    c.strokeStyle = `rgba(${150 + Math.random() * 40},${150 + Math.random() * 30},${90 + Math.random() * 40},1)`; c.lineWidth = 2 + Math.random() * 2;
+    c.beginPath(); c.moveTo(x0, h); c.quadraticCurveTo(x0 + lean * .3, h * .5, x0 + lean, top); c.stroke();
+    if (i % 2) { c.fillStyle = `rgba(${225 + Math.random() * 30},${215 + Math.random() * 30},${190 + Math.random() * 40},.95)`; for (let k = 0; k < 12; k++) { c.beginPath(); c.ellipse(x0 + lean + (Math.random() - .5) * 10, top + k * 4, 3, 7, lean / 300, 0, 7); c.fill(); } }
+  }
+});
+function sSusuki(list) {      // list: [x, z, 大きさ]
+  const geo = new THREE.BufferGeometry(), P = [], U = [], I = [];
+  for (let k = 0; k < 2; k++) { const a = k * Math.PI / 2, cx = Math.cos(a) * .6, cz = Math.sin(a) * .6, b = P.length / 3;
+    P.push(-cx, 0, -cz, cx, 0, cz, cx, 1.2, cz, -cx, 1.2, -cz); U.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I); geo.computeVertexNormals();
+  const mat = new THREE.MeshLambertMaterial({ map: sSusukiTex, alphaTest: .4, side: THREE.DoubleSide, color: 0x9a9ab8 });
+  mat.onBeforeCompile = s => { s.uniforms.uT = SHR.uT; s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat sw = sin(uT * 1.6 + instanceMatrix[3].x * .7 + instanceMatrix[3].z * .45);\ntransformed.x += sw * .16 * uv.y * uv.y; transformed.z += sw * .06 * uv.y;\n#endif'); };
+  const im = sInst(geo, mat, list.map(([x, z, s]) => new THREE.Matrix4().compose(_sV.set(DX + x, 0, z), _sQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand(0, 6)), _sS.set(s, s * rand(.8, 1.2), s)).clone()));
+  im.castShadow = false;
+}
+// 月光だまり（立つと少しずつ回復）
+function sPool(x, z, r = 1.6) {
+  const geo = new THREE.CylinderGeometry(r * .7, r, 16, 20, 1, true); geo.translate(0, 8, 0);
+  const shaft = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(.9, .95, 1.3), transparent: true, opacity: .06, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }));
+  shaft.position.set(DX + x, 0, z); scene.add(shaft);
+  const disc = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.6, r * 2.6), new THREE.MeshBasicMaterial({ map: dPoolTex, color: new THREE.Color(.55, .6, .85), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  disc.rotation.x = -Math.PI / 2; disc.position.set(DX + x, .035, z); scene.add(disc);
+  SHR.pools.push({ x: DX + x, z, r, shaft, disc, ph: rand(0, 6) });
+}
+// 結界（閉じている間は通れない）。氷の扉と同じ形のデータ（z・m・closed・k）
+const sBarrierTex = canvasTex(256, 256, (c, w) => {
+  c.strokeStyle = 'rgba(255,190,240,.9)'; c.lineWidth = 3;
+  for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(w / 2, w / 2, 20 + i * 20, 0, 7); c.stroke(); }
+  c.save(); c.translate(w * .27, w * .27); sFoxMark(c, w * .46, 8, 'rgba(255,220,250,1)', 'rgba(255,120,200,1)'); c.restore();
+  c.font = 'bold 26px serif'; c.fillStyle = 'rgba(255,230,250,.9)'; c.textAlign = 'center'; for (let i = 0; i < 8; i++) { c.save(); c.translate(w / 2, w / 2); c.rotate(i / 8 * Math.PI * 2); c.fillText('封', 0, -112); c.restore(); }
+});
+function sGate(z, closed) {
+  const m = new THREE.Group(); m.position.set(DX, closed ? 1.8 : -1.9, z); scene.add(m);
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), sFlat(sBarrierTex, [1.3, .55, 1.2], .55)); m.add(plane);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ color: new THREE.Color(.45, .12, .4), transparent: true, opacity: .18, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide })); m.add(back);
+  // しめ縄と紙垂
+  const rope = new THREE.Mesh(new THREE.TorusGeometry(2.2, .09, 6, 24, Math.PI * .5), sRope); rope.rotation.z = Math.PI * .75; rope.position.y = 3.25; m.add(rope);
+  for (let i = -2; i <= 2; i++) { if (!i) continue; const p = new THREE.Mesh(new THREE.PlaneGeometry(.16, .5), sPaperM); p.position.set(i * .62, 1.42 - Math.abs(i) * .05, .02); p.rotation.z = .08 * i; m.add(p); }
+  const g = { z, m, closed, k: closed ? 1 : 0, plane }; DG.gates.push(g); return g;
+}
+// 手水舎（休憩：清めると全回復）
+function sChozuya(x, z) {
+  const g = new THREE.Group(); g.position.set(DX + x, 0, z); scene.add(g);
+  for (const [px, pz] of [[-1.4, -1], [1.4, -1], [-1.4, 1], [1.4, 1]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.1, .11, 2.8, 8), sVerm); p.position.set(px, 1.4, pz); g.add(p); }
+  for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(3.9, .1, 2.0), sRoof); r.position.set(0, 3.05, s * .62); r.rotation.x = s * .48; g.add(r); }
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(4.1, .16, .16), sBlack); ridge.position.y = 3.42; g.add(ridge);
+  const basin = new THREE.Mesh(new THREE.BoxGeometry(2.1, .7, 1.0), sStone); basin.position.y = .35; g.add(basin);
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(1.8, .7), new THREE.MeshBasicMaterial({ color: new THREE.Color(.45, .9, 1.4), transparent: true, opacity: .75, toneMapped: false }));
+  water.rotation.x = -Math.PI / 2; water.position.y = .71; g.add(water); DG.spring = water;
+  for (let i = 0; i < 3; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .8, 4), sWood); l.rotation.z = Math.PI / 2 - .1; l.position.set(-.5 + i * .5, .78, .3); g.add(l); const cup = new THREE.Mesh(new THREE.CylinderGeometry(.06, .05, .1, 8), sWood); cup.position.set(-.1 + i * .5, .8, .3); g.add(cup); }
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .9, 6), new THREE.MeshStandardMaterial({ color: 0x6a8a3a })); spout.rotation.x = Math.PI / 2 - .3; spout.position.set(0, .95, -.55); g.add(spout);
+  colliders.push({ x: DX + x - .6, z, r: .7 }, { x: DX + x + .6, z, r: .7 });
+}
+// 本殿（ボスの間の奥）
+function sHonden(z) {
+  const g = new THREE.Group(); g.position.set(DX, 0, z); scene.add(g);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(14, 1.2, 8), sStone); base.position.y = .6; g.add(base);
+  for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(5, .3, .5), sStone); st.position.set(0, .15 + i * .3, 4.2 - i * .3 + .6); g.add(st); }
+  const hall = new THREE.Mesh(new THREE.BoxGeometry(11, 4.2, 6), sWood); hall.position.y = 3.3; g.add(hall);
+  for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.22, .24, 4.4, 10), sVerm); p.position.set(-5.5 + i * 2.2, 3.4, 3.1); g.add(p); }
+  const doors = new THREE.Mesh(new THREE.PlaneGeometry(9, 3), new THREE.MeshStandardMaterial({ color: 0xe8dcc0, emissive: 0x5a4020, emissiveIntensity: .6 })); doors.position.set(0, 3.1, 3.02); g.add(doors);
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(12, .4, .4), sVerm); beam.position.set(0, 5.5, 3.15); g.add(beam);
+  // 屋根（ゆるく反った切妻）
+  for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(14.5, .35, 5.6), sRoof); r.position.set(0, 7.0, s * 2.3); r.rotation.x = s * .5; g.add(r); }
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(14.8, .5, .6), sBlack); ridge.position.y = 8.3; g.add(ridge);
+  for (const s of [-1, 1]) { const ch = new THREE.Mesh(new THREE.BoxGeometry(.2, 1.6, .2), sBlack); ch.position.set(s * 7.2, 9, 0); ch.rotation.z = s * .5; g.add(ch); }
+  // しめ縄と鈴
+  const rope = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 8, 10), sRope); rope.rotation.z = Math.PI / 2; rope.position.set(0, 5.1, 3.5); g.add(rope);
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(.4, 14, 10), sGold); bell.position.set(0, 4.5, 3.6); g.add(bell);
+  for (let i = -3; i <= 3; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.25, .8), sPaperM); p.position.set(i * 1.1, 4.6, 3.72); g.add(p); }
+  const glow = new THREE.Sprite(sAdd(softTex, [1.6, 1.1, .6], .4)); glow.position.set(0, 3.2, 3.6); glow.scale.set(10, 4, 1); g.add(glow);
+}
+// 空・月・星
+function sSky() {
+  const tex = canvasTex(64, 512, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#02030c'); gr.addColorStop(.42, '#0a1236'); gr.addColorStop(.5, '#1a1e48'); gr.addColorStop(.56, '#0a1030'); gr.addColorStop(1, '#05060f'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(190, 32, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+  sky.renderOrder = -10; scene.add(sky); SHR.sky = sky;
+  const N = 900, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const a = Math.random() * 6.28, e = Math.random() * 1.3 + .08, r = 180; pos[i * 3] = Math.cos(a) * Math.cos(e) * r; pos[i * 3 + 1] = Math.sin(e) * r; pos[i * 3 + 2] = Math.sin(a) * Math.cos(e) * r; }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xcfd8ff, size: 1.1, sizeAttenuation: false, fog: false, transparent: true, opacity: .85, depthWrite: false })); sky.add(stars);
+  const mt = canvasTex(256, 256, (c, w) => {
+    const gr = c.createRadialGradient(w * .45, w * .42, w * .05, w / 2, w / 2, w * .48); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(.85, '#f2e6c8'); gr.addColorStop(1, '#d8c8a0');
+    c.fillStyle = gr; c.beginPath(); c.arc(w / 2, w / 2, w * .47, 0, 7); c.fill();
+    for (let i = 0; i < 22; i++) { c.fillStyle = `rgba(150,140,120,${.08 + Math.random() * .14})`; c.beginPath(); c.arc(w / 2 + (Math.random() - .5) * w * .6, w / 2 + (Math.random() - .5) * w * .6, 6 + Math.random() * 26, 0, 7); c.fill(); }
+  });
+  SHR.moonS = new THREE.Sprite(new THREE.SpriteMaterial({ map: mt, fog: false, toneMapped: false, color: new THREE.Color(1.25, 1.2, 1.1), depthWrite: false })); SHR.moonS.scale.setScalar(26); sky.add(SHR.moonS);
+  SHR.moonG = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, fog: false, toneMapped: false, color: new THREE.Color(.6, .65, .9), transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending })); SHR.moonG.scale.setScalar(110); sky.add(SHR.moonG);
+  SHR.moonS.position.set(45, 95, -150); SHR.moonG.position.copy(SHR.moonS.position).multiplyScalar(1.02);
+  SHR.moonS.renderOrder = SHR.moonG.renderOrder = -9; stars.renderOrder = -9;
+}
+function sBuild() {
+  sSky();
+  // 地面（玉砂利）と石畳の道
+  sPlane(-34, 34, -140, 14, sGravelTex, [17, 38]);
+  sPlane(-1.6, 1.6, -92, 6, sPaveTex, [1, 16], .012);
+  sPlane(-2.6, 2.6, -120, -92, sPaveTex, [1.5, 5], .012);
+  // 下からのぼってきた石段と、帰りの光
+  for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
+  const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
+  portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203191441', 350); } });
+  sForest();
+  // 柵：部屋のまわり（入口の広間は南も開ける）
+  sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
+  // 千本鳥居（通路）と大鳥居
+  const tl = [];
+  for (const [z0, z1] of [[-18, -10], [-44, -36], [-72, -64], [-92, -84]]) for (let z = z1 - .3; z > z0 + .2; z -= 1.05) tl.push([0, z, .93]);
+  tl.push([0, -7.6, 1.5], [0, -95.5, 1.75]);
+  sToriiSet(tl);
+  for (const x of [-2.32, 2.32]) colliders.push({ x: DX + x, z: -7.6, r: .3 });
+  for (const x of [-2.71, 2.71]) colliders.push({ x: DX + x, z: -95.5, r: .32 });
+  // 入口の広間
+  sIshidoro(-3.6, -3, 1.1); sIshidoro(3.6, -3, 1.1);
+  sSusuki([[-4.3, -6, 1.2], [4.3, -6.5, 1.3], [-4.2, -9, 1], [4.4, -9.2, 1.1], [-4.4, -1.2, 1], [4.4, -1, 1]]);
+  // 狐の参道：石灯籠の列・すすき
+  for (const z of [-21, -26, -31]) { sIshidoro(-3.2, z); sIshidoro(3.2, z); }
+  sSusuki([[-8, -20, 1.4], [-8.2, -24, 1.2], [-7.8, -29, 1.5], [-8.1, -34, 1.3], [8, -21, 1.3], [8.2, -26, 1.5], [7.9, -30, 1.2], [8.1, -34.5, 1.4], [-6.5, -35, 1.1], [6.4, -19.4, 1]]);
+  sPool(-5.6, -27.5); sPool(5.6, -32.5, 1.4);
+  // 狐火の境内：御神木・絵馬掛け・灯籠（灯籠は部屋に入ると出る＝敵と一緒に作る）
+  { const g = new THREE.Group(); g.position.set(DX - 8.2, 0, -54); scene.add(g);
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(.6, .9, 9, 10), sTrunk); tr.position.y = 4.5; g.add(tr);
+    for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(3 - k * .5, 3.2, 8), sCedar); c.position.y = 6 + k * 1.7; c.rotation.y = k; g.add(c); }
+    const rope = new THREE.Mesh(new THREE.TorusGeometry(.95, .12, 6, 20), sRope); rope.rotation.x = Math.PI / 2; rope.position.y = 2.2; g.add(rope);
+    for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.18, .45), sPaperM); const a = i / 6 * Math.PI * 2; p.position.set(Math.cos(a) * 1.02, 1.85, Math.sin(a) * 1.02); p.rotation.y = -a + Math.PI / 2; g.add(p); }
+    colliders.push({ x: DX - 8.2, z: -54, r: 1.0 }); }
+  { const g = new THREE.Group(); g.position.set(DX + 8.4, 0, -54); g.rotation.y = -Math.PI / 2; scene.add(g);
+    for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.12, 1.8, .12), sWood); p.position.set(s * 1.3, .9, 0); g.add(p); }
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(2.8, .1, .1), sWood); bar.position.y = 1.6; g.add(bar);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(3, .08, .5), sRoof); roof.position.y = 1.85; g.add(roof);
+    for (let i = 0; i < 14; i++) { const e = new THREE.Mesh(new THREE.BoxGeometry(.22, .16, .02), new THREE.MeshStandardMaterial({ color: 0xc8a070, roughness: .9 })); e.position.set(-1.2 + (i % 7) * .4, 1.45 - Math.floor(i / 7) * .22, .07); e.rotation.z = rand(-.1, .1); g.add(e); }
+    colliders.push({ x: DX + 8.4, z: -53.2, r: .5 }, { x: DX + 8.4, z: -54.8, r: .5 }); }
+  sSusuki([[-9, -45, 1.2], [9.1, -45.5, 1.3], [-9, -63, 1.4], [9.2, -62.5, 1.2], [-3, -63.2, 1], [3.2, -63.3, 1.1]]);
+  sPool(0, -54, 1.8);
+  // 手水舎
+  sChozuya(0, -77);
+  interactables.push({ x: DX, z: -76, r: 2.4, label: '手水で清める（全回復）', act() { SFX.play('heal', .9); PV.hp = PV.MAX; PV.slowT = PV.confT = PV.defT = 0; groundRing(new THREE.Vector3(DX, 0, -76), 2.2, .8, S_BLUE); burst(new THREE.Vector3(player.pos.x, 1, player.pos.z), 16, 1.6, 2.5); say('……冷たか。気持ちが落ち着く。', { relaxed_eye: .5, brow_relaxed: .5 }); } });
+  dChest(-4, -81.5, 3000, 'sa'); dChest(4, -81.5, 3000, 'sb');
+  sIshidoro(-4.6, -74, .9); sIshidoro(4.6, -74, .9);
+  sSusuki([[-5.2, -83, 1.1], [5.3, -83.2, 1.2], [-5.3, -78, 1], [5.2, -77.6, 1]]);
+  // 本殿前：本殿・石灯籠・狐の石像・狐火の輪
+  sHonden(-125);
+  for (const z of [-99, -105, -111]) { sIshidoro(-11, z, 1.2); sIshidoro(11, z, 1.2); }
+  for (const [x, z] of [[-6.5, -118.4], [6.5, -118.4]]) {        // 狐の石像（台座の上に座る）
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.3, 1.8), sStone); ped.position.set(DX + x, .65, z); scene.add(ped); colliders.push({ x: DX + x, z, r: 1.1 });
+    const st = { x, z, F: null }; SHR.statues.push(st);
+    foxLoad().then(() => { st.F = foxMake({ scale: .95, stone: true }); st.F.root.position.set(DX + x, 1.3, z); st.F.root.rotation.y = 0; scene.add(st.F.root); foxPose(st.F, 'sit', 0); });
+  }
+  sPool(-9, -104, 1.5); sPool(9, -112, 1.5);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(6.4, 6.9, 72), sFlat(null, [.6, 1, 2.2], .35)); ring.rotation.x = -Math.PI / 2; ring.position.set(DX, .03, -107); scene.add(ring); SHR.ring = ring;
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const s = new THREE.Sprite(sAdd(sFireTex, S_BLUE, .9)); s.position.set(DX + Math.cos(a) * 7.6, 1.2, -107 + Math.sin(a) * 7.6); s.scale.setScalar(.9); scene.add(s); DECO.flames.push({ s, base: .9, ph: rand(0, 6), sp: 6 }); }
+  // 結界（扉）
+  const g1 = sGate(-18, false), g2 = sGate(-36, true), g3 = sGate(-44, false), g4 = sGate(-64, true), g5 = sGate(-92, false);
+  // 灯り
+  DG.lightP = new THREE.PointLight(0xb8c8ff, 2.4, 14, 1.4); scene.add(DG.lightP);
+  DG.lightR = new THREE.PointLight(0x8aa8ff, 0, 30, 1.2); DG.lightR.position.set(DX, 6, -27); scene.add(DG.lightR);
+  // 舞う狐火の粒（ほたるのよう）
+  const N = MOBILE ? 120 : 240, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { pos[i * 3] = DX + rand(-12, 12); pos[i * 3 + 1] = rand(0, 5); pos[i * 3 + 2] = rand(-12, 0); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  DG.motes = new THREE.Points(geo, new THREE.PointsMaterial({ map: softTex, color: new THREE.Color(.7, 1.1, 2.0), size: .14, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  scene.add(DG.motes);
+  // 部屋
+  const W = (x0, x1, z0, z1) => ({ x0: DX + x0 + 1, x1: DX + x1 - 1, z0: z0 + 1, z1: z1 - 1 });
+  DG.rooms = [
+    { name: '狐の参道', sm: 'BATTLE 1', rect: [-9, 9, -36, -18], entry: [g1], exit: [g2], at: { x: DX, z: -20, yaw: Math.PI }, light: 0x8aa8ff, base: 100, sub: '── 子狐たちを鎮めよ ──',
+      spawn() { const b = W(-9, 9, -36, -18); return [makeFox('kit', -4, -30, b), makeFox('kit', 4, -30, b), makeFox('kit', -2, -33, b), makeFox('kit', 2, -33, b), makeFox('kit', 0, -28.5, b), makeOnibi(-6, -25, b), makeOnibi(6, -25, b)]; },
+      lock: '子狐がいっぱい……！ 囲まれんようにね。' },
+    { name: '狐火の境内', sm: 'BATTLE 2', rect: [-10, 10, -64, -44], entry: [g3], exit: [g4], at: { x: DX, z: -46, yaw: Math.PI }, light: 0x7a8cff, base: 200, sub: '── 四つの灯籠に狐火を灯せ ──',
+      spawn() { const b = W(-10, 10, -64, -44), R = this; SHR.waves = 0; SHR.lit = 0;
+        return [makeLantern(-5.5, -48, R, b), makeLantern(5.5, -48, R, b), makeLantern(-5.5, -60, R, b), makeLantern(5.5, -60, R, b), makeFox('koma', -3, -58, b), makeFox('koma', 3, -58, b), makeFox('kit', 0, -55, b), makeFox('kit', -2, -52, b)]; },
+      lock: '灯籠に狐火を灯せば、結界が解けるっちゃない？' },
+    { name: '手水舎', sm: 'REST', rect: [-6, 6, -84, -72], safe: true, at: { x: DX, z: -74, yaw: Math.PI }, light: 0xffd8a0,
+      lock: '手水舎……。お清めして、ひと休みしよ。' },
+    { name: '月詠の本殿', sm: 'BOSS', rect: [-13, 13, -120, -92], entry: [g5], exit: [], at: { x: DX, z: -95, yaw: Math.PI }, light: 0x9ab0ff, boss: true, base: 400, sub: '── 九尾・月詠 ──',
+      spawn() { const b = W(-13, 13, -120, -92); DG.boss = makeFox('boss', 0, -110, b); return [DG.boss]; },
+      lock: '九本の尻尾……！ あれが、ここの主。' },
+  ];
+}
+
+/* ---------- 敵：狐（子狐・狛狐・九尾） ---------- */
+const FOX_KIND = {
+  kit:  { name: '子狐', scale: .4, h: .9, hp: 520, spd: 4.4, bite: 70, reach: .9, hitR: 1.1, len: 1.0, cd: [1.1, 1.9], tails: 'one', col: .4, emi: [.05, .03, .0] },
+  koma: { name: '狛狐', scale: .78, h: 1.6, hp: 2800, spd: 1.5, bite: 150, reach: 1.5, hitR: 1.5, len: 1.6, cd: [2.0, 2.8], stone: true, col: .8, roar: 120, roarR: 3.4 },
+  boss: { name: '九尾・月詠', scale: 1.75, h: 3.5, hp: 26000, spd: 2.1, bite: 230, reach: 3.0, hitR: 2.2, len: 1.6, cd: [1.2, 2.0], col: 1.5, boss: true, roar: 110, roarR: 6.5, emi: [.04, .06, .14] },
+};
+const FOX_ATK = new Set(['bite', 'fire', 'zone', 'roar']);
+function makeFox(kind, x, z, bounds) {
+  const K = FOX_KIND[kind], g = new THREE.Group(); g.position.set(DX + x, 0, z); scene.add(g);
+  const block = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), iceMat); block.scale.set(K.col * 2.2, K.h, K.col * 3); block.position.y = K.h / 2; block.visible = false; g.add(block);
+  const tex = hpTex(), bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); bar.position.y = K.h + .35; bar.scale.set(K.scale < .5 ? .7 : 1.05, K.scale < .5 ? .11 : .155, 1); bar.renderOrder = 5; bar.visible = !K.boss; g.add(bar);
+  const d = { fox: true, enemy: true, kind, K, name: K.name, g, block, bar, hpTex: tex, mats: [], hp: K.hp, max: K.hp, slowT: 0, freezeT: 0, hitT: 0, deadT: 0,
+    col: { x: g.position.x, z, r: K.col }, bounds, yaw: 0, state: 'idle', st: 0, atkCD: rand(.4, 1.4), fireCD: 4, zoneCD: 7, roarCD: rand(3, 6), animT: rand(0, 4), side: Math.random() < .5 ? 1 : -1, boss: !!K.boss, pow: 1, k: K.scale, sTick: foxTick };
+  colliders.push(d.col); drawHp(d); dummies.push(d); dRegister(d);
+  const attach = () => { if (d.gone) return; d.F = foxMake({ scale: K.scale, tails: K.tails, stone: K.stone, emi: K.emi }); g.add(d.F.root); d.mats = d.F.mats; };
+  FOXM.tpl ? attach() : foxLoad().then(attach);
+  groundRing(g.position, 1.4 * K.scale + .6, .8, S_BLUE); burst(new THREE.Vector3(g.position.x, .6, z), 12, 1.6, 2.2, 1, S_BLUE);
+  return d;
+}
+function foxStart(d, s) { d.state = s; d.st = 0; d.hitDone = false; d.fired = false; d.lastAtk = s; }
+function foxTick(d, dt, t) {
+  const g = d.g, K = d.K, F = d.F;
+  d.hitT = Math.max(0, d.hitT - dt); d.slowT = Math.max(0, d.slowT - dt); d.confT = Math.max(0, (d.confT || 0) - dt); d.defT = Math.max(0, (d.defT || 0) - dt);
+  if (d.freezeT > 0) { d.freezeT -= dt; if (d.freezeT <= 0) { d.freezeT = 0; d.block.visible = false; drawHp(d); } }
+  // 倒れた：くずおれて、青い火になって消える
+  if (d.deadT > 0) {
+    if (d.state !== 'dead') { d.state = 'dead'; d.st = 0; d.bar.visible = false; d.block.visible = false; netToast(`${d.name}を鎮めました！`); sfxAt(d.boss ? 'golem_die' : 'wisp_die', g.position, .8); if (d.boss) showSkillName('鎮魂'); }
+    const L = d.boss ? 3.6 : 2.2; d.st += dt;
+    if (F) { foxPose(F, 'death', d.st * 3.2 / L); const o = 1 - fSm(L - .9, L, d.st); for (const m of F.mats) m.opacity = o; }
+    if (d.st > L * .55 && Math.random() < dt * (d.boss ? 40 : 14)) kSpark(new THREE.Vector3(g.position.x + rand(-1, 1) * K.col, rand(.2, K.h), g.position.z + rand(-1, 1) * K.col), S_BLUE, .4, .9);
+    if (d.st > L) { d.gone = true; g.visible = false; }
+    return;
+  }
+  const mul = d.freezeT > 0 || d.confT > 0 ? 0 : d.slowT > 0 ? .5 : 1;
+  let spd = 0;
+  if (d.puppet) {
+    spd = dPuppet(d, dt);
+    const n = d.net;
+    if (n && FOX_ATK.has(n.state) && n.state !== d.state) foxStart(d, n.state);
+    else if (n && !FOX_ATK.has(n.state) && !FOX_ATK.has(d.state)) d.state = n.state;
+  } else if (!FOX_ATK.has(d.state) && mul > 0) {
+    const T = kDecoy(g.position) || dNearestFoe(g.position);
+    if (T) {
+      const dx = T.x - g.position.x, dz = T.z - g.position.z, dist = Math.hypot(dx, dz) || 1;
+      d.state = 'chase'; d.atkCD -= dt * mul; d.fireCD -= dt * mul; d.zoneCD -= dt * mul; d.roarCD -= dt * mul;
+      let face = Math.atan2(dx, dz);
+      if (d.boss && d.phase2 === 1) { d.phase2 = 2; foxStart(d, 'roar'); }
+      else if (d.boss && d.zoneCD <= 0 && d.atkCD <= 0) foxStart(d, 'zone');
+      else if (d.boss && dist > 5 && d.fireCD <= 0 && d.atkCD <= 0) foxStart(d, 'fire');
+      else if (K.roar && !d.boss && dist < 3 && d.roarCD <= 0 && d.atkCD <= 0) foxStart(d, 'roar');
+      else if (dist < K.reach + K.hitR * .8 && d.atkCD <= 0) foxStart(d, 'bite');
+      else if (dist > K.reach + .3) {
+        if (d.kind === 'kit' && dist > 2.5) { face += d.side * .5; if (Math.random() < dt * .4) d.side = -d.side; }     // 子狐はジグザグに寄ってくる
+        spd = K.spd * mul;
+      }
+      let a = face - d.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); d.yaw += THREE.MathUtils.clamp(a, -5 * dt, 5 * dt);
+    } else d.state = 'idle';
+    if (spd) foxMove(d, Math.sin(d.yaw) * spd * dt, Math.cos(d.yaw) * spd * dt);
+  }
+  // 攻撃の流れ
+  if (FOX_ATK.has(d.state)) {
+    d.st += dt * (mul || .0);
+    const s = d.state;
+    if (s === 'bite') {
+      const L = K.len, k = d.st / L * 1.6;
+      if (!d.puppet && d.kind === 'kit' && k > .42 && k < .8) foxMove(d, Math.sin(d.yaw) * 3.2 * dt, Math.cos(d.yaw) * 3.2 * dt);      // 子狐は飛びかかる
+      if (!d.hitDone && k >= .56) { d.hitDone = true; const R = K.reach * (d.kind === 'kit' ? 1 : 1), mx = g.position.x + Math.sin(d.yaw) * R, mz = g.position.z + Math.cos(d.yaw) * R;
+        sfxAt('golem_punch', g.position, .35 + K.scale * .3, 1.6 - K.scale * .3);
+        golemHurtPlayer(d, K.bite, d.boss ? { big: true } : {}, p => Math.hypot(p.x - mx, p.z - mz) < K.hitR); }
+      if (d.st >= L) foxEnd(d);
+    } else if (s === 'roar') {
+      if (!d.fired && d.st >= 1.3) { d.fired = true; const R = K.roarR;
+        sfxAt('boss_roar', g.position, d.boss ? 1 : .5, d.boss ? 1 : 1.4); groundRing(g.position, R, .9, d.boss ? [2.4, .5, .5] : S_BLUE); burst(new THREE.Vector3(g.position.x, 1, g.position.z), 24, 4, 2.5, 1.2, d.boss ? [2.2, .6, .5] : S_BLUE);
+        golemHurtPlayer(d, K.roar, { big: true, slow: 1.5 }, p => Math.hypot(p.x - g.position.x, p.z - g.position.z) < R); }
+      if (d.st >= 3) foxEnd(d);
+    } else if (s === 'fire') {
+      if (F && d.st > .3 && d.st < 1.9 && Math.random() < dt * 30) { const a = rand(0, 6.28); kSpark(new THREE.Vector3(g.position.x + Math.cos(a) * 1.6, 2.6 + rand(-.3, .5), g.position.z + Math.sin(a) * 1.6 - Math.cos(d.yaw) * 1), S_BLUE, .45, .5); }
+      if (!d.fired && d.st >= 1.9) { d.fired = true; if (!d.puppet) { const T = dNearestFoe(g.position) || player.pos; dEvent('f', d, [T.x, T.z]); sVolley(d, T.x, T.z); } }
+      if (d.st >= 3.6) foxEnd(d);
+    } else if (s === 'zone') {
+      if (!d.fired && d.st >= 1.4) { d.fired = true; if (!d.puppet) {
+        const T = dNearestFoe(g.position) || player.pos, list = [[T.x, T.z]];
+        if (d.phase2) for (let i = 0; i < 2; i++) { const a = rand(0, 6.28), r = rand(3, 5.5); list.push([THREE.MathUtils.clamp(T.x + Math.cos(a) * r, d.bounds.x0, d.bounds.x1), THREE.MathUtils.clamp(T.z + Math.sin(a) * r, d.bounds.z0, d.bounds.z1)]); }
+        for (const [x, z] of list) { dEvent('z', d, [x, z]); sZone(d, x, z); } } }
+      if (d.st >= 3) foxEnd(d);
+    }
+  }
+  // 見た目
+  g.rotation.y = d.yaw; d.col.x = g.position.x; d.col.z = g.position.z;
+  if (!F) return;
+  const hit = Math.min(1, d.hitT * 4);
+  if (d.state === 'bite') foxPose(F, 'bite', d.st / K.len * 1.6, hit);
+  else if (d.state === 'roar') foxPose(F, 'threat', d.st, hit);
+  else if (d.state === 'fire') foxPose(F, 'cast', d.st, hit, 3.6);
+  else if (d.state === 'zone') foxPose(F, 'lob', d.st, hit, 3);
+  else {
+    const v = spd;
+    d.animT += dt * (mul || .0);
+    foxPose(F, v > K.spd * .55 && d.kind !== 'koma' ? 'run' : v > .2 ? 'walk' : 'idle', d.animT, hit);
+  }
+  if (d.freezeT > 0) for (const m of F.mats) m.emissive.setRGB(.2, .5, .8);
+}
+function foxEnd(d) {
+  d.state = 'chase'; d.st = 0; d.atkCD = rand(...d.K.cd);
+  if (d.lastAtk === 'zone') d.zoneCD = d.phase2 ? 4.5 : 8;
+  if (d.lastAtk === 'fire') d.fireCD = d.phase2 ? 5 : 7;
+  if (d.lastAtk === 'roar') d.roarCD = rand(6, 9);
+  if (d.boss) d.fireCD = Math.max(d.fireCD, 2.5);
+}
+function foxMove(d, vx, vz) {
+  const g = d.g; let nx = g.position.x + vx, nz = g.position.z + vz;
+  for (const c of colliders) { if (c === d.col) continue; const ex = nx - c.x, ez = nz - c.z, e = Math.hypot(ex, ez), mn = c.r + d.col.r - .1; if (e < mn && e > 1e-4) { nx = c.x + ex / e * mn; nz = c.z + ez / e * mn; } }
+  const P = player.pos, pr = .5 + d.col.r, pe = Math.hypot(nx - P.x, nz - P.z); if (pe < pr && pe > 1e-4) { nx = P.x + (nx - P.x) / pe * pr; nz = P.z + (nz - P.z) / pe * pr; }
+  const B = d.bounds; g.position.x = THREE.MathUtils.clamp(nx, B.x0, B.x1); g.position.z = THREE.MathUtils.clamp(nz, B.z0, B.z1);
+}
+
+/* ---------- 敵：鬼火（ふわふわ寄ってきて、近くで爆ぜる） ---------- */
+function makeOnibi(x, z, bounds) {
+  const g = new THREE.Group(); g.position.set(DX + x, 0, z); scene.add(g);
+  const body = new THREE.Group(); body.position.y = 1.3; g.add(body);
+  const flame = new THREE.Sprite(sAdd(sFlameTex, [1.1, .7, 2.4])); flame.scale.set(.9, 1.3, 1); flame.position.y = .2; body.add(flame);
+  const core = new THREE.Sprite(sAdd(sFireTex, [1.6, 1.4, 2.6])); core.scale.setScalar(.7); body.add(core);
+  const glow = new THREE.Sprite(sAdd(softTex, [.5, .4, 1.4], .6)); glow.scale.setScalar(2.2); body.add(glow);
+  const eyes = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(64, 32, (c) => { c.fillStyle = '#1a0830'; c.beginPath(); c.ellipse(20, 16, 6, 4, -.3, 0, 7); c.ellipse(44, 16, 6, 4, .3, 0, 7); c.fill(); }), transparent: true, depthWrite: false })); eyes.scale.set(.42, .21, 1); eyes.position.set(0, .02, .05); body.add(eyes);
+  const block = new THREE.Mesh(new THREE.BoxGeometry(.9, .9, .9), iceMat); block.position.y = 1.3; block.visible = false; g.add(block);
+  const tex = hpTex(), bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); bar.position.y = 2.25; bar.scale.set(.7, .11, 1); bar.renderOrder = 5; g.add(bar);
+  const d = { onibi: true, enemy: true, name: '鬼火', g, body, flame, core, glow, block, bar, hpTex: tex, mats: [], hp: 380, max: 380, slowT: 0, freezeT: 0, hitT: 0, deadT: 0,
+    col: { x: g.position.x, z, r: .4 }, bounds, state: 'idle', st: 0, ph: rand(0, 6), sTick: onibiTick };
+  colliders.push(d.col); drawHp(d); dummies.push(d); dRegister(d);
+  burst(new THREE.Vector3(g.position.x, 1.3, z), 12, 1.6, 2, 1, [1.2, .8, 2.4]);
+  return d;
+}
+function onibiTick(d, dt, t) {
+  const g = d.g;
+  d.hitT = Math.max(0, d.hitT - dt); d.slowT = Math.max(0, d.slowT - dt); d.confT = Math.max(0, (d.confT || 0) - dt); d.defT = Math.max(0, (d.defT || 0) - dt);
+  if (d.freezeT > 0) { d.freezeT -= dt; if (d.freezeT <= 0) { d.freezeT = 0; d.block.visible = false; drawHp(d); } }
+  if (d.deadT > 0) {
+    if (d.state !== 'dead') { d.state = 'dead'; d.st = 0; d.bar.visible = false; d.block.visible = false; if (!d.boomed) { sfxAt('wisp_die', g.position, .7); burst(new THREE.Vector3(g.position.x, 1.3, g.position.z), 18, 2.5, 2.5, 1, [1.2, .8, 2.4]); } }
+    d.st += dt; d.body.scale.setScalar(Math.max(.01, 1 - d.st * 3)); if (d.st > .4) { d.gone = true; g.visible = false; }
+    return;
+  }
+  const mul = d.freezeT > 0 || d.confT > 0 ? 0 : d.slowT > 0 ? .5 : 1;
+  d.body.position.y = 1.3 + Math.sin(t * 2.4 + d.ph) * .18;
+  const fl = 1 + Math.sin(t * 13 + d.ph) * .08; d.flame.scale.set(.9 * fl, 1.3 * (2 - fl), 1);
+  if (d.puppet) {
+    dPuppet(d, dt);
+    if (d.net && d.net.state === 'fuse' && d.state !== 'fuse') { d.state = 'fuse'; d.st = 0; }
+  } else if (d.state !== 'fuse' && mul > 0) {
+    const T = kDecoy(g.position) || dNearestFoe(g.position);
+    if (T) {
+      const dx = T.x - g.position.x, dz = T.z - g.position.z, dist = Math.hypot(dx, dz) || 1;
+      d.state = 'chase';
+      if (dist < 1.6) { d.state = 'fuse'; d.st = 0; sfxAt('wisp_cast', g.position, .7, 1.3); }
+      else { const sp = 2.7 * mul, B = d.bounds; g.position.x = THREE.MathUtils.clamp(g.position.x + dx / dist * sp * dt + Math.sin(t * 1.7 + d.ph) * dt * .8, B.x0, B.x1); g.position.z = THREE.MathUtils.clamp(g.position.z + dz / dist * sp * dt, B.z0, B.z1); }
+    }
+  }
+  if (d.state === 'fuse') {
+    d.st += dt * (mul || 0);
+    const k = Math.min(1, d.st / .9), fl2 = Math.sin(d.st * 40) > 0 ? 1 : .55;
+    d.body.scale.setScalar(1 + k * .7); d.core.material.color.setRGB(1.6 + k * 1.4 * fl2, 1.4 * fl2, 2.6); d.glow.scale.setScalar(2.2 + k * 2.5);
+    if (d.st >= .9 && !d.puppet) { const x = g.position.x, z = g.position.z; dEvent('x', d, [x, z]); sBoom(d, x, z); d.boomed = true; d.hp = 0; d.deadT = .5; drawHp(d); }
+  }
+  d.core.material.opacity = 1; if (d.hitT > 0) d.core.material.color.setRGB(3, 2, 3);
+  d.col.x = g.position.x; d.col.z = g.position.z;
+}
+function sBoom(d, x, z) {
+  const p = new THREE.Vector3(x, 1, z);
+  sfxAt('golem_slam', p, .7, 1.4); groundRing(p, 2.6, .6, [1.6, .9, 2.6]); burst(p, 30, 4.5, 3, 1.4, [1.4, .8, 2.6]); burst(p, 14, 2.5, 4, 1, [2.6, 2.2, 2.8]);
+  golemHurtPlayer(d, 150, { big: true }, q => Math.hypot(q.x - x, q.z - z) < 2.3);
+  if (d.puppet || DPARTY) { d.boomed = true; }
+}
+
+/* ---------- 狐火灯籠（攻撃すると狐火が灯る。四つとも灯すと境内の結界が解ける） ---------- */
+function makeLantern(x, z, R, bounds) {
+  const L = sIshidoro(x, z, 1.25, false);
+  colliders.pop();      // 当たり判定は下で作る（敵と同じ形）
+  const g = L.g;
+  const flame = new THREE.Sprite(sAdd(sFlameTex, S_BLUE)); flame.position.y = 1.55; flame.scale.set(.5, .75, 1); flame.visible = false; g.add(flame);
+  const glow = new THREE.Sprite(sAdd(softTex, [.5, .9, 2.0], .7)); glow.position.y = 1.5; glow.scale.setScalar(2.4); glow.visible = false; g.add(glow);
+  const hint = new THREE.Sprite(sAdd(sMarkTex, [1.2, .8, 1.6], .0)); hint.position.y = 2.9; hint.scale.setScalar(.9); g.add(hint);
+  const block = new THREE.Mesh(new THREE.BoxGeometry(.9, 2.4, .9), iceMat); block.position.y = 1.2; block.visible = false; g.add(block);
+  const tex = hpTex(), bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); bar.position.y = 3.0; bar.scale.set(1, .15, 1); bar.renderOrder = 5; bar.material.opacity = .8; g.add(bar);
+  const d = { lantern: true, name: '狐火灯籠', g, box: L.box, flame, glow, hint, block, bar, hpTex: tex, mats: [], hp: 300, max: 300, slowT: 0, freezeT: 0, hitT: 0, deadT: 0,
+    col: { x: DX + x, z, r: .55 }, bounds, R, state: 'idle', st: 0, sTick: lanternTick };
+  colliders.push(d.col); drawHp(d); dummies.push(d); dRegister(d);
+  return d;
+}
+function lanternTick(d, dt, t) {
+  d.hitT = Math.max(0, d.hitT - dt); d.freezeT = 0; d.slowT = 0; d.block.visible = false;
+  if (d.puppet) dPuppet(d, dt);
+  if (d.deadT > 0 && !d.lit) {
+    d.lit = true; d.bar.visible = false; d.flame.visible = d.glow.visible = true; d.hint.visible = false;
+    d.box.material.emissive.setRGB(.25, .55, 1); d.box.material.emissiveIntensity = 1.6;
+    sfxAt('portal', d.g.position, .8, 1.3); groundRing(d.g.position, 2.4, .9, S_BLUE); burst(new THREE.Vector3(d.g.position.x, 1.6, d.g.position.z), 24, 2.5, 3, 1.2, S_BLUE);
+    SHR.lit++; showSkillName(`狐火 ${SHR.lit} / 4`);
+    if (SHR.lit === 1) say('一つ灯った……！ あと三つ。', { happy_eye: .3, brow_happy: .3 });
+    if (SHR.lit === 4) say('四つとも灯った！ あとは残りの狐を鎮めよ。', { happy_eye: .4, brow_happy: .4 });
+    // 灯すたびに、狐たちが集まってくる（どの画面でも同じ順番で作るので、番号がそろう）
+    if (SHR.waves < 4 && d.R.started && !d.R.cleared) {
+      SHR.waves++; const b = d.bounds, x = d.g.position.x - DX, z = d.g.position.z;
+      d.R.enemies.push(makeFox('kit', THREE.MathUtils.clamp(-x * .4, -8, 8), z + (z < -54 ? 3 : -3), b), makeFox('kit', THREE.MathUtils.clamp(x * .2, -8, 8), -54, b), makeOnibi(-x * .6, -54 + (z < -54 ? -2 : 2), b));
+    }
+  }
+  if (!d.lit) { d.hint.material.opacity = .35 + Math.sin(t * 3) * .2; d.hint.position.y = 2.9 + Math.sin(t * 2) * .08; d.box.material.emissive.setRGB(d.hitT * 3, d.hitT * 2, d.hitT * 4); d.box.material.emissiveIntensity = 1; }
+  else { const k = 1 + Math.sin(t * 9 + d.col.x) * .07; d.flame.scale.set(.5 * k, .75 * (2 - k), 1); }
+}
+
+/* ---------- 九尾の技：狐火（扇状に火の玉）・狐火のゾーン ---------- */
+function sVolley(d, tx, tz) {
+  const g = d.g, from = new THREE.Vector3(g.position.x + Math.sin(d.yaw) * 2, 3.2, g.position.z + Math.cos(d.yaw) * 2);
+  const base = Math.atan2(tx - from.x, tz - from.z), n = d.phase2 ? 9 : 7;
+  sfxAt('wisp_bolt', from, 1, .8);
+  for (let i = 0; i < n; i++) {
+    const a = base + (i - (n - 1) / 2) * .17, s = new THREE.Sprite(sAdd(sFireTex, S_BLUE)); s.scale.setScalar(.7); s.position.copy(from); scene.add(s);
+    SHR.fires.push({ d, s, v: new THREE.Vector3(Math.sin(a) * 10, -1.2, Math.cos(a) * 10), life: 2.4, delay: i * .04 });
+  }
+}
+function sFiresTick(dt) {
+  const cols = SHR.fires.length ? new Set(dummies.map(d => d.col)) : null;
+  for (let i = SHR.fires.length - 1; i >= 0; i--) {
+    const f = SHR.fires[i]; if (f.delay > 0) { f.delay -= dt; continue; }
+    const p = f.s.position; f.life -= dt; p.addScaledVector(f.v, dt); if (p.y < 1.0) { p.y = 1.0; f.v.y = 0; }
+    f.s.scale.setScalar(.7 + Math.sin(f.life * 30) * .06); if (Math.random() < .6) kSpark(p, S_BLUE, .28, .25);
+    let done = f.life <= 0 || !dInside(p.x, p.z, cols);
+    if (!done && golemHurtPlayer(f.d, 85, {}, q => Math.hypot(q.x - p.x, q.z - p.z) < .75)) done = true;
+    if (done) { scene.remove(f.s); f.s.material.dispose(); burst(p.clone(), 8, 1.6, 1.6, 1, S_BLUE); SHR.fires.splice(i, 1); }
+  }
+}
+function sZone(d, x, z) {
+  const from = new THREE.Vector3(d.g.position.x + Math.sin(d.yaw) * 2.2, 3, d.g.position.z + Math.cos(d.yaw) * 2.2), to = new THREE.Vector3(x, .3, z);
+  const orb = new THREE.Sprite(sAdd(sFireTex, S_BLUE)); orb.scale.setScalar(1.3); scene.add(orb);
+  const warn = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sFlat(sMarkTex, [1.6, .8, 1.4], .0)); warn.rotation.x = -Math.PI / 2; warn.position.set(x, .05, z); scene.add(warn);
+  const zone = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), sFlat(sZoneTex, [1, 1, 1], 0)); zone.rotation.x = -Math.PI / 2; zone.position.set(x, .04, z); zone.visible = false; scene.add(zone);
+  const flames = Array.from({ length: MOBILE ? 6 : 10 }, () => { const s = new THREE.Sprite(sAdd(sFlameTex, S_BLUE, 0)); scene.add(s); return s; });
+  SHR.zones.push({ d, x, z, from, to, orb, warn, zone, flames, t: 0, next: 1.0, R: 2.5, life: d.phase2 ? 3.4 : 2.8 });
+  sfxAt('wisp_cast', from, .8, .7);
+}
+function sZonesTick(dt, t) {
+  for (let i = SHR.zones.length - 1; i >= 0; i--) {
+    const Z = SHR.zones[i]; Z.t += dt; const T0 = .8, k = Math.min(1, Z.t / T0);
+    if (Z.t < T0) { Z.orb.position.lerpVectors(Z.from, Z.to, k).y += Math.sin(k * Math.PI) * 2.2; Z.warn.material.opacity = .25 + .25 * Math.abs(Math.sin(Z.t * 14)); Z.warn.scale.setScalar(Z.R * 2 * (.4 + .6 * k)); }
+    else if (Z.orb.visible) { Z.orb.visible = false; Z.warn.visible = false; Z.zone.visible = true; sfxAt('ice_spikes', Z.to, .7, .8); groundRing(Z.to, Z.R * 1.1, .5, S_BLUE); burst(Z.to.clone(), 18, 3, 3, 1.2, S_BLUE); }
+    if (Z.t >= T0) {
+      const u = Z.t - T0, zin = Math.min(1, u / .3), zout = Math.max(0, 1 - Math.max(0, u - (Z.life - .5)) / .5), zk = zin * zout;
+      Z.zone.scale.setScalar(Z.R * 2.1 * (.4 + .6 * zin)); Z.zone.rotation.z = t * .35; Z.zone.material.opacity = zk * .9;
+      Z.flames.forEach((f, j) => { const per = 1 + (j % 3) * .2, age = ((u + j * .37) % per) / per, a = j * 2.4, r = ((j * 37) % 10) / 10 * Z.R * .9;
+        f.position.set(Z.x + Math.cos(a) * r, .1 + age * 1.2, Z.z + Math.sin(a) * r); f.scale.set(.42 * (1 - age * .5), .8 * (1 - age * .3), 1); f.material.opacity = zk * Math.min(1, age * 6) * (1 - age); });
+      if (u >= Z.next - T0 && u < Z.life - .3) { Z.next += .5; golemHurtPlayer(Z.d, 55, {}, q => Math.hypot(q.x - Z.x, q.z - Z.z) < Z.R); }
+      if (u >= Z.life) { for (const o of [Z.orb, Z.warn, Z.zone, ...Z.flames]) { scene.remove(o); o.material.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose(); } SHR.zones.splice(i, 1); }
+    }
+  }
+}
+
+/* ---------- 進行 ---------- */
+// しの以外のセリフ（ミコのセリフは MIKO_LINES に入れる）
+Object.assign(FORTUNA_LINES, {
+  '子狐がいっぱい……！ 囲まれんようにね。': '子狐がたくさん……。囲まれないように気をつけて。',
+  '灯籠に狐火を灯せば、結界が解けるっちゃない？': '灯籠に狐火を灯せば、結界が解けるんじゃないかしら。',
+  '手水舎……。お清めして、ひと休みしよ。': '手水舎ね。お清めして、ひと休みしましょう。',
+  '九本の尻尾……！ あれが、ここの主。': '九本の尻尾……。あれがここの主ね。',
+  'きれいな月……。ここが月詠の社やね。': 'きれいな月……。ここが月詠の社ね。',
+  '奥の結界、閉じとる……。狐を鎮めれば開くみたい。': '奥の結界が閉じている……。狐を鎮めれば開くみたいね。',
+  '月が赤く……！ 狐火が増えるよ、気をつけて！': '月が赤く……！ 狐火が増えるわ、気をつけて。',
+  '月の光……あったかい。': '月の光……あたたかいわね。',
+  'この先、すごい気配……。覚悟はよか？': 'この先、ただならぬ気配ね……。覚悟はいい？',
+  '……冷たか。気持ちが落ち着く。': '……冷たい。気持ちが落ち着くわ。',
+});
+if (typeof KAREN_LINES === 'object') Object.assign(KAREN_LINES, {
+  '子狐がいっぱい……！ 囲まれんようにね。': 'わっ、子狐いっぱい！ かわいい観客……じゃなくて敵だった！',
+  '灯籠に狐火を灯せば、結界が解けるっちゃない？': 'ねえねえ、灯籠に火をつけたら結界が開くっぽくない？ 照明さん、お願いしまーす！',
+  '手水舎……。お清めして、ひと休みしよ。': '手水舎だって！ お清めして、ひと休みしよ！',
+  '九本の尻尾……！ あれが、ここの主。': 'しっぽ九本！？ 主役級じゃん！',
+  'きれいな月……。ここが月詠の社やね。': 'わぁ、まんまる月！ ここが月詠の社だって！',
+  '奥の結界、閉じとる……。狐を鎮めれば開くみたい。': '結界は狐を鎮めたら開くんだって！ 盛り上げていこ！',
+  '月が赤く……！ 狐火が増えるよ、気をつけて！': '月が赤い！？ ここからクライマックスってこと！？',
+});
+function sIntro() {
+  showTitle('AREA 03 // MOONLIT SHRINE', '月詠の社', '── 狐が遊ぶ、月の夜 ──');
+  setTimeout(() => say('きれいな月……。ここが月詠の社やね。', { relaxed_eye: .3, brow_relaxed: .4 }), 3400);
+  setTimeout(() => { if (!speech) say('奥の結界、閉じとる……。狐を鎮めれば開くみたい。', { relaxed_eye: .2, brow_relaxed: .3 }); }, 9000);
+  DG.startT = wallT;
+}
+function sTick(dt, t) {
+  SHR.uT.value = t;
+  const P = player.pos;
+  if (SHR.sky) SHR.sky.position.set(P.x, 0, P.z);
+  // 赤い月（九尾の後半）
+  const want = DG.summoned && DG.boss && !DG.boss.gone && DG.boss.deadT <= 0 ? 1 : 0;
+  SHR.red = damp(SHR.red, want, 1.2, dt);
+  if (SHR.moonS) { const r = SHR.red; SHR.moonS.material.color.setRGB(1.25 + r * .6, 1.2 - r * .85, 1.1 - r * .9); SHR.moonG.material.color.setRGB(.6 + r * .9, .65 - r * .45, .9 - r * .65); }
+  scene.fog.color.setRGB(.04 + SHR.red * .12, .06 - SHR.red * .03, .19 - SHR.red * .1);
+  if (SHR.ring) SHR.ring.material.color.setRGB(.6 + SHR.red * 1.8, 1 - SHR.red * .6, 2.2 - SHR.red * 1.6);
+  // 月光だまり
+  let inPool = false;
+  for (const Pl of SHR.pools) {
+    Pl.shaft.material.opacity = .05 + Math.sin(t * .7 + Pl.ph) * .02; Pl.disc.material.opacity = .8 + Math.sin(t * 1.3 + Pl.ph) * .2;
+    if (Math.hypot(P.x - Pl.x, P.z - Pl.z) < Pl.r && PV.hp > 0 && PV.downT <= 0) inPool = true;
+  }
+  if (inPool) {
+    if (PV.hp < PV.MAX) { PV.hp = Math.min(PV.MAX, PV.hp + 70 * dt); if (Math.random() < dt * 10) kSpark(new THREE.Vector3(P.x + rand(-.5, .5), rand(.2, 1.8), P.z + rand(-.5, .5)), [1.6, 1.6, 2.2], .3, .7); }
+    if (!SHR.said.pool) { SHR.said.pool = true; say('月の光……あったかい。', { relaxed_eye: .5, brow_relaxed: .5 }); }
+  }
+  if (!SHR.said.door && P.z < -85 && P.z > -91) { SHR.said.door = true; say('この先、すごい気配……。覚悟はよか？', { brow_relaxed: .2 }); }
+  sFiresTick(dt); sZonesTick(dt, t);
+}
+// ボスの HP が半分：月が赤くなり、子狐と鬼火を呼ぶ。九尾は吠えて、狐火のゾーンを連発する
+function sSummon() {
+  DG.summoned = true; const R = DG.rooms[3], B = DG.boss, b = B.bounds; DG.spawnBase = 500; DG.spawnN = 0;
+  if (!B.puppet) B.phase2 = 1; else B.phase2 = 2;
+  (R.enemies ||= []).push(makeFox('kit', -8, -100, b), makeFox('kit', 8, -100, b), makeFox('kit', 0, -116, b), makeOnibi(-9, -112, b), makeOnibi(9, -112, b));
+  showSkillName('赤月・百鬼'); setTimeout(() => say('月が赤く……！ 狐火が増えるよ、気をつけて！', { surprised_eye: .3 }), 300);
+  DG.lightR.color.set(0xff5a6a);
+}
+function sClear() {
+  addExp(150);
+  SFX.play('ui_clear', .9);
+  DG.cleared = true;
+  const sec = wallT - DG.startT, best = store.get('shrine_best', 0), nb = !best || sec < best;
+  if (nb) store.set('shrine_best', sec);
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const reward = 12000; wallet.coins += reward; saveWallet(); refreshWallet('wCoin');
+  DG.lightR.color.set(0x9ab0ff);
+  // ミコ：確率＋天井。狐面（全キャラ用）は初めてのクリアで
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, String(v)); } catch (e) { return null; } };
+  const clears = (Number(ls('shrine_clears')) || 0) + 1; ls('shrine_clears', clears);
+  const firstMask = !ls('acc_foxmask'); if (firstMask) ls('acc_foxmask', '1');
+  let got = false, owned = !!ls('unlock_miko'), pity = Number(ls('miko_pity')) || 0;
+  if (!owned) { pity++; if (Math.random() < MIKO_RATE || pity >= MIKO_PITY) { got = true; ls('unlock_miko', '1'); pity = 0; } ls('miko_pity', pity); }
+  showTitle('SHRINE CLEAR', '月詠の社 踏破', `── タイム ${fmt(sec)} ──`);
+  setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
+  const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
+  p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203191441', 350); } });
+  dChest(0, -112, 5000, 'sboss');
+  setTimeout(() => {
+    $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
+    let ex = $('dresDrop'); if (!ex) { ex = document.createElement('div'); ex.id = 'dresDrop'; $('dres').querySelector('dl').after(ex); }
+    ex.innerHTML = '';
+    const line = (txt, cls) => { const e = document.createElement('p'); e.className = cls || ''; e.textContent = txt; ex.appendChild(e); };
+    if (firstMask) line('狐面（全キャラ用）を手に入れた！ 画面右の「狐面」から着けられます', 'mask');
+    if (got) line('★5 月狐ミコ が仲間になった！ キャラ選択で選べます', 'got');
+    else if (owned) line('月狐ミコ：仲間になっています', '');
+    else line(`月狐ミコ 出会える確率 ${Math.round(MIKO_RATE * 100)}%　確定まで あと ${MIKO_PITY - pity} 回`, '');
+    $('dres').classList.add('on');
+  }, 3400);
+  if (got) setTimeout(() => { showTitle('NEW PARTNER  ★5', '月狐ミコ', '── 「きみ、強いね。……また遊んでくれる？」 ──'); SFX.play('ui_clear', 1); }, 7600);
 }
 
 // カジノの建物（PVページ fortuna.html と同じもの）を作る
@@ -6614,7 +7957,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261201133715', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261203191441', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -7121,7 +8464,7 @@ function tick(dt) {
 window.__step = (n, w, h) => { if (w) { camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); composer.setSize(w, h); } for (let i = 0; i < n; i++) tick(1 / 60); return renderer.domElement.toDataURL('image/jpeg', .8); };
 
 loop();
-window.__walk = { player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
+window.__walk = { hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); sizeBulbs(); });
 </script>
 </body>
