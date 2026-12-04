@@ -91,6 +91,7 @@
   .links{display:flex;gap:8px}
   .links button{flex:1;height:36px;font-size:12px;font-weight:700;text-align:center}
   #test{font-size:10px;color:rgba(255,230,160,.85);text-align:right;letter-spacing:.05em}
+  #freeNote{font-size:10px;color:rgba(200,235,255,.85);text-align:right;letter-spacing:.04em;line-height:1.5}
 
   /* ================= モーダル ================= */
   .modal{position:fixed;inset:0;background:rgba(0,6,20,.6);display:grid;place-items:center;z-index:20;transition:opacity .25s}
@@ -204,7 +205,7 @@
     #kv .copy::before{display:none}
     #shade{background:linear-gradient(180deg,rgba(8,20,56,.7) 0%,rgba(8,20,56,0) 32%),linear-gradient(0deg,rgba(8,20,56,.85) 0%,rgba(8,20,56,0) 38%)}
     #side{left:12px;right:12px;width:auto;top:auto;bottom:12px;gap:8px;display:grid;grid-template-columns:1fr 1fr}
-    #side .pity,#side .links,#side #test{grid-column:1 / -1}
+    #side .pity,#side .links,#side #test,#side #freeNote{grid-column:1 / -1}
     .prof{display:none}
     .pity{padding:8px 14px} .pity p{display:none} .pity .row b{font-size:18px}
     .pull{height:66px !important;padding:0 14px;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px}
@@ -329,6 +330,7 @@
       <button class="panel tap" id="detailBtn">ガチャ詳細</button>
     </div>
     <div id="test">※テスト版：現在は 雪代しの が確定で排出されます</div>
+    <div id="freeNote">◆ クリスタルはゲーム内で手に入るアイテムです。お金での購入・換金はできません（課金なし）</div>
   </div>
 </div>
 
@@ -347,6 +349,7 @@
     <p>・10回召喚は★4以上を1体保証。★5の基本排出率3%は維持されます。<br>
        ・天井：100連で★5確定。そこでピックアップが出なかった場合、次の★5確定時は必ず 雪代しの が排出されます（最大200連で1体確保）。<br>
        ・本ガチャ終了後、雪代しの は当面恒常ガチャに追加されず、復刻時に再登場します。<br>
+       ・クリスタルはログインやミッションなど、ゲームの中だけで手に入ります。現実のお金での購入・換金・譲渡はできません。<br>
        <span style="color:#ffe6a0">※現在はテスト版のため、すべての召喚で 雪代しの が確定で排出されます。</span></p>
     <div class="btns"><button class="ok tap" data-close>閉じる</button></div>
   </div>
@@ -453,7 +456,7 @@ function applyBanner() {
   q('#side .pity p', '★5 は エイラ・ハヤセ。100回目までに必ず出ます（出たら数え直し）。');
   q('#test', '※すでに持っているエイラが出たときは ◆300 に変わります');
   q('#rates table', '<tr><th>レアリティ</th><th style="text-align:right">排出率</th></tr><tr><td class="s5">★5 Mythic</td><td class="r s5">3.0%</td></tr><tr class="sub"><td>└ PU エイラ・ハヤセ</td><td class="r">3.0%</td></tr><tr><td class="s4">★4 Epic</td><td class="r s4">17.0%</td></tr><tr><td class="s3">★3 Rare</td><td class="r s3">80.0%</td></tr>');
-  q('#rates p', '・10回召喚は★4以上を1体保証します。<br>・天井：★5 が出ないまま100回目になると、必ず エイラ・ハヤセ が出ます。★5 が出たら数え直します。<br>・すでに持っているエイラ・ハヤセ が出たときは ◆300 に変わります。<br>・エイラ・ハヤセ は招待コードでも解放できます。<br>・β版のため、排出率や報酬は今後変わる場合があります。');
+  q('#rates p', '・10回召喚は★4以上を1体保証します。<br>・天井：★5 が出ないまま100回目になると、必ず エイラ・ハヤセ が出ます。★5 が出たら数え直します。<br>・すでに持っているエイラ・ハヤセ が出たときは ◆300 に変わります。<br>・エイラ・ハヤセ は招待コードでも解放できます。<br>・クリスタルはログインやミッションなど、ゲームの中だけで手に入ります。現実のお金での購入・換金・譲渡はできません。<br>・β版のため、排出率や報酬は今後変わる場合があります。');
   q('#detail h3', 'ヴァイオレットガーディアンズ隊長　エイラ・ハヤセ');
   q('#detail table', '<tr><td>ロール</td><td>ラピッドストライカー</td></tr><tr><td>戦闘タイプ</td><td>近接・高速・単体特化</td></tr><tr><td>所属</td><td>ヴァイオレットガーディアンズ</td></tr><tr><td>必殺技</td><td>零距離破断</td></tr>');
   q('#detail p', '紫の光刀を振るう、ヴァイオレットガーディアンズの隊長。冷静で合理的だが、仲間を守ることにだけは誰よりも熱い。');
@@ -1501,7 +1504,7 @@ $('ratesBtn').addEventListener('click', () => $('rates').classList.remove('hide'
 $('detailBtn').addEventListener('click', () => $('detail').classList.remove('hide'));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.add('hide')));
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.add('hide'); }));
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204213245');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204220040');
 $('skip').addEventListener('click', e => { e.stopPropagation(); skipSummon(); });
 $('summon').addEventListener('click', () => { if (S?.done) finishSummon(); });
 $('rClose').addEventListener('click', backToBanner);
