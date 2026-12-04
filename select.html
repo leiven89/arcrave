@@ -2610,7 +2610,8 @@ function eilaTick(dt, rdt, t) {
    ルシアン・アステル（招待コードで解放）：金の光柱から現れ、胸に手を当てて一礼。決定で「イベント・ホライズン」
    ・モデルは lucian_lite.vrm（新しいキャラクター.vrm を tools/make_lite_vrm.py で軽くしたもの）。銀のトレイはコードで作る
    ===================================================================== */
-const LUCIAN_URL = './lucian_lite.vrm';
+const LUCIAN_SKIN0 = (() => { try { const id = JSON.parse(localStorage.getItem('equip') || '{}')?.lucian?.skin; return id === 'rikinii' && (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || localStorage.getItem('skin_lucian_rikinii')) ? id : ''; } catch (e) { return ''; } })();
+const LUCIAN_URL = LUCIAN_SKIN0 === 'rikinii' ? './lucian_rikinii_lite.vrm' : './lucian_lite.vrm';
 let lucian = null, lucianH = 1.75, lBaseHipsY = 0, lShow = null, lFin = null, lDrop = 0, lTray = null, lHole = null;
 const lRoot = new THREE.Group(); lRoot.visible = false; scene.add(lRoot);
 const lb = n => lucian.humanoid.getNormalizedBoneNode(n);
@@ -2991,7 +2992,8 @@ function eqRim(from, to) {
   to.parametricRimColorFactor.copy(from.parametricRimColorFactor); for (const k of RIM) to[k] = from[k];
 }
 /* ---- モデルごと入れ替えるスキン（いまはルシアンだけ） ---- */
-const eqBase = {}, eqModelP = {}, eqIcon = {};
+const eqIcon = {}, EQ_BASE_URL = { lucian: './lucian_lite.vrm' };
+const eqCurSkin = { lucian: typeof LUCIAN_SKIN0 === 'string' ? LUCIAN_SKIN0 : '' };      // いまのルシアンのモデルは、どのスキンのものか
 let eqModelReq = 0;
 const eqSkinDef = (ch, id) => (EQ_SKINS[ch] || []).find(x => x.id === id) || null;
 const eqFx = ch => { const d = eqSkinDef(ch, eqOf(ch).skin); return d?.model ? d.fx || null : null; };
@@ -3016,23 +3018,33 @@ function eqHoleColor(fx) {      // 決定の演出のブラックホールの色
   d.userData.map0 ||= d.material.map;
   d.material.map = fx?.disk ? (fx.diskTex ||= canvasTex(256, 256, (c, w, h) => { const m = w / 2, gr = c.createRadialGradient(m, m, 40, m, m, 128); fx.disk.forEach((col, i) => gr.addColorStop([0, .25, .6, 1][i], col)); c.fillStyle = gr; c.fillRect(0, 0, w, h); })) : d.userData.map0;
 }
+// 外したモデルの GPU メモリを返す（iPad はメモリが少なく、ルシアンを2体持つとページごと落ちる）
+function eqFreeVrm(v) {
+  if (!v) return;
+  v.scene.parent?.remove(v.scene);
+  const st = eqMaskSt.get(v); if (st?.holder) st.holder.parent?.remove(st.holder);      // 狐面は使い回すので捨てない
+  const o0 = eqOrig.get(v); if (o0) o0.ms.forEach((o, i) => { o.material = o0.mats[i]; });      // 色違いの素材も使い回すので、元の素材に戻してから捨てる
+  eqMaskSt.delete(v); eqOrig.delete(v);
+  VRMUtils.deepDispose(v.scene);
+}
 // 戻り値：素材の付け替えを続けてよいか
 function eqModel(ch, id, after) {
   if (ch !== 'lucian' || !lucian) return true;
-  eqBase.lucian ||= lucian;
-  const d = eqSkinDef(ch, id), req = ++eqModelReq;
-  if (!d?.model) { eqSetLucian(eqBase.lucian); eqHoleColor(null); eqLucianPose(false); return true; }
+  const d = eqSkinDef(ch, id), want = d?.model ? id : '', req = ++eqModelReq;
+  if (want === eqCurSkin.lucian) { eqHoleColor(want ? d.fx : null); eqLucianPose(!!(want && d.fx?.live)); return !want; }      // モデルごとのスキンは素材の付け替えをしない
   eqBusy(true);
-  (eqModelP[id] ||= loader.loadAsync(d.url).then(g => {
+  loader.loadAsync(want ? d.url : EQ_BASE_URL.lucian).then(g => {
     VRMUtils.removeUnnecessaryVertices(g.scene);
     VRMUtils.combineSkeletons ? VRMUtils.combineSkeletons(g.scene) : VRMUtils.removeUnnecessaryJoints?.(g.scene);
-    return eqPrepLucian(g.userData.vrm);
-  })).then(v => {
-    eqBusy(false); if (req !== eqModelReq) return;
-    const swapped = lucian !== v; eqSetLucian(v); eqHoleColor(d.fx); eqLucianPose(!!d.fx?.live);
-    if (swapped && active === 'lucian' && !lShow && !lFin) eqLiveIntro('lucian');      // 着替えた瞬間にも
-    if (!eqIcon[id]) { const vis = lRoot.visible; eqIcon[id] = modelIcon(v, lRoot); lRoot.visible = vis; }
+    const v = eqPrepLucian(g.userData.vrm);
+    eqBusy(false);
+    if (req !== eqModelReq) { VRMUtils.deepDispose(v.scene); return; }      // 待つ間に別のを選んだ
+    const old = lucian; eqSetLucian(v); eqCurSkin.lucian = want; eqFreeVrm(old);
+    eqHoleColor(want ? d.fx : null); eqLucianPose(!!(want && d.fx?.live));
+    if (want && active === 'lucian' && !lShow && !lFin) eqLiveIntro('lucian');      // 着替えた瞬間にも
+    if (want && !eqIcon[id]) { const vis = lRoot.visible; eqIcon[id] = modelIcon(v, lRoot); lRoot.visible = vis; }
     after?.();
+    if (!want) eqApplySkin(ch, id);      // 元のモデルに戻したら、色違いの素材を付け直す
   }).catch(e => { eqBusy(false); console.warn('skin model', e); toast('スキンを読み込めませんでした'); });
   return false;
 }
@@ -3212,8 +3224,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204144445');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261204144445');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204145416');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261204145416');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================
