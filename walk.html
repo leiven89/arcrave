@@ -375,7 +375,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261204003136">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261204003136">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261204130812">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261204130812">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -655,8 +655,15 @@ const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino'
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
 const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm', miko: './_miko/miko_lite.vrm' };
+// スキン（色違い）：マスタリーの報酬。マスタリーができるまでは手元のテスト環境だけ
+const SKIN_URL = { shino: { noir: './shino_black_lite.vrm' }, fortuna: { gold: './fortuna_gold_lite.vrm' }, lucian: { mars: './lucian_mars_lite.vrm' } };
+const EQUIP = (() => { try { const o = JSON.parse(localStorage.getItem('equip') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
+const skinOwned = (ch, id) => /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || (() => { try { return !!localStorage.getItem('skin_' + ch + '_' + id); } catch (e) { return false; } })();
+const MY_SKIN = (() => { const id = EQUIP[PARTNER]?.skin; return id && SKIN_URL[PARTNER]?.[id] && skinOwned(PARTNER, id) ? id : ''; })();
+const skinKey = (ch, sk) => typeof sk === 'string' && SKIN_URL[ch]?.[sk] ? ch + '@' + sk : ch;      // モデルの読み込みキー（キャラ@スキン）
 function fetchModel(id, onProgress) {
-  return fetch(MODEL_URL[id] || MODEL_URL.shino).then(async r => {
+  const [cid, sk] = id.split('@');
+  return fetch((sk && SKIN_URL[cid]?.[sk]) || MODEL_URL[cid] || MODEL_URL.shino).then(async r => {
     if (!r.ok) throw new Error(r.status + ' ' + r.url);
     const total = Number(r.headers.get('content-length')) || 0;
     if (!r.body || !total) return r.arrayBuffer();
@@ -670,7 +677,7 @@ function fetchModel(id, onProgress) {
 const modelBufs = {};
 function getModelBuf(id, onProgress) { return modelBufs[id] ||= fetchModel(id, onProgress); }
 // GLTFLoader.load と同じ呼び方で、選んだキャラのモデルを読む
-function loadPartner(loader, onLoad, onProgress, onError) { getModelBuf(PARTNER, onProgress).then(buf => loader.parse(buf, './', onLoad, onError)).catch(onError); }
+function loadPartner(loader, onLoad, onProgress, onError) { getModelBuf(skinKey(PARTNER, MY_SKIN), onProgress).then(buf => loader.parse(buf, './', onLoad, onError)).catch(onError); }
 // カレンを選んでいる時は、しののセリフをカレン版に差し替える（値が [セリフ, 表情] のものもある）
 function partnerLine(text, emo) {
   const T = PARTNER === 'karen' ? KAREN_LINES : PARTNER === 'fortuna' ? FORTUNA_LINES : null;
@@ -2933,7 +2940,7 @@ let stTick = () => {}, ST_INTERACT = [], stTipI = 0, stTrain = null;
       netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
     { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
     { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
-    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261204003136', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261204130812', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
   ];
   function stPhoto() {
     const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
@@ -3247,7 +3254,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204003136');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204130812');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -3546,7 +3553,7 @@ function updateNetUI() {
 const peerName = p => (typeof p.name === 'string' && p.name.trim()) ? p.name.trim().slice(0, 24) : 'プレイヤー';
 
 /* ---- ほかのプレイヤーのしの ---- */
-function getVrmBuf(ch) { return getModelBuf(chOf(ch)); }
+function getVrmBuf(ch, sk) { return getModelBuf(skinKey(chOf(ch), sk)); }
 function syncRemotes() {
   if (DUNGEON && !DPARTY) return;            // ひとりのダンジョンでは、ほかの人を出さない
   if (!vrm) return;            // 自分のモデルを読み終えてから
@@ -3575,7 +3582,7 @@ function makeRemote(p) {
   r.label = document.createElement('div'); r.label.className = 'pname' + (p.guest ? ' guest' : ''); r.nameEl = document.createElement('span'); r.nameEl.className = 'nm'; r.nameEl.textContent = r.name; r.hpEl = document.createElement('i'); r.hpEl.className = 'hpb'; r.hpEl.appendChild(document.createElement('u')); r.label.append(r.nameEl, r.hpEl); r.label.style.display = 'none'; document.body.appendChild(r.label);
   r.bubble = document.createElement('div'); r.bubble.className = 'psay'; document.body.appendChild(r.bubble);
   r.ch = chOf(p.presence.ch);
-  getVrmBuf(r.ch).then(buf => loader.parse(buf, './', gltf => {
+  getVrmBuf(r.ch, p.presence.sk).then(buf => loader.parse(buf, './', gltf => {
     const v = gltf.userData.vrm;
     if (r.dead) { VRMUtils.deepDispose(v.scene); return; }
     VRMUtils.removeUnnecessaryVertices(gltf.scene);
@@ -3593,7 +3600,7 @@ function makeRemote(p) {
 }
 function applyPresence(r, p) {
   const [x, z, yaw, sp] = p.presence.st;
-  const X = num(x, -230, 260), Z = num(z, -130, 30), Y = num(yaw, -100, 100), S = num(sp, 0, 8);
+  const X = num(x, -230, 460), Z = num(z, -130, 30), Y = num(yaw, -100, 100), S = num(sp, 0, 8);
   if (X === null || Z === null) return;
   const first = !r.tgt;
   if (first || r.tgt.x !== X || r.tgt.z !== Z || r.tgt.speed !== (S ?? 0)) r.tgtAt = performance.now();
@@ -3638,7 +3645,7 @@ function netTick(dt, t) {
   if (IN_FRAME && NET.status.available && netSendT <= 0 && MYAREA) {
     netSendT = .1;
     const r2 = v => Math.round(v * 100) / 100;
-    const patch = { area: MYAREA, ch: PARTNER, x: socX(), dg: DUNGEON ? dNetOut() : null, st: [r2(player.pos.x), r2(player.pos.z), r2(Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw))), r2(player.speed)], say: mySay.n ? mySay : null, act: myAct.n ? myAct : null, mk: accMaskNet(), pv: [Math.round(PV.hp), PV.koN, (PV.freezeT > 0 ? 1 : 0) | (PV.invT > 0 ? 2 : 0)] };
+    const patch = { area: MYAREA, ch: PARTNER, x: socX(), dg: DUNGEON ? dNetOut() : null, st: [r2(player.pos.x), r2(player.pos.z), r2(Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw))), r2(player.speed)], say: mySay.n ? mySay : null, act: myAct.n ? myAct : null, mk: accMaskNet(), sk: MY_SKIN || null, pv: [Math.round(PV.hp), PV.koN, (PV.freezeT > 0 ? 1 : 0) | (PV.invT > 0 ? 2 : 0)] };
     const key = JSON.stringify(patch);
     netKeepT -= .1;
     if (key !== lastSent || netKeepT <= 0) { lastSent = key; netKeepT = 3; netPost({ type: 'net:presence', patch }); }   // 3秒ごとに念のため送り直す
@@ -6263,15 +6270,15 @@ function maskSet(st, mode, style = st.style) {
 // 自分のアクセサリーの狐面（ミコ以外）：0 顔・1 横・2 外す
 const ACC_MASK = (() => { try { return !!localStorage.getItem('acc_foxmask'); } catch (e) { return false; } })();
 const ACC_MIKO = (() => { try { return !!localStorage.getItem('acc_foxmask_miko'); } catch (e) { return false; } })();     // ミコのマスタリー報酬（ミコ柄）
-let accMode = (() => { try { return Number(localStorage.getItem('acc_foxmask_mode') ?? 2) || 0; } catch (e) { return 2; } })();
-let accStyle = (() => { try { return localStorage.getItem('acc_foxmask_style') === 'miko' && ACC_MIKO ? 'miko' : 'common'; } catch (e) { return 'common'; } })();
+let accMode = (() => { const m = EQUIP[PARTNER]?.mask; if ([0, 1, 2].includes(m)) return m; try { return Number(localStorage.getItem('acc_foxmask_mode') ?? 2) || 0; } catch (e) { return 2; } })();
+let accStyle = (() => { const st = EQUIP[PARTNER]?.style; if (st) return st === 'miko' && ACC_MIKO ? 'miko' : 'common'; try { return localStorage.getItem('acc_foxmask_style') === 'miko' && ACC_MIKO ? 'miko' : 'common'; } catch (e) { return 'common'; } })();
 function accMaskSetup() {
   if (PARTNER === 'miko' || !ACC_MASK || !vrm) return;
   const st = maskInit(player, vrm, PARTNER, accStyle); maskSet(st, accMode);
   const b = document.createElement('button'); b.id = 'maskBtn'; b.type = 'button';
   const label = () => { b.textContent = '狐面：' + ['顔', '横', 'なし'][accMode] + (ACC_MIKO ? (accStyle === 'miko' ? '（ミコ柄）' : '') : ''); };
   b.addEventListener('click', e => { e.stopPropagation(); accMode = (accMode + 1) % 3; if (accMode === 0 && ACC_MIKO) accStyle = accStyle === 'miko' ? 'common' : 'miko';
-    try { localStorage.setItem('acc_foxmask_mode', accMode); localStorage.setItem('acc_foxmask_style', accStyle); } catch (err) {} maskSet(st, accMode, accStyle); label(); SFX.play('ui_tap', .6); });
+    try { localStorage.setItem('acc_foxmask_mode', accMode); localStorage.setItem('acc_foxmask_style', accStyle); EQUIP[PARTNER] = { ...(EQUIP[PARTNER] || {}), mask: accMode, style: accStyle }; localStorage.setItem('equip', JSON.stringify(EQUIP)); } catch (err) {} maskSet(st, accMode, accStyle); label(); SFX.play('ui_tap', .6); });
   label(); document.body.appendChild(b);
 }
 // 送る：アクセサリーの狐面の状態（ミコは技から分かるので送らない）
@@ -7975,7 +7982,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204003136', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204130812', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -8240,7 +8247,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204003136', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204130812', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -8321,7 +8328,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261204003136';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261204130812';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -8515,7 +8522,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204003136', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204130812', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -8926,7 +8933,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204003136', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204130812', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -9266,7 +9273,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204003136', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204130812', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }

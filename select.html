@@ -204,6 +204,26 @@
 
   /* スマホ横持ち（高さが低い画面）ではUI全体を縮小 */
   @media (max-height:520px) and (min-aspect-ratio:1/1){ #ui{zoom:.58} #sub{zoom:.75;bottom:120px} #cutin .txt{zoom:.7} #toast{zoom:.8} }
+  /* 装備カード */
+  #info .card.equip{padding:16px 20px;display:none}
+  body.eqopen #info .card.equip{display:block}
+  body.eqopen #info .card.skill{display:none}
+  .eqt{margin-left:auto;font:inherit;font-size:11px;font-weight:700;padding:2px 10px;color:var(--cy);background:rgba(63,240,255,.1);border:1px solid rgba(63,240,255,.45);cursor:pointer}
+  .eqt:hover{background:rgba(63,240,255,.25)}
+  .equip .lab{display:flex;align-items:center;gap:8px;font-size:11px}
+  .equip .lab b{font-family:var(--en);letter-spacing:.2em;background:var(--cy2);color:#021220;padding:1px 8px;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+  .equip .eqr{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;margin-top:10px}
+  .equip .eql{font-size:12px;font-weight:700;color:var(--cy)}
+  .equip .eqs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .equip .eqs small{font-size:11px;color:rgba(220,250,255,.55)}
+  .equip .eqc{font:inherit;font-size:12px;font-weight:700;padding:4px 11px;color:rgba(230,250,255,.85);background:rgba(255,255,255,.06);border:1px solid rgba(63,240,255,.3);cursor:pointer;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);transition:background .15s}
+  .equip .eqc:hover{background:rgba(63,240,255,.16)}
+  .equip .eqc.on{background:linear-gradient(120deg,var(--cy2),var(--cy));color:#021220;border-color:transparent}
+  .equip .eqc.lk{opacity:.45;cursor:not-allowed}
+  .equip.busy .lab::after{content:"読み込み中…";order:-1;margin-left:auto;font-size:11px;color:var(--cy)}
+  .equip .lab .eqt{margin-left:auto}
+  .equip.busy .lab .eqt{margin-left:8px}
+  @media (max-aspect-ratio:1/1){ #info .card.equip{display:block;padding:6px 10px 8px} .equip .lab{display:none} .eqt{display:none} .equip .eqr{margin-top:3px} }
 </style>
 <script type="importmap">
 { "imports": {
@@ -2903,6 +2923,161 @@ function mikoTick(dt, rdt, t) {
 }
 window.__miko = () => ({ mShow, mFin, active, miko: !!miko, decide: mikoDecide });
 
+/* =====================================================================
+   装備（キャラ選択の右パネル）：スキン・狐面
+   ・選んだ内容は localStorage 'equip' に { キャラ: { skin, mask, style } } で保存。街（walk.html）が読む
+   ・スキン：色違いのモデル。マスタリーの報酬（マスタリーができるまでは、手元のテスト環境だけで選べる）
+     プレビューは、色違いモデルの素材（マテリアル）だけを今のモデルに付け替える
+   ・狐面：月詠の社の初回クリア報酬（acc_foxmask）。ミコ柄はミコのマスタリー報酬（acc_foxmask_miko）
+     ミコは技3で着け外しするので、ここでは選ばない
+   ===================================================================== */
+const EQ_SKINS = {
+  shino: [{ id: 'noir', name: '白黒反転', url: './shino_black_lite.vrm' }],
+  fortuna: [{ id: 'gold', name: 'ゴールド', url: './fortuna_gold_lite.vrm' }],
+  lucian: [{ id: 'mars', name: '火星カラー', url: './lucian_mars_lite.vrm' }],
+};
+const EQ_DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const eqLS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const eqSkinOwned = (ch, id) => !id || EQ_DEV || !!eqLS('skin_' + ch + '_' + id);
+const EQ_MASK = !!eqLS('acc_foxmask'), EQ_MASK_MIKO = !!eqLS('acc_foxmask_miko');
+let EQ = (() => { try { const o = JSON.parse(eqLS('equip') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
+function eqOf(ch) {
+  const e = EQ[ch] || {}, oldMode = Number(eqLS('acc_foxmask_mode') ?? 2);
+  const skin = (EQ_SKINS[ch] || []).some(s => s.id === e.skin) && eqSkinOwned(ch, e.skin) ? e.skin : '';
+  const mask = [0, 1, 2].includes(e.mask) ? e.mask : [0, 1, 2].includes(oldMode) ? oldMode : 2;
+  const style = e.style === 'miko' && EQ_MASK_MIKO ? 'miko' : 'common';
+  return { skin, mask, style };
+}
+function eqSave(ch, patch) {
+  EQ = { ...EQ, [ch]: { ...eqOf(ch), ...patch } };
+  try { localStorage.setItem('equip', JSON.stringify(EQ)); } catch (e) {}
+}
+const eqVrm = ch => ({ shino: vrm, karen, fortuna, eila, lucian, miko })[ch] || null;
+const eqRoot = ch => ({ karen: kRoot, fortuna: fRoot, eila: eRoot, lucian: lRoot, miko: mRoot })[ch] || null;
+
+/* ---- スキン：素材の付け替え ---- */
+const eqOrig = new Map(), eqSkinMats = {};
+const eqMeshes = sc => { const a = []; sc.traverse(o => { if (o.isMesh) a.push(o); }); return a; };
+function eqSkinLoad(ch, id) {
+  const s = (EQ_SKINS[ch] || []).find(x => x.id === id);
+  return eqSkinMats[ch + id] ||= loader.loadAsync(s.url).then(g => {
+    const out = eqMeshes(g.scene).map(o => o.material);
+    g.scene.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+    return out;
+  });
+}
+const RIM = ['parametricRimFresnelPowerFactor', 'parametricRimLiftFactor', 'rimLightingMixFactor'];
+function eqRim(from, to) {
+  if (!from?.isMToonMaterial || !to?.isMToonMaterial || !from.parametricRimColorFactor) return;
+  to.parametricRimColorFactor.copy(from.parametricRimColorFactor); for (const k of RIM) to[k] = from[k];
+}
+let eqSkinReq = 0;
+function eqApplySkin(ch, id) {
+  const v = eqVrm(ch); if (!v) return;
+  if (!eqOrig.has(v)) { const ms0 = eqMeshes(v.scene).filter(o => !o.userData.eqMask); eqOrig.set(v, { ms: ms0, mats: ms0.map(o => o.material) }); }      // 狐面は数えない
+  const { ms, mats: orig } = eqOrig.get(v), req = ++eqSkinReq;
+  const done = mats => {
+    if (req !== eqSkinReq) return;
+    ms.forEach((o, i) => {
+      const m = mats[i]; if (!m) return;
+      if (m !== orig[i]) { const A = Array.isArray(m) ? m : [m], B = Array.isArray(orig[i]) ? orig[i] : [orig[i]]; A.forEach((x, j) => eqRim(B[j], x)); }
+      o.material = m;
+    });
+    if (ch === 'fortuna' && typeof fHat !== 'undefined' && fHat) fHat.pivot.traverse(o => { if (o.isMesh) { const p = fHat.parts.find(sm => sm.geometry === o.geometry); if (p) o.material = p.material; } });
+  };
+  if (!id) return done(orig);
+  eqBusy(true);
+  eqSkinLoad(ch, id).then(m => { eqBusy(false); if (m.length === ms.length) done(m); else console.warn('skin mesh count', m.length, ms.length); })
+    .catch(e => { eqBusy(false); console.warn('skin', e); toast('スキンを読み込めませんでした'); });
+}
+
+/* ---- 狐面（街の maskInit / maskSet と同じ合わせ方） ---- */
+const EQ_MASK_SRC = { miko: '_miko/fox_mask_miko.glb', common: '_miko/fox_mask_common.glb' };
+const eqMaskP = {};
+const eqMaskLoad = k => eqMaskP[k] ||= new GLTFLoader().loadAsync(EQ_MASK_SRC[k]).then(g => { g.scene.traverse(o => { if (o.isMesh && o.material.map) { o.material.emissive.set(0xffffff); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .22; } }); return g.scene; });
+const EQ_EYE_Y = .0102, EQ_EYE_BACK = .0355, EQ_SIDE = [.068, .056, -.04, -.2, 1.2, .3];
+const EQ_FIT = {
+  shino: { s: .95, h: .82, y: .015, z: .02, side: EQ_SIDE },
+  fortuna: { s: .88, h: .76, y: .004, z: .022, side: EQ_SIDE },
+  karen: { s: .86, h: .74, y: .003, z: .02, side: EQ_SIDE },
+  eila: { s: .88, h: .76, y: -.028, z: .02, side: [.068, .03, -.04, -.2, 1.2, .3] },
+  lucian: { s: .9, h: .82, y: .002, z: .024, side: EQ_SIDE },
+};
+const eqMaskSt = new Map();
+function eqMaskInit(ch, v) {
+  if (eqMaskSt.has(v)) return eqMaskSt.get(v);
+  const sc = v.scene, R = eqRoot(ch), op = sc.position.clone(), orr = sc.rotation.clone(), rp = R?.position.clone(), rr = R?.rotation.clone();
+  const pose = v.humanoid.getNormalizedPose();
+  v.humanoid.resetNormalizedPose(); v.update(0);
+  sc.position.set(0, 0, 0); sc.rotation.set(0, 0, 0); if (R) { R.position.set(0, 0, 0); R.rotation.set(0, 0, 0); }
+  (R || sc).updateMatrixWorld(true);
+  const eL = v.humanoid.getRawBoneNode('leftEye'), eR = v.humanoid.getRawBoneNode('rightEye'), head = v.humanoid.getRawBoneNode('head');
+  const mid = eL && eR ? eL.getWorldPosition(new THREE.Vector3()).add(eR.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5) : head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, .06, .05));
+  const faces = []; sc.traverse(o => { if (o.isMesh && !/hair|bang|spring/i.test(o.name)) faces.push(o); });
+  const hit = new THREE.Raycaster(new THREE.Vector3(mid.x, mid.y, mid.z + 1), new THREE.Vector3(0, 0, -1)).intersectObjects(faces, false)[0];
+  const holder = new THREE.Group(); holder.position.copy(mid); scene.add(holder); head.attach(holder);
+  sc.position.copy(op); sc.rotation.copy(orr); if (R) { R.position.copy(rp); R.rotation.copy(rr); }
+  v.humanoid.setNormalizedPose(pose); v.update(0); (R || sc).updateMatrixWorld(true);
+  const st = { ch, holder, faceZ: hit ? hit.point.z - mid.z : .06, obj: null, objStyle: null, mode: 2, style: 'common' };
+  eqMaskSt.set(v, st); return st;
+}
+function eqApplyMask(ch, mode, style) {
+  const v = eqVrm(ch); if (!v || ch === 'miko') return;
+  if (mode === 2 && !eqMaskSt.has(v)) return;
+  const st = eqMaskInit(ch, v); st.mode = mode; st.style = style;
+  if (mode === 2) { if (st.obj) st.obj.visible = false; return; }
+  eqMaskLoad(style).then(src => {
+    if (st.mode === 2) return;
+    if (st.objStyle !== st.style) { if (st.obj) st.holder.remove(st.obj); st.obj = src.clone(); st.obj.traverse(o => { o.userData.eqMask = true; }); st.holder.add(st.obj); st.objStyle = st.style; }
+    const m = st.obj, F = EQ_FIT[ch] || EQ_FIT.shino, h = F.h || 1;
+    if (st.mode === 0) { m.position.set(0, F.y - EQ_EYE_Y * F.s * h, st.faceZ + F.z - EQ_EYE_BACK * F.s); m.rotation.set(0, 0, 0); m.scale.set(F.s, F.s * h, F.s); }
+    else { const a = F.side; m.position.set(a[0], a[1], a[2]); m.rotation.set(a[3], a[4], a[5]); m.scale.setScalar(F.s); }
+    m.visible = true;
+  }).catch(e => console.warn('mask', e));
+}
+
+/* ---- パネル ---- */
+const eqCard = document.createElement('div'); eqCard.className = 'card panel equip';
+info.insertBefore(eqCard, document.getElementById('decide'));
+let eqCh = null, eqWait = 0;
+function eqBusy(on) { eqCard.classList.toggle('busy', on); }
+function eqChip(label, on, lock, act, tip) { return `<button type="button" class="eqc${on ? ' on' : ''}${lock ? ' lk' : ''}" data-act="${act}"${tip ? ` title="${tip}"` : ''}>${lock ? '🔒 ' : ''}${label}</button>`; }
+function eqRender(ch) {
+  eqCh = ch; const e = eqOf(ch), skins = EQ_SKINS[ch] || [];
+  let h = '<div class="lab"><b>EQUIP</b>装備<button type="button" class="eqt" data-act="close">◀ 必殺技</button></div>';
+  h += '<div class="eqr"><span class="eql">スキン</span><div class="eqs">' + eqChip('いつもの', !e.skin, false, 'skin:');
+  if (skins.length) h += skins.map(s => eqChip(s.name, e.skin === s.id, !eqSkinOwned(ch, s.id), 'skin:' + s.id, 'マスタリーの報酬')).join('');
+  else h += '<small>色違いは準備中</small>';
+  h += '</div></div>';
+  h += '<div class="eqr"><span class="eql">狐面</span><div class="eqs">';
+  if (ch === 'miko') h += '<small>ミコは技3《狐面の舞》で着け外し</small>';
+  else {
+    h += [['なし', 2], ['顔', 0], ['頭の横', 1]].map(([l, m]) => eqChip(l, EQ_MASK ? e.mask === m : m === 2, !EQ_MASK && m !== 2, 'mask:' + m, '月詠の社の初回クリアで手に入る')).join('');
+    if (EQ_MASK_MIKO) h += eqChip('ミコ柄', e.style === 'miko', false, 'style', 'ミコのマスタリーの報酬');
+  }
+  h += '</div></div>';
+  eqCard.innerHTML = h;
+  const lab = info.querySelector('.card.skill .lab');      // 必殺技カードから装備に切り替えるボタン
+  if (lab && !lab.querySelector('.eqt')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'eqt'; b.textContent = '装備 ▸'; b.addEventListener('click', ev => { ev.stopPropagation(); eqOpen(true); }); lab.appendChild(b); }
+  // 見た目に反映（モデルの読み込み待ちなら少し待つ）
+  clearTimeout(eqWait);
+  const go = (n = 0) => { if (eqCh !== ch) return; if (!eqVrm(ch)) { if (n < 40) eqWait = setTimeout(() => go(n + 1), 500); return; }
+    eqApplySkin(ch, e.skin); if (EQ_MASK) eqApplyMask(ch, e.mask, e.style); };
+  go();
+}
+function eqOpen(on) { document.body.classList.toggle('eqopen', on); try { SFX.ting?.(on ? 88 : 80); } catch (e) {} }
+eqCard.addEventListener('click', ev => {
+  if (ev.target.closest('.eqt')) { ev.stopPropagation(); eqOpen(false); return; }
+  const b = ev.target.closest('.eqc'); if (!b || !eqCh) return; ev.stopPropagation();
+  const ch = eqCh, e = eqOf(ch), [k, val] = b.dataset.act.split(':');
+  if (b.classList.contains('lk')) { toast(k === 'skin' ? 'マスタリーの報酬です（マスタリーは準備中）' : '月詠の社を初めてクリアすると手に入ります'); return; }
+  if (k === 'skin') { if (val === e.skin) return; eqSave(ch, { skin: val }); }
+  else if (k === 'mask') { const m = Number(val); if (m === e.mask) return; eqSave(ch, { mask: m }); }
+  else if (k === 'style') eqSave(ch, { style: e.style === 'miko' ? 'common' : 'miko', mask: e.mask === 2 ? 1 : e.mask });
+  try { SFX.ting?.(84); } catch (err) {}
+  eqRender(ch);
+});
+
 /* ---------- 右パネルの中身 ---------- */
 const CHARS = {
   shino: { rar: 'UR', stars: 5, el: '❄', role: '氷属性 ／ アタッカー', name: '雪代 <span>しの</span>', ep: '凍晶のオペレーター ── SHINO YUKISHIRO',
@@ -2929,6 +3104,7 @@ function setInfo(id) {
   info.querySelector('.card.main').innerHTML = `<div class="rar"><b>${c.rar}</b><span>${'★'.repeat(c.stars)}</span><div class="el"><i>${c.el}</i>${c.role}</div></div><h1>${c.name}</h1><div class="ep">${c.ep}</div>`
     + c.stats.map(([l, w, v]) => `<div class="stat"><span class="l">${l}</span><span class="b"><i data-w="${w}"></i></span><span class="v">${v}</span></div>`).join('');
   info.querySelector('.card.skill').innerHTML = `<div class="lab"><b>SKILL</b>必殺技</div><h3>${c.skill}<small>${c.skillEn}</small></h3><p>${c.skillTxt}</p>`;
+  eqRender(id);
 }
 
 /* =====================================================================
@@ -2936,8 +3112,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204003136');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261204003136');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204130812');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261204130812');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================
