@@ -333,7 +333,7 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261204143710">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261204144445">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
@@ -342,11 +342,11 @@
       <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">地下迷宮 ／ 月詠の社</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261204143710">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261204143710">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap" data-href="select.html?v=20261204144445">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261204144445">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
       <button class="gb panel tap soon" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261204143710">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261204144445">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -542,8 +542,8 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261204143710"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261204143710"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261204144445"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261204144445"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
@@ -564,7 +564,7 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261204143710'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261204144445'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
@@ -705,7 +705,7 @@ function socPlayers() {
   for (const peer of SOC.peers) {
     const x = peer.presence && peer.presence.x;
     if (!x || typeof x !== 'object' || !PID_RE.test(x.pid) || x.pid === SOC.pid) continue;
-    out.set(x.pid, { pid: x.pid, name: socName(peer.name) || socName(x.nm) || 'プレイヤー', area: peer.presence.area || '', ch: chOf(peer.presence.ch), x, peer });
+    out.set(x.pid, { pid: x.pid, name: socName(peer.name) || socName(x.nm) || 'プレイヤー', area: peer.presence.area || '', ch: chOf(peer.presence.ch), sk: typeof peer.presence.sk === 'string' ? peer.presence.sk : '', x, peer });
   }
   return out;
 }
@@ -734,8 +734,15 @@ const areaLabel = a => a === 'lobby' ? 'ロビー' : a === 'noelberg' ? '出撃�
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
 const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm', miko: './_miko/miko_lite.vrm' };
+// スキン：キャラ選択の「装備」で選んだもの（walk.html と同じ仕組み）
+const SKIN_URL = { shino: { noir: './shino_black_lite.vrm' }, fortuna: { gold: './fortuna_gold_lite.vrm' }, lucian: { mars: './lucian_mars_lite.vrm', rikinii: './lucian_rikinii_lite.vrm' } };
+const EQUIP = (() => { try { const o = JSON.parse(localStorage.getItem('equip') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
+const skinOwned = (ch, id) => /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || (() => { try { return !!localStorage.getItem('skin_' + ch + '_' + id); } catch (e) { return false; } })();
+const MY_SKIN = (() => { const id = EQUIP[PARTNER]?.skin; return id && SKIN_URL[PARTNER]?.[id] && skinOwned(PARTNER, id) ? id : ''; })();
+const skinKey = (ch, sk) => typeof sk === 'string' && SKIN_URL[ch]?.[sk] ? ch + '@' + sk : ch;      // モデルの読み込みキー（キャラ@スキン）
 function fetchModel(id, onProgress) {
-  return fetch(MODEL_URL[id] || MODEL_URL.shino).then(async r => {
+  const [cid, sk] = id.split('@');
+  return fetch((sk && SKIN_URL[cid]?.[sk]) || MODEL_URL[cid] || MODEL_URL.shino).then(async r => {
     if (!r.ok) throw new Error(r.status + ' ' + r.url);
     const total = Number(r.headers.get('content-length')) || 0;
     if (!r.body || !total) return r.arrayBuffer();
@@ -749,7 +756,7 @@ function fetchModel(id, onProgress) {
 const modelBufs = {};
 function getModelBuf(id, onProgress) { return modelBufs[id] ||= fetchModel(id, onProgress); }
 // GLTFLoader.load と同じ呼び方で、選んだキャラのモデルを読む
-function loadPartner(loader, onLoad, onProgress, onError) { getModelBuf(PARTNER, onProgress).then(buf => loader.parse(buf, './', onLoad, onError)).catch(onError); }
+function loadPartner(loader, onLoad, onProgress, onError) { getModelBuf(skinKey(PARTNER, MY_SKIN), onProgress).then(buf => loader.parse(buf, './', onLoad, onError)).catch(onError); }
 // カレンを選んでいる時は、しののセリフをカレン版に差し替える（値が [セリフ, 表情] のものもある）
 function partnerLine(text, emo) {
   const T = PARTNER === 'karen' ? KAREN_LINES : PARTNER === 'fortuna' ? FORTUNA_LINES : PARTNER === 'eila' ? EILA_LINES : PARTNER === 'lucian' ? LUCIAN_LINES : PARTNER === 'miko' ? MIKO_LINES : null;
@@ -845,6 +852,27 @@ const LUCIAN_LINES = {
   "……なでてくれると？ ……ん、嫌じゃなか。": ["……撫でるんですか。執事を？ ……まあ、悪くないです。", "surprised"],
   "……声、聞こえとる？ よろしくね。": ["声、届いていますか？ 本日より、キミ専属の執事です。", "happy"],
 };
+if (PARTNER === 'lucian' && MY_SKIN === 'rikinii') Object.assign(LUCIAN_LINES, {
+  "……おかえり。今夜も、街がきれいやね。": ["おっ、来た来た！ おつかれー。今夜も配信日和だな。", "happy"],
+  "わ……っ。急につつかんで。びっくりするけん。": ["うおっ！ ……今のリアクション、切り抜かれるやつだわ。", "surprised"],
+  "イベントの報酬、まだ残っとるみたいよ。": ["イベントの報酬、まだ残ってるって。取り逃しはもったいないぞ。", "happy"],
+  "……そろそろ、出撃する？ ノエルベルク、雪が降っとるって。": ["そろそろ出撃する？ ノエルベルク、雪だって。絶対映えるわ。", "happy"],
+  "あの車、どこまで飛んでいくっちゃろうね。": ["あの車、空撮のカメラ積んでくれないかな。", "relaxed"],
+  "呼んでくれたと？……ん、ちょっと嬉しい。": ["呼んだ？ ……いいね、そのまま次の企画いこう。", "happy"],
+  "この前の任務、ちょっと手強かったね……。次は、うちが守るけん。": ["この前の任務、正直ヒヤッとした。……次はノーミスで撮る。", "relaxed"],
+  "屋上の風、けっこう冷たかよ。……うちは平気やけど。": ["屋上、風つよ。マイク拾っちゃうな、これ。", "relaxed"],
+  "……ねえ。ちゃんと、見とる？": ["おーい、ちゃんと見てる？ 見どころ、ここからだぞ。", "happy"],
+  "ネオンって、ずっと見とられるね。": ["ネオン、いい感じ。サムネの背景これにしよ。", "relaxed"],
+  "今日は、どこ行こっか。": ["今日はどこ行く？ 撮れ高ありそうなとこ、案内して。", "happy"],
+  "ぼーっとしとったら、置いていくけんね。": ["ぼーっとしてると、先に枠とっちゃうぞ？", "happy"],
+  "こんな時間まで起きとると？……無理したらいかんよ。": ["こんな時間まで起きてんの？ ……俺もだけど。ほどほどにな。", "relaxed"],
+  "……おはよう。今日も、よろしくね。": ["おはよ。……朝枠、喉が起きてないわ。", "sad"],
+  "……来てくれたと？ 待っとったよ。": ["待ってたよ。……来てくれるって、わかってた。", "happy"],
+  "こんばんは。今夜も、おつかれさま。": ["こんばんは。今夜もおつかれ。ゆっくりしてこ。", "relaxed"],
+  "……もう。つつきすぎ。怒るけんね。": ["つつきすぎ！ ……配信止めるぞ？ 止めないけど。", "angry"],
+  "……なでてくれると？ ……ん、嫌じゃなか。": ["え、なでんの？ ……まあ、悪くないな。", "surprised"],
+  "……声、聞こえとる？ よろしくね。": ["声、聞こえてる？ ……よし。今日もよろしく！", "happy"],
+});
 // ミコ版のセリフ（遊び相手を探している、月夜の狐の巫女）
 const MIKO_LINES = {
   "……おかえり。今夜も、街がきれいやね。": ["おかえり！ ……ふふ、ちゃんと帰ってきてくれた。", "happy"],
@@ -872,8 +900,8 @@ if (PARTNER === 'miko') {
   document.querySelector('#plate .rn').textContent = 'MIKO // MOON FOX';
 }
 if (PARTNER === 'lucian') {
-  document.querySelector('#plate h1').innerHTML = 'ルシアン <span>アステル</span>';
-  document.querySelector('#plate .rn').textContent = 'LUCIAN ASTEL';
+  document.querySelector('#plate h1').innerHTML = MY_SKIN === 'rikinii' ? 'リキ兄 <span>ルシアン</span>' : 'ルシアン <span>アステル</span>';
+  document.querySelector('#plate .rn').textContent = MY_SKIN === 'rikinii' ? 'LUCIAN // SKIN: RIKINII' : 'LUCIAN ASTEL';
 }
 if (PARTNER === 'eila') {
   document.querySelector('#plate h1').innerHTML = 'エイラ <span>ハヤセ</span>';
@@ -2233,7 +2261,7 @@ addEventListener('message', e => {
 lpost({ type: 'net:hello', area: 'lobby' });
 function publish(force) {
   const x = socX(), key = JSON.stringify(x);
-  if (force || key !== LN.lastX) { LN.lastX = key; lpost({ type: 'net:presence', patch: { area: 'lobby', ch: PARTNER, x } }); }
+  if (force || key !== LN.lastX) { LN.lastX = key; lpost({ type: 'net:presence', patch: { area: 'lobby', ch: PARTNER, sk: MY_SKIN || null, x } }); }
 }
 setInterval(() => { LN.keep++; partyTick(); publish(LN.keep % 6 === 0); }, 500);
 addEventListener('pagehide', () => lpost({ type: 'net:presence', patch: { area: null, x: null } }));
@@ -2435,11 +2463,11 @@ function slotPos(i) { const [r, f] = MATE_SLOTS[i]; return new THREE.Vector3().a
 function makePlate(cls) { const e = document.createElement('div'); e.className = 'nplate ' + cls; e.innerHTML = '<b></b><small></small>'; document.body.appendChild(e); return e; }
 function setPlate(e, name, ch, lead) { e.querySelector('b').textContent = (lead ? '♛ ' : '') + name; e.querySelector('small').textContent = ch === 'karen' ? 'CAREN' : ch === 'eila' ? 'EILA' : ch === 'fortuna' ? 'FORTUNA' : ch === 'lucian' ? 'LUCIAN' : ch === 'miko' ? 'MIKO' : 'SHINO'; e.classList.toggle('karen', ch === 'karen'); }
 // 仲間のキャラを読み込む
-function addMate(pid, ch, slot) {
-  const M = { pid, ch, vrm: null, slot, plate: makePlate(''), bub: document.createElement('div'), say: null, blinkT: rand(1, 4), blinkV: 0, gk: 99, wink: 0, ph: rand(0, 6), dead: false };
+function addMate(pid, ch, slot, sk) {
+  const M = { pid, ch, sk: sk || '', vrm: null, slot, plate: makePlate(''), bub: document.createElement('div'), say: null, blinkT: rand(1, 4), blinkV: 0, gk: 99, wink: 0, ph: rand(0, 6), dead: false };
   M.bub.className = 'mbub panel ' + ch; document.body.appendChild(M.bub);
   mates.set(pid, M);
-  getModelBuf(ch).then(buf => loader.parse(buf, './', gltf => {
+  getModelBuf(skinKey(ch, sk)).then(buf => loader.parse(buf, './', gltf => {
     if (M.dead) return;
     const v = gltf.userData.vrm;
     VRMUtils.removeUnnecessaryVertices(gltf.scene);
@@ -2460,9 +2488,9 @@ function removeMate(M) { M.dead = true; M.plate.remove(); M.bub.remove(); if (M.
 function syncMates() {
   const P = SOC.party, pls = socPlayers();
   const want = P ? P.m.filter(id => id !== SOC.pid && pls.get(id)).slice(0, 3) : [];
-  for (const M of [...mates.values()]) { const pl = pls.get(M.pid); if (!want.includes(M.pid) || (pl && pl.ch !== M.ch)) { removeMate(M); cancelBanter(); } }
+  for (const M of [...mates.values()]) { const pl = pls.get(M.pid); if (!want.includes(M.pid) || (pl && (pl.ch !== M.ch || (pl.sk || '') !== M.sk))) { removeMate(M); cancelBanter(); } }
   const used = new Set([...mates.values()].map(M => M.slot));
-  for (const id of want) if (!mates.has(id)) { let s = 0; while (used.has(s)) s++; used.add(s); addMate(id, pls.get(id).ch, s); }
+  for (const id of want) if (!mates.has(id)) { let s = 0; while (used.has(s)) s++; used.add(s); addMate(id, pls.get(id).ch, s, pls.get(id).sk); }
   document.body.classList.toggle('plobby', !!P);
   if (P) $('plTag').textContent = `PARTY LOBBY  ${P.m.length}/4`;
   // 名札
