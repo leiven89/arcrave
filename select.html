@@ -155,6 +155,16 @@
   body.eila #cutin .txt small{color:#ffd84a}
   .ic.lu{background:linear-gradient(160deg,#3b2266,#0b0f2a)}
   .ic.mi{background:linear-gradient(160deg,#1b2a66,#0a0f2a 55%,#4a1030)}
+  .ic.rk{background:linear-gradient(135deg,#7a1020,#1a0a20 50%,#10308a)}
+  .ic.rk .sil{color:rgba(255,255,255,.75);text-shadow:-3px 0 10px rgba(255,60,80,.8),3px 0 10px rgba(60,120,255,.8)}
+  .ic.lock.rk-lock{background:linear-gradient(135deg,rgba(122,16,32,.55),rgba(16,48,138,.55))}
+  .ic.lock.rk-lock .nm{font-size:10px;letter-spacing:.02em}
+  body.rikinii{--cy:#ff5a6a;--cy2:#5a8cff;--line:rgba(255,120,140,.45)}
+  body.rikinii #decide{background:linear-gradient(120deg,rgba(230,40,60,.95),rgba(60,110,255,.95));color:#fff}
+  body.rikinii #info h1{text-shadow:-2px 0 14px rgba(255,60,80,.6),2px 0 14px rgba(60,120,255,.6)}
+  body.rikinii #cutin .band{background:linear-gradient(90deg,rgba(40,4,10,.97),rgba(150,20,40,.95) 45%,rgba(20,50,170,.95) 100%);box-shadow:0 0 0 3px #fff,0 0 40px rgba(255,60,80,.5),0 0 60px rgba(60,120,255,.5)}
+  body.rikinii #cutin .txt b{font-size:min(6.4vw,72px);white-space:nowrap;letter-spacing:.02em;text-shadow:-3px 0 0 #ff3a50,3px 0 0 #3a70ff,4px 4px 0 rgba(5,4,20,.85)}
+  body.rikinii #cutin .txt small{color:#9ab8ff}
   .ic.lock.mi-lock .sil{color:rgba(150,190,255,.6)}
   .ic.lock.mi-lock .nm{font-size:10px;letter-spacing:.02em}
   body.miko{--cy:#9cc4ff;--cy2:#ff7aa0;--line:rgba(156,196,255,.45)}
@@ -1029,17 +1039,21 @@ async function redeemInvite(code) {
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
 const EILA_OK = (() => { try { return !!localStorage.getItem('unlock_eila'); } catch (e) { return false; } })();
 const LUCIAN_OK = (() => { try { return !!localStorage.getItem('unlock_lucian'); } catch (e) { return false; } })();
+const RIKI_OK = (() => { try { return !!(localStorage.getItem('unlock_rikinii') || localStorage.getItem('skin_lucian_rikinii')); } catch (e) { return false; } })();      // ギフトコード（前はルシアンのスキン）
+try { if (RIKI_OK && !localStorage.getItem('unlock_rikinii')) localStorage.setItem('unlock_rikinii', 'ギフト'); } catch (e) {}
 const MIKO_OK = (() => { try { return !!localStorage.getItem('unlock_miko'); } catch (e) { return false; } })();      // 月詠の社でドロップ
 const ROSTER = [
   { id: 'shino', name: '雪代しの', el: '❄', stars: 5, own: true },
   { id: 'karen', name: 'カレン', el: '♪', stars: 5, own: true }, { id: 'fortuna', name: 'フォルトゥナ', el: '♠', stars: 5, own: FORTUNA_OK, invite: true }, { id: 'eila', name: 'エイラ', el: '⚔', stars: 5, own: EILA_OK, invite: true },
-  { id: 'lucian', name: 'ルシアン', el: '★', stars: 5, own: LUCIAN_OK, invite: true }, { name: '？？？', el: '❄', stars: 3 }, { id: 'miko', name: 'ミコ', el: '☾', stars: 5, own: MIKO_OK, drop: true }, { name: '？？？', el: '🔥', stars: 3 },
+  { id: 'lucian', name: 'ルシアン', el: '★', stars: 5, own: LUCIAN_OK, invite: true }, { id: 'rikinii', name: 'リキ兄', el: '◆', stars: 5, own: RIKI_OK, gift: true }, { id: 'miko', name: 'ミコ', el: '☾', stars: 5, own: MIKO_OK, drop: true }, { name: '？？？', el: '🔥', stars: 3 },
 ];
 const rosterEl = document.getElementById('roster');
 function cardHTML(c) {
   const icon = c.id === 'shino' ? iconURL : c.icon;
   if (c.own && icon) return `<img src="${icon}" alt=""><span class="st">${'★'.repeat(c.stars)}</span><span class="e">${c.el}</span><span class="nm">${c.name}</span>`;
   if (c.drop && !c.own) return `<span class="sil">${c.el}</span><span class="st">${'★'.repeat(c.stars)}</span><span class="lk">🔒</span><span class="nm">月詠の社</span>`;
+  if (c.gift && !c.own) return `<span class="sil">${c.el}</span><span class="st">${'★'.repeat(c.stars)}</span><span class="lk">🔒</span><span class="nm">ギフト限定</span>`;
+  if (c.gift && !icon) return `<span class="sil">${c.el}</span><span class="st">${'★'.repeat(c.stars)}</span><span class="nm">${c.name}</span>`;
   if (c.invite && !c.own) return `<span class="sil">${c.el}</span><span class="st">${'★'.repeat(c.stars)}</span><span class="lk">🔒</span><span class="nm">招待限定</span>`;
   if (c.own) return `<span class="sil">${c.el}</span><span class="st">${'★'.repeat(c.stars)}</span><span class="ld">0%</span><span class="nm">${c.name}</span>`;
   return `<span class="sil">?</span><span class="st">${'★'.repeat(c.stars)}</span><span class="e">${c.el}</span><span class="lk">🔒</span><span class="nm">未所持</span>`;
@@ -1047,19 +1061,20 @@ function cardHTML(c) {
 function buildRoster() {
   ROSTER.forEach((c, i) => {
     const d = document.createElement('div'); c.card = d;
-    const waiting = c.own && c.id !== 'shino' && !c.icon;
-    d.className = 'ic' + (c.own ? (c.id === 'karen' ? ' ka' : c.id === 'fortuna' ? ' fo' : c.id === 'eila' ? ' ei' : c.id === 'lucian' ? ' lu' : c.id === 'miko' ? ' mi' : ' ur') : c.drop ? ' lock mi-lock' : c.invite ? ' inv' + (c.id === 'eila' ? ' ei-lock' : c.id === 'lucian' ? ' lu-lock' : '') : ' lock') + (waiting ? ' lock wait' : '');
+    const waiting = c.own && c.id !== 'shino' && !c.gift && !c.icon;
+    d.className = 'ic' + (c.own ? (c.id === 'karen' ? ' ka' : c.id === 'fortuna' ? ' fo' : c.id === 'eila' ? ' ei' : c.id === 'lucian' ? ' lu' : c.id === 'miko' ? ' mi' : c.id === 'rikinii' ? ' rk' : ' ur') : c.gift ? ' lock rk-lock' : c.drop ? ' lock mi-lock' : c.invite ? ' inv' + (c.id === 'eila' ? ' ei-lock' : c.id === 'lucian' ? ' lu-lock' : '') : ' lock') + (waiting ? ' lock wait' : '');
     d.innerHTML = cardHTML(c);
-    d.addEventListener('click', () => !c.own ? (c.invite ? openInvite() : c.id === 'miko' ? mikoLockedToast() : toast('未所持のキャラクターです')) : c.id === 'karen' ? selectKaren(d) : c.id === 'fortuna' ? selectFortuna(d) : c.id === 'eila' ? selectEila(d) : c.id === 'lucian' ? selectLucian(d) : c.id === 'miko' ? selectMiko(d) : selectShino(d));
+    d.addEventListener('click', () => !c.own ? (c.invite || c.gift ? openInvite() : c.id === 'miko' ? mikoLockedToast() : toast('未所持のキャラクターです')) : c.id === 'karen' ? selectKaren(d) : c.id === 'fortuna' ? selectFortuna(d) : c.id === 'eila' ? selectEila(d) : c.id === 'lucian' ? selectLucian(d) : c.id === 'miko' ? selectMiko(d) : c.id === 'rikinii' ? selectRikinii(d) : selectShino(d));
     rosterEl.appendChild(d);
   });
 }
 let selected = false, appearT = -1, skill = null;
 const info = document.getElementById('info');
 function selectShino(el) {
-  if (skill || kFin || fFin || eFin || lFin || mFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin || rFin) return;
   if (active === 'eila') leaveEila();
   if (active === 'lucian') leaveLucian();
+  if (active === 'rikinii') leaveRikinii();
   if (active === 'miko') leaveMiko();
   if (active === 'karen') leaveKaren();
   if (active === 'fortuna') leaveFortuna();
@@ -1110,6 +1125,7 @@ document.getElementById('decide').addEventListener('click', () => {
   if (active === 'eila') return eilaDecide();
   if (active === 'lucian') return lucianDecide();
   if (active === 'miko') return mikoDecide();
+  if (active === 'rikinii') return rikiniiDecide();
   if (!selected || skill) return;
   skill = { t: 0, stage: 0 };
   appearT = -1; pillar.material.opacity = 0;
@@ -1685,7 +1701,7 @@ muteBtn.addEventListener('click', () => setMute(SND.on));
 
 /* ---------- 舞台の切り替え（しの：氷の舞台／カレン：暗転してスポットライト） ---------- */
 const nameTexOf = (text, col) => canvasTex(1024, 256, (g, w, h) => { g.font = '700 220px "Rajdhani", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeStyle = col; g.lineWidth = 3; g.strokeText(text, w / 2, h / 2 + 10); });
-const NAME_TEX = { shino: env.userData.nameMesh.material.map, karen: nameTexOf('KAREN', 'rgba(255,90,216,.6)'), fortuna: nameTexOf('FORTUNA', 'rgba(255,200,90,.6)'), eila: nameTexOf('EILA', 'rgba(178,123,255,.65)'), lucian: nameTexOf('LUCIAN', 'rgba(232,195,106,.6)'), miko: nameTexOf('MIKO', 'rgba(140,180,255,.65)') };
+const NAME_TEX = { shino: env.userData.nameMesh.material.map, karen: nameTexOf('KAREN', 'rgba(255,90,216,.6)'), fortuna: nameTexOf('FORTUNA', 'rgba(255,200,90,.6)'), eila: nameTexOf('EILA', 'rgba(178,123,255,.65)'), lucian: nameTexOf('LUCIAN', 'rgba(232,195,106,.6)'), miko: nameTexOf('MIKO', 'rgba(140,180,255,.65)'), rikinii: nameTexOf('RIKINII', 'rgba(255,90,110,.65)') };
 const ringTexKaren = canvasTex(512, 512, g => {
   g.translate(256, 256); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 240, 0, Math.PI * 2); g.stroke();
   g.lineWidth = 2; for (const r of [214, 150, 110]) { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
@@ -1748,9 +1764,10 @@ function kStepAt(t) {
 const K_ARP = [69, 73, 76, 81, 85, 88];                                          // アルペジオ（上がっていく）
 const kAt = (x, y = .15) => new THREE.Vector3(x, y, 0);
 function selectKaren(el) {
-  if (skill || kFin || fFin || eFin || lFin || mFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin || rFin) return;
   if (active === 'eila') leaveEila();
   if (active === 'lucian') leaveLucian();
+  if (active === 'rikinii') leaveRikinii();
   if (active === 'miko') leaveMiko();
   if (!karen) { toast('カレンを読み込み中です…'); return; }
   if (active === 'fortuna') leaveFortuna();
@@ -2216,13 +2233,13 @@ function modelIcon(model, root) {        // 顔アイコン（ほかのものを
   const em = model.expressionManager; em?.setValue('happy_mouth', .8); em?.setValue('brow_happy', .5); model.update(0);
   const cam = new THREE.PerspectiveCamera(20, renderer.domElement.width / renderer.domElement.height, .05, 50);
   cam.position.set(hp.x + .25, hp.y + .02, hp.z + 1.3); cam.lookAt(hp.x, hp.y - .02, hp.z);
-  const vis = [env, snow, magic, spotG, kRoot, fRoot, typeof eRoot !== 'undefined' ? eRoot : null, typeof lRoot !== 'undefined' ? lRoot : null, typeof mRoot !== 'undefined' ? mRoot : null, vrm?.scene].filter(Boolean).map(o => [o, o.visible]);
+  const vis = [env, snow, magic, spotG, kRoot, fRoot, typeof eRoot !== 'undefined' ? eRoot : null, typeof lRoot !== 'undefined' ? lRoot : null, typeof mRoot !== 'undefined' ? mRoot : null, typeof rRoot !== 'undefined' ? rRoot : null, vrm?.scene].filter(Boolean).map(o => [o, o.visible]);
   vis.forEach(([o]) => o.visible = false); deco.forEach(d => d.visible = false); root.visible = true;
   const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null;
   renderer.setClearColor(0x000000, 0); renderer.render(scene, cam);
   const src = renderer.domElement, Hh = src.height, W = src.width, cv = document.createElement('canvas'); cv.width = cv.height = 320;
   const side = Hh * .9; cv.getContext('2d').drawImage(src, (W - side) / 2, (Hh - side) / 2, side, side, 0, 0, 320, 320);
-  scene.background = bg; scene.fog = fog; vis.forEach(([o, v]) => o.visible = v); deco.forEach(d => d.visible = true); root.visible = (root === fRoot && active === 'fortuna') || (root === eRoot && active === 'eila') || (typeof lRoot !== 'undefined' && root === lRoot && active === 'lucian') || (typeof mRoot !== 'undefined' && root === mRoot && active === 'miko');
+  scene.background = bg; scene.fog = fog; vis.forEach(([o, v]) => o.visible = v); deco.forEach(d => d.visible = true); root.visible = (root === fRoot && active === 'fortuna') || (root === eRoot && active === 'eila') || (typeof lRoot !== 'undefined' && root === lRoot && active === 'lucian') || (typeof mRoot !== 'undefined' && root === mRoot && active === 'miko') || (typeof rRoot !== 'undefined' && root === rRoot && active === 'rikinii');
   em?.setValue('happy_mouth', 0); em?.setValue('brow_happy', 0);
   return cv.toDataURL('image/png');
 }
@@ -2256,9 +2273,10 @@ function loadFortuna() {
   err => { console.error(err); if (c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = 'ERROR'; } });
 }
 function selectFortuna(el) {
-  if (skill || kFin || fFin || eFin || lFin || mFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin || rFin) return;
   if (active === 'eila') leaveEila();
   if (active === 'lucian') leaveLucian();
+  if (active === 'rikinii') leaveRikinii();
   if (active === 'miko') leaveMiko();
   if (!fortuna) { toast('フォルトゥナを読み込み中です…'); return; }
   if (active === 'karen') leaveKaren();
@@ -2338,8 +2356,9 @@ async function tryGift(code) {
   if (error || !data) { invMsg.textContent = 'サーバーにつながりませんでした。少し待ってから、もう一度試してください。'; return false; }
   if (!data.ok && data.reason === 'wait') { invMsg.textContent = '間違いが続いたので、1時間ほど待ってから試してください。'; return false; }
   if (!data.ok && data.reason !== 'used') { invMsg.textContent = 'コードが違うようです。もう一度確かめてください。'; return false; }
-  const CH = { lucian: 'ルシアン・アステル', fortuna: 'フォルトゥナ・レイズ', eila: 'エイラ・ハヤセ' }, SKIN = { lucian_rikinii: 'ルシアンの限定スキン「リキ兄」' }, got = [];
+  const CH = { rikinii: 'リキ兄', lucian: 'ルシアン・アステル', fortuna: 'フォルトゥナ・レイズ', eila: 'エイラ・ハヤセ' }, SKIN = {}, got = [];
   try {
+    if (data.skin === 'lucian_rikinii') { localStorage.setItem('unlock_rikinii', 'ギフト'); got.push('リキ兄の使用権'); }      // 前はルシアンのスキンだった
     if (data.unlock && CH[data.unlock]) { if (!localStorage.getItem('unlock_' + data.unlock)) localStorage.setItem('unlock_' + data.unlock, 'ギフト'); got.push(CH[data.unlock] + 'の使用権'); }
     if (data.skin && SKIN[data.skin]) { localStorage.setItem('skin_' + data.skin, 'ギフト'); got.push(SKIN[data.skin]); }      // skin_<キャラ>_<スキン>
     if (data.ok && data.crystals > 0) { const v = JSON.parse(localStorage.getItem('crystals') ?? '3000'); localStorage.setItem('crystals', JSON.stringify((Number(v) || 0) + data.crystals)); got.push('クリスタル ' + data.crystals.toLocaleString()); }
@@ -2520,9 +2539,10 @@ function loadEila() {
   err => { console.error(err); if (c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = 'ERROR'; } });
 }
 function selectEila(el) {
-  if (skill || kFin || fFin || eFin || lFin || mFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin || rFin) return;
   if (!eila) { toast('エイラを読み込み中です…'); return; }
   if (active === 'lucian') leaveLucian();
+  if (active === 'rikinii') leaveRikinii();
   if (active === 'miko') leaveMiko();
   if (active === 'karen') leaveKaren();
   if (active === 'fortuna') leaveFortuna();
@@ -2610,8 +2630,7 @@ function eilaTick(dt, rdt, t) {
    ルシアン・アステル（招待コードで解放）：金の光柱から現れ、胸に手を当てて一礼。決定で「イベント・ホライズン」
    ・モデルは lucian_lite.vrm（新しいキャラクター.vrm を tools/make_lite_vrm.py で軽くしたもの）。銀のトレイはコードで作る
    ===================================================================== */
-const LUCIAN_SKIN0 = (() => { try { const id = JSON.parse(localStorage.getItem('equip') || '{}')?.lucian?.skin; return id === 'rikinii' && (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || localStorage.getItem('skin_lucian_rikinii')) ? id : ''; } catch (e) { return ''; } })();
-const LUCIAN_URL = LUCIAN_SKIN0 === 'rikinii' ? './lucian_rikinii_lite.vrm' : './lucian_lite.vrm';
+const LUCIAN_URL = './lucian_lite.vrm';
 let lucian = null, lucianH = 1.75, lBaseHipsY = 0, lShow = null, lFin = null, lDrop = 0, lTray = null, lHole = null;
 const lRoot = new THREE.Group(); lRoot.visible = false; scene.add(lRoot);
 const lb = n => lucian.humanoid.getNormalizedBoneNode(n);
@@ -2685,7 +2704,7 @@ function loadLucian() {
   err => { console.error(err); if (c.card) { const l = c.card.querySelector('.ld'); if (l) l.textContent = 'ERROR'; } });
 }
 function selectLucian(el) {
-  if (skill || kFin || fFin || eFin || lFin || mFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin || rFin) return;
   if (!lucian) { toast('ルシアンを読み込み中です…'); return; }
   if (active === 'karen') leaveKaren();
   if (active === 'fortuna') leaveFortuna();
@@ -2851,12 +2870,13 @@ function mikoLockedToast() {
   toast(`ダンジョン「月詠の社」のクリアで出会えます（10%・あと${Math.max(1, 10 - p)}回で確定）`);
 }
 function selectMiko(el) {
-  if (skill || kFin || fFin || eFin || lFin || mFin) return;
+  if (skill || kFin || fFin || eFin || lFin || mFin || rFin) return;
   if (!miko) { toast('ミコを読み込み中です…'); return; }
   if (active === 'karen') leaveKaren();
   if (active === 'fortuna') leaveFortuna();
   if (active === 'eila') leaveEila();
   if (active === 'lucian') leaveLucian();
+  if (active === 'rikinii') leaveRikinii();
   document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
   document.getElementById('prompt').classList.add('hide');
   setInfo('miko'); info.classList.remove('hidden');
@@ -2951,10 +2971,8 @@ window.__miko = () => ({ mShow, mFin, active, miko: !!miko, decide: mikoDecide }
 const EQ_SKINS = {
   shino: [{ id: 'noir', name: '白黒反転', url: './shino_black_lite.vrm' }],
   fortuna: [{ id: 'gold', name: 'ゴールド', url: './fortuna_gold_lite.vrm' }],
-  lucian: [{ id: 'mars', name: '火星カラー', url: './lucian_mars_lite.vrm' },
-    // 限定スキン（ギフトコードで受け取る）：モデルごと入れ替わり、技の色も変わる
-    { id: 'rikinii', name: 'リキ兄', url: './lucian_rikinii_lite.vrm', model: true, gift: true,
-      fx: { live: true, pillar: [2.6, .5, .6], ring: [.6, 1.1, 2.9], disk: ['rgba(255,245,245,1)', 'rgba(255,70,80,.95)', 'rgba(60,110,255,.6)', 'rgba(40,60,255,0)'] } }],
+  lucian: [{ id: 'mars', name: '火星カラー', url: './lucian_mars_lite.vrm' }],
+  // リキ兄は 2026-12-04 にスキンから新キャラになった（select_rikinii.js）。model: true / fx のしくみは残しておく
 };
 const EQ_DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const eqLS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -3190,6 +3208,177 @@ function eqRkFingers() {
 const EQ_RK_SAY = { sel_01: 'リキ兄、参上。……今日もいい画、撮っていこうぜ。', sel_02: 'このブラックホール、サムネ確定な。', sel_03: '……はい、全部消えた。神回いただき。' };
 function eqSay(id, text, sec) { if (eqLive()) say(EQ_RK_SAY[id], sec); else { say(text, sec); lSelVoice(id); } }
 
+/* =====================================================================
+   リキ兄（★5・テクニカルアタッカー。ギフトコードで仲間になる）
+   ：赤い光柱から「● REC → 3・2・1 → ON AIR」で登場。帽子のつばに手をかけ、もう片手でピース
+   決定で《IT'S SHOWTIME!!》：つばを掴んでうつむく → 右手に赤・左手に青の球 → 両手を広げて同時に解放
+   ・モデル（rikinii_lite.vrm）は重いので、選んだ時に読み、ほかのキャラに替えたら捨てる（iPad のメモリ対策）
+   ・セリフはいったん出さない
+   ===================================================================== */
+const RIKINII_URL = './rikinii_lite.vrm';
+let rikinii = null, rikiniiH = 1.75, rBaseHipsY = 0, rShow = null, rFin = null, rLoading = false, rOrbs = null;
+const rRoot = new THREE.Group(); rRoot.visible = false; scene.add(rRoot);
+const rbn = n => rikinii.humanoid.getNormalizedBoneNode(n);
+const R_STAND = {
+  hips: [0, 0, 0], spine: [.03, 0, 0], chest: [0, 0, 0], neck: [0, 0, 0], head: [.1, .1, -.1],
+  rightUpperArm: [-.4, 1.0, -.8], rightLowerArm: [0, 1.6, 0], rightHand: [0, 0, .2],          // 帽子のつばに手をかける
+  leftUpperArm: [-1.5, 0, -1.0], leftLowerArm: [0, -2.2, 0], leftHand: [0, 0, 0],             // ピース
+  leftUpperLeg: [0, 0, -.05], leftLowerLeg: [.05, 0, 0], rightUpperLeg: [0, 0, .05], rightLowerLeg: [.05, 0, 0],
+};
+const R_NOD = { ...R_STAND, spine: [.08, 0, 0], head: [.28, .05, 0] };
+const R_CAP = { ...R_STAND, head: [.38, 0, 0], leftUpperArm: [.25, .1, -1.15], leftLowerArm: [0, -.4, 0] };      // つばを掴んでうつむく
+const R_HOLD = { ...R_STAND, head: [.05, 0, 0], spine: [.06, 0, 0],                                             // 両手に球をためる
+  rightUpperArm: [0, .55, .5], rightLowerArm: [0, 1.5, 0], rightHand: [0, 0, -.5], leftUpperArm: [0, -.55, -.5], leftLowerArm: [0, -1.5, 0], leftHand: [0, 0, .5] };
+const R_OPEN = { ...R_STAND, head: [-.15, 0, 0], spine: [-.1, 0, 0], chest: [-.06, 0, 0],                       // 両手を広げて解放
+  rightUpperArm: [0, .25, -.2], rightLowerArm: [0, .1, 0], rightHand: [0, 0, 0], leftUpperArm: [0, -.25, .2], leftLowerArm: [0, -.1, 0], leftHand: [0, 0, 0] };
+function rApply(P, t) {
+  for (const n in P) { const b = rbn(n); if (b) b.rotation.set(P[n][0], P[n][1], P[n][2]); }
+  rbn('hips').position.y = rBaseHipsY + Math.sin(t * 1.8) * .005;
+  rbn('spine').rotation.z += Math.sin(t * .9) * .02;
+}
+// 指：左手はピース、右手はつばをつまむ（決定の演出中はひらく）
+function rFingers(open) {
+  const F = open ? { leftIndex: 0, leftMiddle: 0, leftRing: 0, leftLittle: 0, rightIndex: 0, rightMiddle: 0, rightRing: 0, rightLittle: 0 }
+    : { leftIndex: 0, leftMiddle: 0, leftRing: 1.3, leftLittle: 1.3, rightIndex: .5, rightMiddle: .7, rightRing: .9, rightLittle: 1.0 };
+  for (const k in F) ['Proximal', 'Intermediate', 'Distal'].forEach((seg, i) => { const b = rbn(k + seg); if (b) b.rotation.set(0, 0, (k.startsWith('left') ? -1 : 1) * F[k] * [1, 1.15, .8][i]); });
+  const sp = rbn('leftMiddleProximal'); if (sp && !open) sp.rotation.y = -.18;
+}
+function rFace(happy = 0, relaxed = 0, surprised = 0) { const em = rikinii.expressionManager; if (!em) return; em.setValue('happy', happy); em.setValue('relaxed', relaxed); em.setValue('surprised', surprised); }
+function rPunchSnd(t0 = 0) { const ac = audio(); if (!ac) return; const t = ac.currentTime + t0; hiss(t, .5, .22, 'bandpass', 600, .7); tone('sine', 110, t, .6, .2); }
+function rShowSnd() { const ac = audio(); if (!ac) return; const t = ac.currentTime; [[523, 0], [659, .1], [784, .2], [1046, .32]].forEach(([f, d]) => tone('square', f, t + d, .3, .05)); hiss(t, .8, .12, 'highpass', 2000, .6); }
+// 両手の球（右は赤・左は青）
+function rMakeOrbs() {
+  const mk = (a, b) => { const tex = canvasTex(64, 64, (c, w) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, w, w); });
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.visible = false; scene.add(s); return s; };
+  return { R: mk('rgba(255,80,90,.95)', 'rgba(255,40,60,0)'), L: mk('rgba(80,130,255,.95)', 'rgba(40,80,255,0)') };
+}
+const _rp = new THREE.Vector3();
+function rOrbsTick(k, t) {
+  if (!rOrbs) return;
+  for (const [side, s] of [['right', rOrbs.R], ['left', rOrbs.L]]) {
+    s.visible = rRoot.visible && k > .01; if (!s.visible) continue;
+    rikinii.humanoid.getRawBoneNode(side + 'Hand').getWorldPosition(_rp); s.position.copy(_rp);
+    s.scale.setScalar(k * (.35 + Math.sin(t * 20 + (side === 'left' ? 1 : 0)) * .03));
+  }
+}
+function rFreeOrbs() { if (!rOrbs) return; for (const s of [rOrbs.R, rOrbs.L]) { scene.remove(s); s.material.map.dispose(); s.material.dispose(); } rOrbs = null; }
+// 「● REC → 3・2・1 → ON AIR」（equip_select.css の #eqRec を使う）
+function rRecIntro() {
+  let el = document.getElementById('eqRec');
+  if (!el) { el = document.createElement('div'); el.id = 'eqRec'; el.innerHTML = '<span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span><b>● REC</b><em></em>'; document.body.appendChild(el); }
+  const em = el.querySelector('em'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(el._t);
+  ['3', '2', '1', 'ON AIR'].forEach((x, i) => setTimeout(() => { em.textContent = x; em.className = i === 3 ? 'air' : ''; void em.offsetWidth; em.classList.add('pop'); try { SFX.ting?.(i < 3 ? 72 + i * 2 : 84); } catch (e) {} }, 120 + i * 330));
+  el._t = setTimeout(() => el.classList.remove('on'), 2600);
+}
+function loadRikinii(then) {
+  const c = ROSTER.find(r => r.id === 'rikinii'); if (!c || !c.own || rikinii || rLoading) return;
+  rLoading = true;
+  loader.load(RIKINII_URL, gltf => {
+    rLoading = false;
+    rikinii = gltf.userData.vrm;
+    VRMUtils.removeUnnecessaryVertices(gltf.scene);
+    VRMUtils.combineSkeletons ? VRMUtils.combineSkeletons(gltf.scene) : VRMUtils.removeUnnecessaryJoints?.(gltf.scene);
+    VRMUtils.rotateVRM0(rikinii);
+    rikinii.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    rRoot.add(rikinii.scene);
+    const box = new THREE.Box3().setFromObject(rikinii.scene);
+    rikiniiH = box.max.y - box.min.y;
+    rikinii.scene.position.y = 0.121 - box.min.y;
+    rBaseHipsY = rbn('hips').position.y;
+    if (rikinii.lookAt) rikinii.lookAt.target = lookTarget;
+    rikinii.springBoneManager?.joints?.forEach(j => { j.center = rikinii.scene; });
+    rApply(R_STAND, 0); rFingers(false); rikinii.update(0);
+    if (!c.icon) { c.icon = modelIcon(rikinii, rRoot); if (c.card) { c.card.classList.remove('lock', 'wait'); c.card.innerHTML = cardHTML(c); } }
+    rOrbs = rMakeOrbs();
+    then?.();
+  }, e => { if (e.total && c.card) { const l = c.card.querySelector('.nm'); if (l) l.textContent = Math.round(e.loaded / e.total * 100) + '%'; } },
+  err => { rLoading = false; console.error(err); toast('リキ兄を読み込めませんでした'); if (c.card) c.card.innerHTML = cardHTML(c); });
+}
+function rFree() {      // ほかのキャラに替えたら捨てる（次に選んだ時は、また読む）
+  if (!rikinii) return;
+  rRoot.remove(rikinii.scene); VRMUtils.deepDispose(rikinii.scene); rikinii = null; rFreeOrbs();
+}
+function selectRikinii(el) {
+  if (skill || kFin || fFin || eFin || lFin || mFin || rFin) return;
+  if (!rikinii) { toast('リキ兄を読み込み中です…'); loadRikinii(() => selectRikinii(el)); return; }
+  if (active === 'karen') leaveKaren();
+  if (active === 'fortuna') leaveFortuna();
+  if (active === 'eila') leaveEila();
+  if (active === 'lucian') leaveLucian();
+  if (active === 'miko') leaveMiko();
+  document.querySelectorAll('.ic').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
+  document.getElementById('prompt').classList.add('hide');
+  setInfo('rikinii'); info.classList.remove('hidden');
+  document.querySelectorAll('.stat .b i').forEach(i => { i.style.width = '0'; requestAnimationFrame(() => setTimeout(() => i.style.width = i.dataset.w + '%', 60)); });
+  document.getElementById('toLobby').classList.remove('show');
+  appearT = -1; pillar.material.opacity = 0; palmK = 0; palmFlake.visible = false;
+  if (vrm) vrm.scene.visible = false;
+  active = 'rikinii'; document.body.classList.add('rikinii');
+  charH = rikiniiH; focus.set(0, 0, 0); rRoot.visible = true; rRoot.rotation.y = 0;
+  env.userData.nameMesh.material.map = NAME_TEX.rikinii; env.userData.nameMesh.material.opacity = 0;
+  pillar.material.color.copy(glow(2.6, .5, .6));
+  ringMat.color.copy(glow(.6, 1.1, 2.9)); ringMat.opacity = .5;
+  setShot('normal'); setFace({}); flash(.4, .35); rPunchSnd();
+  rShow = { t: 0 }; rRecIntro();
+  selected = true;
+}
+function leaveRikinii() {
+  rShow = rFin = null; active = null; rRoot.visible = false;
+  pillar.material.opacity = 0; pillar.material.color.copy(glow(.35, 1.1, 1.6)); camWide = 0; focus.y = 0;
+  document.body.classList.remove('rikinii', 'skill'); cutin.classList.remove('on'); cutRestore(); timeScale = 1;
+  env.userData.nameMesh.material.map = NAME_TEX.shino;
+  ringMat.map = ringTexShino; ringMat.color.copy(glow(.4, 1.6, 2.2)); ringMat.opacity = .55;
+  charH = shinoH; focus.set(0, 0, 0); setFace({});
+  rFree();
+}
+function rikiniiDecide() {
+  if (rFin || rShow) return;
+  rFin = { t: 0 }; document.body.classList.add('skill');
+}
+const rSS = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+function rBlend(A, B, k) { const o = {}; for (const n in A) o[n] = A[n].map((v, i) => v + ((B[n] || A[n])[i] - v) * k); return o; }
+function rikiniiTick(dt, rdt, t) {
+  let P = R_STAND, face = [.35, 0, 0], orbK = 0, open = false;
+  if (rShow) {                         // 登場：赤い光柱 → 軽くうなずく
+    const s = rShow; s.t += rdt;
+    const cross = x => s.t - rdt < x && s.t >= x;
+    pillar.material.opacity = s.t < .1 ? s.t * 5 : Math.max(0, .5 - (s.t - .1) * 1.2); pillar.scale.set(1 - s.t * .5, 1, 1 - s.t * .5);
+    rRoot.visible = s.t > .12;
+    P = rBlend(R_STAND, R_NOD, rSS((s.t - .5) / .3) * (1 - rSS((s.t - 1.2) / .35)));
+    if (cross(.2)) burstShock(1.5, .45);
+    env.userData.nameMesh.material.opacity = Math.min(.9, Math.max(0, (s.t - .6) * 1.5));
+    if (s.t > 1.8) { rShow = null; pillar.material.opacity = 0; }
+  } else if (rFin) {                   // 決定：つばを掴む → カットイン → 両手に赤と青 → 広げて解放
+    const f = rFin; f.t += rdt;
+    const cross = x => f.t - rdt < x && f.t >= x;
+    P = f.t < .35 ? rBlend(R_STAND, R_CAP, rSS(f.t / .3)) : f.t < 1.3 ? R_CAP : f.t < 2.2 ? rBlend(R_CAP, R_HOLD, rSS((f.t - 1.3) / .3)) : f.t < 3.2 ? rBlend(R_HOLD, R_OPEN, rSS((f.t - 2.2) / .18)) : rBlend(R_OPEN, R_STAND, rSS((f.t - 3.2) / .5));
+    open = f.t > 1.3 && f.t < 3.5;
+    face = f.t < 1.3 ? [.5, 0, 0] : [.6, 0, .2];
+    orbK = f.t < 1.4 ? 0 : f.t < 2.2 ? rSS((f.t - 1.4) / .6) : f.t < 2.4 ? 1 - rSS((f.t - 2.2) / .2) : 0;
+    if (cross(.3)) { setCut('AWAKEN', "IT'S SHOWTIME!!", 'DUAL  MODE', ROSTER.find(r => r.id === 'rikinii').icon); cutin.classList.remove('on'); void cutin.offsetWidth; cutin.classList.add('on'); timeScale = .2; rShowSnd(); }
+    if (cross(1.2)) { cutin.classList.remove('on'); timeScale = 1; flash(.25, .3); }
+    if (cross(1.5)) { pillar.material.color.copy(glow(2.6, .5, .6)); pillar.material.opacity = .35; }
+    if (cross(2.2)) { flash(.85, .5); burstShock(3.2, .7); rPunchSnd(); pillar.material.color.copy(glow(.6, 1.0, 2.9)); pillar.material.opacity = .5; }
+    if (f.t > 2.2 && f.t < 3.2) { pillar.material.color.copy(Math.sin(f.t * 30) > 0 ? glow(2.6, .5, .6) : glow(.6, 1.0, 2.9)); pillar.material.opacity = Math.max(0, .5 - (f.t - 2.2) * .4); }
+    if (cross(3.2)) pillar.material.opacity = 0;
+    if (f.t > 3.9) {
+      rFin = null; document.body.classList.remove('skill'); cutRestore();
+      document.getElementById('toLobby').classList.add('show');
+      toast('リキ兄 をパートナーに決定しました');
+      try { localStorage.setItem('partner', 'rikinii'); } catch (e) {}
+    }
+  }
+  rApply(P, t); rFingers(open);
+  rOrbsTick(orbK, t);
+  rikinii.humanoid.getRawBoneNode('head').getWorldPosition(headPos);
+  (rikinii.humanoid.getRawBoneNode('upperChest') || rikinii.humanoid.getRawBoneNode('chest')).getWorldPosition(chestPos);
+  updateCamera(t, rdt);
+  updateFace(rdt, rikinii);
+  rFace(...face);
+  rikinii.update(rdt);
+}
+
 /* ---------- 右パネルの中身 ---------- */
 const CHARS = {
   shino: { rar: 'UR', stars: 5, el: '❄', role: '氷属性 ／ アタッカー', name: '雪代 <span>しの</span>', ep: '凍晶のオペレーター ── SHINO YUKISHIRO',
@@ -3207,6 +3396,9 @@ const CHARS = {
   lucian: { rar: 'UR', stars: 5, el: '★', role: '星属性 ／ バトラー', name: 'ルシアン・<span>アステル</span>', ep: '星を操るエセ執事 ── LUCIAN ASTEL',
     stats: [['HP', 70, '8,410'], ['ATK', 86, '3,620'], ['DEF', 60, '1,760'], ['SPD', 76, '134']],
     skill: 'イベント・ホライズン', skillEn: 'EVENT HORIZON', skillTxt: '辺りを夜で覆い、ブラックホールで敵を吸い寄せて連続ダメージ。指を鳴らした瞬間、まとめて消し飛ばす。このときだけ、執事の敬語が消える。' },
+  rikinii: { rar: 'UR', stars: 5, el: '◆', role: 'テクニカルアタッカー ／ 近〜中距離', name: 'リキ兄 <span>RIKINII</span>', ep: '赤と青を使い分ける配信者 ── RIKINII // LIVE STREAMER',
+    stats: [['HP', 70, '8,480'], ['ATK', 86, '3,620'], ['DEF', 58, '1,640'], ['SPD', 84, '148']],
+    skill: "IT'S SHOWTIME!!", skillEn: 'DUAL  MODE', skillTxt: '赤（攻撃）と青（スピード）を帽子のひと触りで切り替えて戦う。覚醒すると20秒間、赤と青の両方の力をまとう「デュアルモード」に。通常攻撃に追撃がつき、技はすべて強化される。' },
   miko: { rar: 'UR', stars: 5, el: '☾', role: '月属性 ／ サポート', name: '月狐 <span>ミコ</span>', ep: '遊び相手を待つ狐の巫女 ── MIKO // MOON FOX',
     stats: [['HP', 68, '8,260'], ['ATK', 64, '2,910'], ['DEF', 66, '1,880'], ['SPD', 82, '146']],
     skill: '満月神楽', skillEn: 'FULL MOON KAGURA', skillTxt: '満月を呼び、まわりの仲間をまとめて全回復（倒れた仲間は起き上がる）。月光が敵を焼き、使い魔の子狐が九尾になって狐火を放つ。狐面を顔につけると舞は「攻」、横につけると「癒」に変わる。' },
@@ -3224,8 +3416,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204150040');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261204150040');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204180213');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261204180213');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================
@@ -3260,6 +3452,7 @@ function tick(rdt) {
     else if (active === 'eila' && eila) eilaTick(dt, rdt, simT);
     else if (active === 'lucian' && lucian) lucianTick(dt, rdt, simT);
     else if (active === 'miko' && miko) mikoTick(dt, rdt, simT);
+    else if (active === 'rikinii' && rikinii) rikiniiTick(dt, rdt, simT);
     else {
       if (shot !== 'normal') setShot('normal');
       updateCamera(simT, rdt);
