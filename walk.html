@@ -375,7 +375,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261204130812">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261204130812">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261204143710">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261204143710">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -656,10 +656,18 @@ const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino'
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
 const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm', miko: './_miko/miko_lite.vrm' };
 // スキン（色違い）：マスタリーの報酬。マスタリーができるまでは手元のテスト環境だけ
-const SKIN_URL = { shino: { noir: './shino_black_lite.vrm' }, fortuna: { gold: './fortuna_gold_lite.vrm' }, lucian: { mars: './lucian_mars_lite.vrm' } };
+const SKIN_URL = { shino: { noir: './shino_black_lite.vrm' }, fortuna: { gold: './fortuna_gold_lite.vrm' }, lucian: { mars: './lucian_mars_lite.vrm', rikinii: './lucian_rikinii_lite.vrm' } };
 const EQUIP = (() => { try { const o = JSON.parse(localStorage.getItem('equip') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
 const skinOwned = (ch, id) => /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || (() => { try { return !!localStorage.getItem('skin_' + ch + '_' + id); } catch (e) { return false; } })();
 const MY_SKIN = (() => { const id = EQUIP[PARTNER]?.skin; return id && SKIN_URL[PARTNER]?.[id] && skinOwned(PARTNER, id) ? id : ''; })();
+// スキンごとの技の色（LCOL の上書き・覚醒のオーラ・ブラックホールの円盤）。いまは自分のスキンの色で表示する
+const SKIN_FX = {
+  'lucian@rikinii': {      // リキ兄：赤と青
+    pal: { gold: [.7, 1.3, 3.0], cyan: [.4, 1.3, 3.0], star: [.9, 1.5, 3.0], violet: [2.7, .45, 1.1], pink: [2.9, .5, .8], red: [3.0, .45, .4], moon: [2.5, 1.3, 1.4] },
+    aura: [2.6, .7, 1.6],
+    disk: ['rgba(255,245,245,1)', 'rgba(255,70,80,.95)', 'rgba(60,110,255,.55)', 'rgba(40,60,255,0)'] },
+};
+const MY_FX = SKIN_FX[PARTNER + '@' + MY_SKIN] || null;
 const skinKey = (ch, sk) => typeof sk === 'string' && SKIN_URL[ch]?.[sk] ? ch + '@' + sk : ch;      // モデルの読み込みキー（キャラ@スキン）
 function fetchModel(id, onProgress) {
   const [cid, sk] = id.split('@');
@@ -2940,7 +2948,7 @@ let stTick = () => {}, ST_INTERACT = [], stTipI = 0, stTrain = null;
       netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
     { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
     { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
-    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261204130812', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261204143710', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
   ];
   function stPhoto() {
     const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
@@ -3114,7 +3122,7 @@ function animate(dt, t, st = player, turn = headTurn, hipsY = baseHipsY) {
   const w = st.walkW, run = st.runW;
   const G = gait(st.phase, run);
   const br = Math.sin(t * 1.6) * (1 - w);
-  const I0 = eSwordOn(st) ? E_IDLE : isL(st) ? L_IDLE : IDLE;      // エイラ（短剣あり）は短剣を構えた待機
+  const I0 = eSwordOn(st) ? E_IDLE : isL(st) ? (isLive(st) ? RK_IDLE : L_IDLE) : IDLE;      // エイラ（短剣あり）は短剣を構えた待機
   for (const n in I0) {
     const a = I0[n], b = G[n], bn = bone(n); if (!bn) continue;
     bn.rotation.set(lerp(a[0], b[0], w), lerp(a[1], b[1], w), lerp(a[2], b[2], w));
@@ -3171,12 +3179,12 @@ const LUCIAN_VOICE = {"お待たせしました。": ["atk3_a", 1.15, 0.1], "ど
 function say(text, face = { relaxed_eye: .3, brow_relaxed: .4, happy_mouth: .3 }) {
   if (PARTNER === 'karen') { text = partnerLine(text)[0]; face = karenFace(face); }
   else if (PARTNER === 'fortuna') text = partnerLine(text)[0];
-  else if (PARTNER === 'lucian') { const e = LUCIAN_LINES[text] ?? (L_OWN.has(text) ? text : null); if (!e) return; text = e; }
+  else if (PARTNER === 'lucian') { const e = LUCIAN_LINES[text] ?? (L_OWN.has(text) ? text : null); if (!e) return; text = LIVE_ME ? e.replace(/ご主人さま/g, 'みんな').replace(/執事/g, '配信者') : e; }
   else if (PARTNER === 'miko') { const e = MIKO_LINES[text] ?? (M_OWN.has(text) ? text : null); if (!e) return; text = e; }
   else if (PARTNER === 'eila') { const e = EILA_LINES[text] ?? (E_OWN.has(text) ? text : null); if (!e) return; text = e; }   // エイラ用のセリフだけ出す（しののセリフは出さない）
   clearTimeout(subT); speech = { chars: [...text], mora: toMora(text), i: 0, t: 0 };
   // 収録ボイスがあるセリフはそれを鳴らす（口パクは声が終わるまで続ける）
-  const rv = PARTNER === 'shino' ? SHINO_LINE_VOICE[text] : PARTNER === 'eila' ? EILA_VOICE[text] : PARTNER === 'lucian' ? LUCIAN_VOICE[text] : PARTNER === 'miko' ? MIKO_VOICE[text] : null, vdir = PARTNER === 'eila' ? 'voice/eila/' : PARTNER === 'lucian' ? 'voice/lucian/' : PARTNER === 'miko' ? 'voice/miko/' : 'voice/shino/';
+  const rv = PARTNER === 'shino' ? SHINO_LINE_VOICE[text] : PARTNER === 'eila' ? EILA_VOICE[text] : PARTNER === 'lucian' ? (LIVE_ME ? null : LUCIAN_VOICE[text]) : PARTNER === 'miko' ? MIKO_VOICE[text] : null, vdir = PARTNER === 'eila' ? 'voice/eila/' : PARTNER === 'lucian' ? 'voice/lucian/' : PARTNER === 'miko' ? 'voice/miko/' : 'voice/shino/';
   if (rv) { const s = speech; SFX.voice(vdir + rv[0], rv[1], rv[2]).then(src => { if (!src || speech !== s) return; s.vplay = true; src.addEventListener('ended', () => { s.vplay = false; }); }); }
   mySay = { s: text.slice(0, 120), n: (mySay.n || 0) + 1 };
   $('sub').textContent = ''; $('sub').classList.add('show'); setFace(face);
@@ -3254,7 +3262,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204130812');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204143710');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -3581,7 +3589,7 @@ function makeRemote(p) {
   const r = { peer: p.peer, name: peerName(p), vrm: null, pos: new THREE.Vector3(), yaw: 0, tgt: null, speed: 0, phase: 0, walkW: 0, runW: 0, baseHipsY: 0, footY: 0, lastC: 1, sayN: null, sayT: 0, blinkT: rand(1, 4), blinkV: 0, dead: false, act: null, actW: 0, actN: null, pvH: PV.MAX, pvK: null, pvF: 0, hitByMeAt: 0, block: null, awakenT: 0, charged: false, claws: null, aura: null };
   r.label = document.createElement('div'); r.label.className = 'pname' + (p.guest ? ' guest' : ''); r.nameEl = document.createElement('span'); r.nameEl.className = 'nm'; r.nameEl.textContent = r.name; r.hpEl = document.createElement('i'); r.hpEl.className = 'hpb'; r.hpEl.appendChild(document.createElement('u')); r.label.append(r.nameEl, r.hpEl); r.label.style.display = 'none'; document.body.appendChild(r.label);
   r.bubble = document.createElement('div'); r.bubble.className = 'psay'; document.body.appendChild(r.bubble);
-  r.ch = chOf(p.presence.ch);
+  r.ch = chOf(p.presence.ch); r.sk = typeof p.presence.sk === 'string' ? p.presence.sk : '';
   getVrmBuf(r.ch, p.presence.sk).then(buf => loader.parse(buf, './', gltf => {
     const v = gltf.userData.vrm;
     if (r.dead) { VRMUtils.deepDispose(v.scene); return; }
@@ -4121,7 +4129,7 @@ function hit(d, dmg, opt = {}) {
   if (opt.slow && !opt.freeze) dmgText(p.clone().add(new THREE.Vector3(0, .35, 0)), '鈍足', 'tag');
   if (opt.freeze) dmgText(p.clone().add(new THREE.Vector3(0, .35, 0)), '凍結', 'tag');
   burst(p, opt.big ? 18 : 8, opt.big ? 3.5 : 2.2, 2.4, 1, opt.kc ? KBURST : PARTNER === 'eila' && !opt.remote ? ECOL.violet : PARTNER === 'lucian' && !opt.remote ? LCOL.star : ICE_COL);      // エイラの攻撃は紫、ルシアンは星色の破片
-  if (!toHost && d.hp <= 0) { if (!opt.remote) addExp(d.boss ? 300 : d.golem ? 40 : 5); d.hp = 0; d.deadT = 3; burst(p, 26, 4, 3.5, 1.4, PARTNER === 'eila' && !opt.remote ? ECOL.violet : ICE_COL); d.block.visible = false; }
+  if (!toHost && d.hp <= 0) { if (!opt.remote) { addExp(d.boss ? 300 : d.golem ? 40 : 5); liveKill(d); } d.hp = 0; d.deadT = 3; burst(p, 26, 4, 3.5, 1.4, PARTNER === 'eila' && !opt.remote ? ECOL.violet : ICE_COL); d.block.visible = false; }
   drawHp(d);
 }
 // プレイヤー経験値（ロビーの左上のレベル。人形 5・ゴーレム 40・ボス 300・ダンジョンクリア 150）
@@ -4291,7 +4299,7 @@ function attack() {
   if (PARTNER === 'eila') { if (n === 1) CB.eBridged = false; CB.combo = n; autoAim(E.aim); startAct('atk' + n); say(E_VOICE['atk' + n], { relaxed_eye: .15 }); return; }
   const walking = PARTNER === 'karen' && player.speed > .5;
   CB.combo = n; if (!walking) autoAim(PARTNER === 'karen' ? 15 : PARTNER === 'fortuna' ? 12 : PARTNER === 'miko' ? 10 : PARTNER === 'lucian' ? 6 : 5); startAct('atk' + n);
-  if (PARTNER === 'lucian' && n === 3 && Math.random() < .5) say(pick(L_LINES.atk3), L_FACE);
+  if (PARTNER === 'lucian' && n === 3 && Math.random() < .5) say(pick(lLines().atk3), L_FACE);
   if (PARTNER === 'karen') say(K_ATK[n].line, { happy_eye: .35, brow_happy: .4, happy_mouth: .5 });
 }
 function useSkill(id) {
@@ -4436,7 +4444,7 @@ aura.scale.set(2.2, 3.2, 1); scene.add(aura);
 if (PARTNER === 'karen') aura.material.color.setRGB(2.6, 1.3, .6);     // カレンの覚醒は暖色
 if (PARTNER === 'fortuna') aura.material.color.setRGB(2.2, 1.5, 2.4);   // フォルトゥナは金と紫
 if (PARTNER === 'eila') aura.material.color.setRGB(1.6, .5, 2.6);      // エイラは紫
-if (PARTNER === 'lucian') aura.material.color.setRGB(2.4, 1.8, .8);      // ルシアンは金
+if (PARTNER === 'lucian') aura.material.color.setRGB(...(MY_FX?.aura || [2.4, 1.8, .8]));      // ルシアンは金
 if (PARTNER === 'miko') aura.material.color.setRGB(2.4, 2.0, 1.2);      // ミコは月の色
 const guardM = new THREE.Mesh(new THREE.IcosahedronGeometry(.95, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.3, 1.9), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, wireframe: true }));
 scene.add(guardM);
@@ -4641,7 +4649,7 @@ const K_ATK = [null,
   { dmg: 20, color: KCOL.red, size: .45, hand: -1, line: 'こっちこっち！' },
   { dmg: 35, color: KCOL.gold, size: .9, hand: 0, star: true, boom: 1.6, line: 'ざーんねん！' }];
 const K_ATK_RANGE = 15;
-const actOf = (A, name) => (isK(A) ? KACT : isF(A) ? FACT : isE(A) ? EACT : isL(A) ? LACT : isM(A) ? MACT : ACT)[name];
+const actOf = (A, name) => (isK(A) ? KACT : isF(A) ? FACT : isE(A) ? EACT : isL(A) ? (isLive(A) ? RACT : LACT) : isM(A) ? MACT : ACT)[name];
 
 /* ---------- 見た目の部品：音符・紙吹雪・スポットライト・魔法陣 ---------- */
 const noteTex = ['♪', '♫', '♬'].map(ch => canvasTex(64, 64, (g, w, h) => { g.font = 'bold 50px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#fff'; g.shadowBlur = 8; g.fillStyle = '#fff'; g.fillText(ch, w / 2, h / 2 + 2); }));
@@ -5380,6 +5388,7 @@ const LUC = {
   pull: 26, horizon: 820,
 };
 const LCOL = { cyan: [.9, 2.2, 2.9], pink: [2.6, .9, 2.2], gold: [2.6, 1.9, .7], red: [2.8, .7, .35], moon: [1.9, 2.0, 2.6], star: [1.6, 1.8, 2.8], violet: [1.3, .6, 2.4] };
+if (PARTNER === 'lucian' && MY_FX?.pal) Object.assign(LCOL, MY_FX.pal);      // スキンの色
 const L_IDLE = { ...IDLE,
   neck: [0, 0, 0], head: [-.04, .05, -.04],
   rightUpperArm: [0, .72, 1.02], rightLowerArm: [0, 2.05, 0], rightHand: [0, -.15, -.25],
@@ -5388,7 +5397,7 @@ const L_IDLE = { ...IDLE,
 const L_TRAY = { leftUpperArm: L_IDLE.leftUpperArm, leftLowerArm: L_IDLE.leftLowerArm, leftHand: L_IDLE.leftHand };
 // 歩いている時も、左手のトレイは水平に持ったまま
 function lCarry(st) {
-  if (!isL(st)) return;
+  if (!isL(st) || isLive(st)) return;
   for (const n in L_TRAY) { const b = bone(n), p = L_TRAY[n]; if (b) b.rotation.set(p[0], p[1], p[2]); }
 }
 const L_LEG = { rightUpperLeg: [-.04, 0, .05], rightLowerLeg: [.12, 0, -.08], leftUpperLeg: [0, 0, -.05], leftLowerLeg: [0, 0, .08] };      // 脚を待機の形に戻す
@@ -5486,7 +5495,7 @@ const lCupGeo = new THREE.CylinderGeometry(.04, .03, .055, 16), lTeaGeo = new TH
 const lTeaMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(...LCOL.star), toneMapped: false });
 function lProps(A) {
   if (A.lp) return A.lp;
-  const tray = new THREE.Group(); tray.add(new THREE.Mesh(lTrayGeo, lSilver)); const rim = new THREE.Mesh(lRimGeo, lSilver); rim.rotation.x = Math.PI / 2; rim.position.y = .006; tray.add(rim);
+  let tray; if (isLive(A)) tray = rkDisc(); else { tray = new THREE.Group(); tray.add(new THREE.Mesh(lTrayGeo, lSilver)); const rim = new THREE.Mesh(lRimGeo, lSilver); rim.rotation.x = Math.PI / 2; rim.position.y = .006; tray.add(rim); }
   tray.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(tray);
   const cup = new THREE.Group(); cup.add(new THREE.Mesh(lCupGeo, lCupMat)); const tea = new THREE.Mesh(lTeaGeo, lTeaMat); tea.rotation.x = -Math.PI / 2; tea.position.y = .022; cup.add(tea); cup.visible = false; scene.add(cup);
   return A.lp = { tray, cup };
@@ -5497,7 +5506,7 @@ function lPropsTick(A) {
   if (!v) { P.tray.visible = P.cup.visible = false; return; }
   const n = A.act?.name, hide = n === 'awaken' || n === 'atk3' || n === 's1c' || n === 's1' || n === 's3' || A.lTrayOut;
   v.humanoid.getRawBoneNode('leftHand').getWorldPosition(_lh); (v.humanoid.getRawBoneNode('leftMiddleProximal') || v.humanoid.getRawBoneNode('leftHand')).getWorldPosition(_lm);
-  P.tray.visible = !hide && (v.scene.visible !== false);
+  P.tray.visible = !hide && !isLive(A) && (v.scene.visible !== false);
   P.tray.position.copy(_lh).lerp(_lm, 1.6); P.tray.position.y += .035; P.tray.rotation.set(0, A.yaw, 0);
   P.cup.visible = false;
   if (P.cup.visible) { v.humanoid.getRawBoneNode('rightHand').getWorldPosition(_lh); (v.humanoid.getRawBoneNode('rightMiddleProximal') || v.humanoid.getRawBoneNode('rightHand')).getWorldPosition(_lm); P.cup.position.copy(_lh).lerp(_lm, .9); P.cup.rotation.set(0, A.yaw, 0); }
@@ -5625,7 +5634,7 @@ function lReleaseS1() {
   if (PARTNER !== 'lucian' || !a || a.name !== 's1c') return;
   CB.cd.s1 = LUC.cd.s1 * cdMul();
   player.act = null; startAct('s1', { enh: a.enh });
-  say(pick(L_LINES.s1), L_FACE);
+  say(pick(lLines().s1), L_FACE);
 }
 addEventListener('keyup', e => { if (e.code === 'Digit1') lReleaseS1(); });
 addEventListener('pointerup', () => { if (!keys.Digit1) lReleaseS1(); });
@@ -5830,7 +5839,7 @@ function lMeteorTick(dt) {
 /* ---- 覚醒：イベント・ホライズン ---- */
 const lDiskTex = canvasTex(256, 256, (g, w, h) => {
   const c = w / 2, gr = g.createRadialGradient(c, c, 40, c, c, 128);
-  gr.addColorStop(0, 'rgba(255,240,200,1)'); gr.addColorStop(.25, 'rgba(255,190,80,.95)'); gr.addColorStop(.6, 'rgba(255,110,40,.5)'); gr.addColorStop(1, 'rgba(120,40,160,0)');
+  (PARTNER === 'lucian' && MY_FX?.disk || ['rgba(255,240,200,1)', 'rgba(255,190,80,.95)', 'rgba(255,110,40,.5)', 'rgba(120,40,160,0)']).forEach((col, i) => gr.addColorStop([0, .25, .6, 1][i], col));
   g.fillStyle = gr; g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 30; i++) { g.strokeStyle = `rgba(0,0,0,${Math.random() * .5})`; g.lineWidth = 2 + Math.random() * 4; g.beginPath(); g.arc(c, c, 50 + Math.random() * 75, Math.random() * 7, Math.random() * 7 + 1.5); g.stroke(); }
 });
@@ -5850,7 +5859,7 @@ function lHoleStart(A, local) {
   g.scale.setScalar(.01);
   lHoles.push({ A, g, core, disk, halo, c, t: 0, next: .4, local, snapped: false });
   if (local || Math.hypot(A.pos.x - player.pos.x, A.pos.z - player.pos.z) < 18) lDark(true);
-  sfxAt('lucian_hole', A.pos, local ? .9 : .6);
+  sfxAt('lucian_hole', A.pos, local ? .9 : .6); liveHole(A, local);
   if (local) { CB.awakenT = 12; CB.charged = false; for (const id in CB.cd) CB.cd[id] = 0; }
   else { A.awakenT = 12; A.charged = false; netToast(`${A.name} さんが ${SK_NAMES.lucian.awaken}！`); }
 }
@@ -5876,7 +5885,7 @@ function lHoleTick(dt) {
         groundRing(new THREE.Vector3(H.c.x, 0, H.c.z), 7.5, 1, LCOL.gold); groundRing(new THREE.Vector3(H.c.x, 0, H.c.z), 4.5, .8, LCOL.violet);
         burst(H.c, 60, 7, 5, 1.6, LCOL.gold); burst(H.c, 30, 4, 4, 1.2, LCOL.violet);
         sfxAt('lucian_snap', H.A.pos, H.local ? 1 : .6); sfxAt('lucian_collapse', H.c, H.local ? 1 : .7);
-        if (H.local) { showSkillName('EVENT HORIZON', true, '消滅'); }
+        if (H.local) { showSkillName('EVENT HORIZON', true, '消滅'); } liveSnap(H);
         lDark(false);
       }
     } else {
@@ -5885,6 +5894,154 @@ function lHoleTick(dt) {
     }
   }
 }
+
+/* =====================================================================
+   限定スキン「リキ兄」（ルシアン）の演出：ライブ配信
+   ・走ると赤と青の残光が左右に流れる（ほかのプレイヤーのリキ兄も）
+   ・画面に「● LIVE」と同接数。敵を倒すと増える
+   ・覚醒《イベント・ホライズン》：コメントが画面を流れ、指を鳴らした瞬間に「サムネ風」の決め絵
+   ===================================================================== */
+const isLive = A => isL(A) && (A === player ? MY_SKIN : A.sk) === 'rikinii';
+const LIVE_ME = PARTNER === 'lucian' && MY_SKIN === 'rikinii';
+const LIVE_RED = [3.0, .35, .35], LIVE_BLUE = [.35, .8, 3.0];
+const LIVE_CSS = `
+html.lucian #sub::before{content:"リキ兄";color:#ff6b74}
+#liveBadge{position:fixed;left:50%;top:76px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;z-index:30;pointer-events:none;font:800 13px/1 "Zen Kaku Gothic New",sans-serif;letter-spacing:.06em}
+#liveBadge b{background:#e8242f;color:#fff;padding:4px 9px 4px 8px;border-radius:3px;box-shadow:0 0 12px rgba(232,36,47,.7)}
+#liveBadge b::before{content:"● ";animation:liveBlink 1s steps(2) infinite}
+#liveBadge span{background:rgba(10,14,30,.72);color:#fff;padding:4px 9px;border-radius:3px;border:1px solid rgba(80,140,255,.5)}
+#liveBadge span.up{animation:liveUp .5s ease-out}
+@keyframes liveBlink{50%{opacity:0}}
+@keyframes liveUp{0%{transform:scale(1.25);color:#ffe066}100%{transform:scale(1)}}
+.liveCm{position:fixed;left:100%;z-index:31;pointer-events:none;white-space:nowrap;font:900 clamp(18px,3.2vw,34px)/1 "Zen Kaku Gothic New",sans-serif;color:#fff;-webkit-text-stroke:1.5px #0b0d1a;paint-order:stroke fill;text-shadow:0 2px 0 rgba(0,0,0,.6);animation:liveFly var(--d,3s) linear forwards}
+@keyframes liveFly{to{transform:translateX(calc(-100vw - 110%))}}
+#liveThumb{position:fixed;inset:0;z-index:32;pointer-events:none;opacity:0}
+#liveThumb.on{animation:liveThumb 1.6s ease-out forwards}
+#liveThumb::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(232,36,47,.38),rgba(0,0,0,0) 45%,rgba(0,0,0,0) 55%,rgba(40,90,255,.38));box-shadow:inset 0 0 0 10px #fff,inset 0 0 0 16px #e8242f}
+#liveThumb i{position:absolute;left:4%;bottom:12%;font:900 clamp(34px,8vw,92px)/1.05 "Zen Kaku Gothic New",sans-serif;font-style:normal;color:#ffe02a;-webkit-text-stroke:4px #111;paint-order:stroke fill;text-shadow:6px 6px 0 #e8242f;transform:rotate(-6deg);white-space:nowrap}
+#liveThumb i small{display:block;font-size:.42em;color:#fff;text-shadow:4px 4px 0 #2a5cff}
+#liveThumb u{position:absolute;right:5%;top:12%;font:900 clamp(16px,2.6vw,28px)/1 "Zen Kaku Gothic New",sans-serif;text-decoration:none;color:#fff;background:#e8242f;padding:6px 12px;transform:rotate(4deg)}
+@keyframes liveThumb{0%{opacity:0;transform:scale(1.12)}8%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+`;
+let liveEl = null, liveN = 0, liveShown = 0, liveTrailT = 0;
+const liveTrail = new Map();
+function liveSetup() {
+  if (!LIVE_ME) return;
+  const st = document.createElement('style'); st.textContent = LIVE_CSS; document.head.appendChild(st);
+  liveEl = document.createElement('div'); liveEl.id = 'liveBadge'; liveEl.innerHTML = '<b>LIVE</b><span>👁 0人が視聴中</span>'; document.body.appendChild(liveEl);
+  liveN = 80 + Math.floor(Math.random() * 60);
+}
+function liveViewers(add) {
+  if (!LIVE_ME) return;
+  liveN += add;
+  const s = liveEl?.querySelector('span'); if (!s || add < 10) return;
+  s.classList.remove('up'); void s.offsetWidth; s.classList.add('up');
+}
+function liveKill(d) { liveViewers(d.boss ? 400 + Math.floor(Math.random() * 300) : d.golem ? 60 + Math.floor(Math.random() * 40) : 10 + Math.floor(Math.random() * 20)); }
+const LIVE_CM = ['うおおおお', 'ブラックホールきた', '神回', '888888', 'リキ兄つええ', 'えぐすぎ', 'ナイス！', '草', 'これは伸びる', '赤青かっこよ', 'もう一回！', 'きたあああ', '全部消えた', '今の切り抜いて', 'つよ', 'かっけえ', '鳥肌', 'wwwww'];
+function liveComments(dur) {
+  if (!LIVE_ME) return;
+  const n = 22;
+  for (let i = 0; i < n; i++) setTimeout(() => {
+    const e = document.createElement('div'); e.className = 'liveCm'; e.textContent = LIVE_CM[Math.floor(Math.random() * LIVE_CM.length)];
+    e.style.top = (8 + Math.random() * 62) + '%'; e.style.setProperty('--d', (2.2 + Math.random() * 1.6).toFixed(2) + 's');
+    const r = Math.random(); if (r < .2) e.style.color = '#ff6b74'; else if (r < .4) e.style.color = '#7fb0ff'; else if (r < .5) e.style.color = '#ffe066';
+    document.body.appendChild(e); setTimeout(() => e.remove(), 4200);
+  }, Math.random() * dur * 1000);
+}
+function liveThumb() {
+  if (!LIVE_ME) return;
+  let t = document.getElementById('liveThumb');
+  if (!t) { t = document.createElement('div'); t.id = 'liveThumb'; t.innerHTML = '<i>【神回】<small>ブラックホールで全部消してみた</small></i><u>LIVE</u>'; document.body.appendChild(t); }
+  t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
+}
+// 覚醒の始まり・指を鳴らした瞬間（lHoleStart / lHoleTick から呼ぶ）
+function liveHole(A, local) { if (local && isLive(A)) { liveComments(2.2); liveViewers(150 + Math.floor(Math.random() * 120)); } }
+function liveSnap(H) { if (H.local && isLive(H.A)) { liveThumb(); liveViewers(300 + Math.floor(Math.random() * 200)); } }
+const _lvR = new THREE.Vector3();
+function liveFrame(dt) {
+  // 同接数：ゆっくり近づける＋少しずつ増える
+  if (LIVE_ME && liveEl) {
+    liveN += dt * (CB.awakenT > 0 ? 6 : .6) * Math.random();
+    const target = Math.floor(liveN); if (target !== liveShown) { liveShown += Math.sign(target - liveShown) * Math.max(1, Math.ceil(Math.abs(target - liveShown) * dt * 6)); liveEl.querySelector('span').textContent = '👁 ' + liveShown.toLocaleString() + '人が視聴中'; }
+  }
+  // 走ると赤と青の残光（上着の色に合わせる）
+  liveTrailT += dt; if (liveTrailT < .035) return; const step = liveTrailT; liveTrailT = 0;
+  for (const A of [player, ...remotes.values()]) {
+    if (!isLive(A) || (A !== player && !A.vrm)) continue;
+    const sp = A === player ? player.speed : A.speed || 0; if (sp < WALK * 1.3) continue;
+    const yaw = A.yaw, rx = Math.cos(yaw), rz = -Math.sin(yaw), bx = -Math.sin(yaw) * .45, bz = -Math.cos(yaw) * .45, k = Math.min(1, (sp - WALK) / (RUN - WALK));
+    for (const [side, col] of [[1, LIVE_BLUE], [-1, LIVE_RED]]) {
+      const p = _lvR.set(A.pos.x + rx * .3 * side + bx, 1.15 + Math.random() * .25, A.pos.z + rz * .3 * side + bz).clone();
+      const s = lGlow(p, col, .22 + .14 * k); s.material.opacity = .5;
+      addFx(s, .3, (o, kk) => { o.material.opacity = .5 * (1 - kk); o.scale.setScalar((.22 + .14 * k) * (1 - kk * .6)); o.position.y -= step * .4; });
+    }
+  }
+}
+liveSetup();
+
+/* ---- リキ兄の動き：執事のポーズ（胸に手・トレイ）をやめて、ラフな立ち方に。技の時間と当たりはルシアンと同じ ---- */
+const RK_ARMS = { rightUpperArm: [.1, -.1, 1.2], rightLowerArm: [0, .35, 0], rightHand: [0, 0, .1], leftUpperArm: [.1, .1, -1.2], leftLowerArm: [0, -.35, 0], leftHand: [0, 0, -.1] };
+const RK_IDLE = { ...IDLE, ...RK_ARMS, neck: [0, 0, 0], head: [-.03, .1, -.05] };
+const RK_CAP = { head: [.3, 0, 0], rightUpperArm: [-.4, 1.0, -.8], rightLowerArm: [0, 1.6, 0], rightHand: [0, 0, .2] };      // 帽子のつばに手をかけて、うつむく
+const RACT = (() => {
+  const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-6);
+  const O = {};
+  for (const k in LACT) {
+    const d = LACT[k]; if (!d?.poses) { O[k] = d; continue; }
+    O[k] = { ...d, poses: d.poses.map(([t, P]) => {
+      const Q = { ...P };
+      if (same(P.rightUpperArm, [0, .72, 1.02])) { Q.rightUpperArm = RK_ARMS.rightUpperArm; Q.rightLowerArm = RK_ARMS.rightLowerArm; Q.rightHand = RK_ARMS.rightHand; }
+      if (same(P.leftUpperArm, [0, -.35, -1.15])) { Q.leftUpperArm = RK_ARMS.leftUpperArm; Q.leftLowerArm = RK_ARMS.leftLowerArm; Q.leftHand = RK_ARMS.leftHand; }
+      return [t, Q];
+    }) };
+  }
+  // 通常1：右手で円盤を横投げ（トレイ投げと同じタイミング）
+  O.atk1 = { ...LACT.atk1, poses: [
+    [0, { chest: [0, -.35, 0], spine: [.05, -.15, 0], rightUpperArm: [0, 1.25, .55], rightLowerArm: [0, 1.7, 0], rightHand: [0, 0, .2] }],
+    [.25, { chest: [0, -.45, 0], spine: [.05, -.2, 0], rightUpperArm: [0, 1.3, .5], rightLowerArm: [0, 1.8, 0] }],
+    [.42, { chest: [0, .35, 0], spine: [.08, .15, 0], rightUpperArm: [0, .55, -.05], rightLowerArm: [0, .1, 0], rightHand: [0, 0, -.2] }],
+    [1, { chest: [0, .15, 0], ...RK_ARMS }]] };
+  // 技2：指鉄砲で撃つ（押し出すタイミングで反動）
+  O.s2 = { ...LACT.s2, poses: [
+    [0, { chest: [0, .2, 0], head: [0, .12, 0], rightUpperArm: [0, 1.4, 0], rightLowerArm: [0, .15, 0], rightHand: [0, 0, 0] }],
+    [.38, { chest: [0, .25, 0], head: [.04, .14, 0], rightUpperArm: [0, 1.45, 0], rightLowerArm: [0, .1, 0] }],
+    [.46, { chest: [0, .1, 0], spine: [-.06, 0, 0], head: [-.06, .1, 0], rightUpperArm: [0, 1.3, -.4], rightLowerArm: [0, .55, 0], rightHand: [0, 0, -.3] }],
+    [.7, { chest: [0, .15, 0], rightUpperArm: [0, 1.35, -.1], rightLowerArm: [0, .25, 0] }],
+    [1, { chest: [0, 0, 0], ...RK_ARMS }]] };
+  // 覚醒：胸に手を当てるのをやめて、帽子のつばを下げてうつむく → 両手を広げる → 指を鳴らす
+  O.awaken = { ...O.awaken, poses: O.awaken.poses.map(([t, P]) => t < .2 ? [t, { ...P, ...RK_CAP, head: [t < .1 ? .2 : .3, 0, 0] }] : [t, P]) };
+  return O;
+})();
+
+/* ---- 小物：トレイの代わりに赤と青の円盤（ふだんは見せず、投げる時だけ） ---- */
+let rkDiscMat = null;
+function rkDisc() {
+  rkDiscMat ||= (() => { const tex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#e8242f'; g.fillRect(0, 0, w / 2, h); g.fillStyle = '#2a5cff'; g.fillRect(w / 2, 0, w / 2, h); g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2, h / 2, 14, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, h / 2, 54, 0, 7); g.stroke(); });
+    return new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: .35, metalness: .3, roughness: .35 }); })();
+  const g = new THREE.Group(); g.add(new THREE.Mesh(lTrayGeo, rkDiscMat));
+  const rim = new THREE.Mesh(lRimGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.2, 2.6), toneMapped: false })); rim.rotation.x = Math.PI / 2; rim.position.y = .006; g.add(rim);
+  return g;
+}
+
+/* ---- セリフ：執事の言葉づかいをやめる（声はルシアンのものなので出さない） ---- */
+const RK_LINES = {
+  atk3: ['ほい、もういっちょ！', 'ここ、見どころな！'],
+  s1: ['火星、ぶん投げる！', 'でっかいの、いくぞ！'],
+  s2: ['吸い込まれとけ！', 'ブラックホール、設置完了。'],
+  s3: ['浮かせて……コンボ見せたる！', 'ここ、切り抜きポイント！'],
+  s1c: ['チャージ中……まだまだ！', 'もっとデカくする！'],
+  charge: ['流れ星、降らせるぞ！', '願い事、コメントで書いとけ！'],
+  s3end: ['……決まった。'],
+};
+const RK_TOWN = ['ここがノエルベルクか。雪の街、めっちゃ映えるな。ちょっと歩こ。', 'うしろに訓練場あるって。技の撮れ高、稼ぎに行く？', 'ここ、ほかの人とも手合わせできるらしい。配信のネタになるな。',
+  'お、動いた！ 下がってて、ここは俺がやる。', 'あの石、こっち見てない？ 映りたいのか？', 'かってー……。でも勝ち！ 今の見た？', 'はい、片付いた。いい画、撮れたわ。',
+  '石でも、星が落ちたら割れるっしょ。', 'うわ、やられた……。今のはカットで。', '今のはノーカン！ ……次は勝つ。', 'いってー……。もう一回いこ。', 'はい、注目。……星ごと、消してやるよ。'];
+if (LIVE_ME) {
+  Object.keys(LUCIAN_LINES).slice(0, RK_TOWN.length).forEach((k, i) => { LUCIAN_LINES[k] = RK_TOWN[i]; });
+  Object.values(RK_LINES).flat().forEach(x => L_OWN.add(x));
+}
+const lLines = () => LIVE_ME ? RK_LINES : L_LINES;
 
 /* ---- 技の途中で起きること ---- */
 function lAct(dt, A, a, def, k0, k, local) {
@@ -5932,16 +6089,16 @@ function lUseSkill(id) {
   player.act = null;
   if (id === 's1') {                 // 技1は長押しで溜める。離したときにクールタイムが始まる
     startAct('s1c', { enh }); showSkillName(SK.s1.name + '（溜め中は動けない）', enh);
-    say(pick(L_LINES.s1c), L_FACE);
+    say(pick(lLines().s1c), L_FACE);
     return;
   }
   CB.cd[id] = LUC.cd[id] * cdMul();
   startAct(id, { enh });
   showSkillName(SK[id].name, enh);
-  say(pick(L_LINES[id]), L_FACE);
+  say(pick(lLines()[id]), L_FACE);
 }
 function lFrame(dt) {
-  lTrayTick(dt); lOrbTick(dt); lMarsTick(dt); lGTick(dt); lMoonTick(dt); lMeteorTick(dt); lHoleTick(dt);
+  lTrayTick(dt); lOrbTick(dt); lMarsTick(dt); lGTick(dt); lMoonTick(dt); lMeteorTick(dt); lHoleTick(dt); liveFrame(dt);
   for (const A of [player, ...remotes.values()]) {
     if (!isL(A)) continue;
     lPropsTick(A);
@@ -7982,7 +8139,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204130812', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204143710', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -8247,7 +8404,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204130812', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204143710', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -8328,7 +8485,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261204130812';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261204143710';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -8522,7 +8679,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204130812', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204143710', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -8933,7 +9090,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204130812', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204143710', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -9273,7 +9430,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204130812', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204143710', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
