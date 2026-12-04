@@ -380,7 +380,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261204220040">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261204220040">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261204235841">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261204235841">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -469,7 +469,7 @@ function socSave() { SOC.L.set('arc_friends', SOC.friends); SOC.SS.set('arc_part
 function socX() {
   const p = SOC.party, now = Date.now();
   SOC.mb = SOC.mb.filter(m => now - m.at < 90000).slice(-8);          // 古いメッセージは片付ける
-  return { pid: SOC.pid, t: SOC.tab, ...(MY_SKIN ? { sk: MY_SKIN } : {}), ...(() => { try { const mk = accMaskNet(); return mk === null ? {} : { mk }; } catch (e) { return {}; } })(), ...rikX(), nm: SOC.myName.slice(0, 16), ...(CASINO && myRl ? { rl: myRl } : {}), ...(CASINO && mySl ? { sl: mySl } : {}), pt: p ? { id: p.id, lead: p.lead, ...(p.lead === SOC.pid ? { m: p.m, go: p.go || 0 } : {}) } : null, mb: SOC.mb };
+  return { pid: SOC.pid, t: SOC.tab, ...(STN2 && Math.abs(player.pos.y) > .05 ? { y: Math.round(player.pos.y * 100) / 100 } : {}), ...(MY_SKIN ? { sk: MY_SKIN } : {}), ...(() => { try { const mk = accMaskNet(); return mk === null ? {} : { mk }; } catch (e) { return {}; } })(), ...rikX(), nm: SOC.myName.slice(0, 16), ...(CASINO && myRl ? { rl: myRl } : {}), ...(CASINO && mySl ? { sl: mySl } : {}), pt: p ? { id: p.id, lead: p.lead, ...(p.lead === SOC.pid ? { m: p.m, go: p.go || 0 } : {}) } : null, mb: SOC.mb };
 }
 function socSend(to, k, p = {}) { SOC.mb.push({ n: ++SOC.mbN, to, k, p, at: Date.now() }); socSave(); }
 // ほかのプレイヤー（x を持つ人だけ。同じ人が重なったら新しい方）
@@ -543,7 +543,7 @@ const SFX = (() => {
     const c = S.ctx; if (!c || c.state !== 'running') return;
     for (const n in S.loops) {
       const L = S.loops[n]; if (L.src) continue;
-      load(n).then(b => { if (!b || L.src) return; const src = c.createBufferSource(), g = c.createGain(); src.buffer = b; src.loop = true; g.gain.value = L.vol; src.connect(g); g.connect(S.master); src.start(); L.src = src; });
+      load(n).then(b => { if (!b || L.src) return; const src = c.createBufferSource(), g = c.createGain(); src.buffer = b; src.loop = true; const LP = { station_train_run: 6, station_amb: 12 }; if (LP[n]) { src.loopStart = .3; src.loopEnd = .3 + LP[n]; } g.gain.value = L.vol; src.connect(g); g.connect(S.master); src.start(0, LP[n] ? .3 : 0); L.src = src; L.g = g; });
     }
   }
   function setOn(v) { S.on = v; try { localStorage.setItem('arc_sfx', v ? '1' : '0'); } catch (e) {} if (S.master) S.master.gain.value = v ? .7 : 0; }
@@ -561,7 +561,9 @@ const SFX = (() => {
     S.vsrc = src; src.onended = () => { if (S.vsrc === src) S.vsrc = null; };
     return src;
   }
-  return { play, voice, loop, preload: list => { ctx(); list.forEach(load); }, setOn, isOn: () => S.on, _s: S, _ctx: ctx };
+  // くり返す音の音量（まだ鳴らしていなければ始める）
+  function loopVol(n, v) { const L = S.loops[n]; if (!L) { if (v > .01) loop(n, v); return; } if (Math.abs(L.vol - v) < .005) return; L.vol = v; if (L.g && S.ctx) L.g.gain.setTargetAtTime(v, S.ctx.currentTime, .15); }
+  return { play, voice, loop, loopVol, preload: list => { ctx(); list.forEach(load); }, setOn, isOn: () => S.on, _s: S, _ctx: ctx };
 })();
 window.__sfx = SFX;
 
@@ -1106,12 +1108,15 @@ const skyMat = new THREE.ShaderMaterial({
 });
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(150, 48, 24), skyMat));
 
+// 3層版の中央駅（station2.js）。?stn1 で今の駅
+const STN2 = true && !new URLSearchParams(location.search).has('stn1');
+let FIELD0 = null;
 // 地面・通り・広場
 {
   const snowTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#eef4ff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '170,190,230' : '255,255,255'},${rand(.1, .35)})`; g.fillRect(rand(0, w), rand(0, h), 2, 2); } });
   snowTex.wrapS = snowTex.wrapT = THREE.RepeatWrapping; snowTex.repeat.set(40, 40);
   const field = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshLambertMaterial({ map: snowTex }));
-  field.rotation.x = -Math.PI / 2; field.position.z = -27; field.receiveShadow = true; scene.add(field);
+  field.rotation.x = -Math.PI / 2; field.position.z = -27; field.receiveShadow = true; scene.add(field); FIELD0 = field;
   const roadTex = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#b8c3dc'; g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 8; x < w; x += 16) { g.fillStyle = `rgba(90,100,140,${rand(.12, .3)})`; g.fillRect(x + 1, y + 1, 14, 14); }
@@ -2530,7 +2535,52 @@ SHOPS.push({
 
 // ---- 組み立て
 let stTick = () => {}, ST_INTERACT = [], stTipI = 0, stTrain = null;
-{
+{ // 列車（新旧の駅・セクター07で共用）
+  const redM = shM(0x8a1c24, { emissive: 0x200404 }), goldP = new THREE.MeshPhongMaterial({ color: 0xe8b84a, shininess: 80, specular: 0xffffff, emissive: 0x3a2400 });
+  const bulbCols = ['#ffcf6a', '#fff2c8', '#ffd27a', '#ff5a4a', '#7ae08a'], T = (w, h, draw) => textTex(w, h, draw), MIN = '"Shippori Mincho B1", serif';
+  const signM = (tex, k = 1.1) => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(k, k, k), toneMapped: false, transparent: true, alphaTest: .4, side: THREE.DoubleSide });
+  // ---------- 列車「聖夜号」（セクター07の駅でも使うので関数にしてある。前が -x 側）
+  stTrain = (parent, px, pz, ry = 0) => {
+    const g = new THREE.Group(); g.position.set(px, 0, pz); g.rotation.y = ry; parent.add(g);
+    const B = shopBuilder(), TZ = 0, side = TZ + 1.31;
+    const light = (x, y, z, col, sc = .22) => { const b = bulb(col, sc); b.position.set(x, y, z); g.add(b); };
+    const halo = (x, y, z, s = 1) => { const h = new THREE.Sprite(haloM); h.position.set(x, y, z); h.scale.setScalar(s); g.add(h); };
+    const plane = (mat, w, h, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
+    const body = shM(0x1f4a3a, { emissive: 0x08140e }), red = redM, roof = shM(0x3a3a44);
+    const wheel = (x, z, r, m = SHM.iron) => B.add(m, new THREE.CylinderGeometry(r, r, .12, 16), x, r + .02, z, 0, Math.PI / 2);
+    // 客車 2両
+    for (const [x0, x1] of [[-3.6, 4.6], [5.0, 13.2]]) {
+      const L = x1 - x0, cx = (x0 + x1) / 2;
+      B.box(body, L, 2.4, 2.6, cx, 1.95, TZ); B.box(red, L + .02, .32, 2.62, cx, 1.18, TZ); B.box(goldP, L + .03, .05, 2.63, cx, 1.38, TZ);
+      const rg = new THREE.CylinderGeometry(1.35, 1.35, L + .1, 20, 1, false, 0, Math.PI); rg.rotateZ(Math.PI / 2); rg.scale(1, .42, 1); B.add(roof, rg, cx, 3.15, TZ);
+      B.box(roofMat, L - .2, .12, 1.4, cx, 3.72, TZ);
+      for (let i = 0; i < 6; i++) { const wx = x0 + 1.4 + i * (L - 2.8) / 5; B.add(upWinM, new THREE.PlaneGeometry(.8, .72), wx, 2.3, side + .01); B.box(goldP, .9, .05, .04, wx, 2.69, side + .02); B.box(goldP, .9, .05, .04, wx, 1.92, side + .02); }
+      for (const dx of [x0 + .55, x1 - .55]) { B.box(shM(0x163628), .8, 2.0, .04, dx, 1.75, side + .01); B.add(SHM.doorGlass, new THREE.PlaneGeometry(.4, .5), dx, 2.35, side + .04); }
+      for (const bx of [x0 + 1.4, x1 - 1.4]) { B.box(SHM.iron, 1.8, .35, 2.2, bx, .55, TZ); for (const dx of [-.55, .55]) for (const s of [-1, 1]) wheel(bx + dx, TZ + s * 1.05, .38); }
+      for (let i = 0; i < 22; i++) { const t = (i + .5) / 22; light(x0 + t * L, 3.0 - Math.sin(t * Math.PI * 4) * .06, side + .12, pick(bulbCols), .2); }
+    }
+    B.box(SHM.iron, .5, 2.0, 2.0, 4.8, 1.9, TZ);
+    const np = T(1024, 96, (c, w, h) => { c.fillStyle = '#163628'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c070'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#ffe2a0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 52px ${MIN}`; c.fillText('聖夜号　HOLY NIGHT EXPRESS', w / 2, h / 2 + 2); });
+    plane(signM(np), 4.2, .4, .5, 1.6, side + .03);
+    // 機関車
+    B.box(SHM.iron, 7.2, .4, 2.3, -7.6, .75, TZ);
+    const boiler = new THREE.CylinderGeometry(.98, .98, 4.6, 20); boiler.rotateZ(Math.PI / 2); B.add(red, boiler, -8.9, 1.95, TZ);
+    for (const x of [-10.6, -9.2, -7.8]) { const bd = new THREE.CylinderGeometry(1.0, 1.0, .1, 20); bd.rotateZ(Math.PI / 2); B.add(goldP, bd, x, 1.95, TZ); }
+    const sb = new THREE.CylinderGeometry(1.0, 1.0, .6, 20); sb.rotateZ(Math.PI / 2); B.add(SHM.iron, sb, -11.4, 1.95, TZ);
+    B.add(SHM.iron, new THREE.CylinderGeometry(.3, .24, 1.1, 12), -10.6, 3.3, TZ); B.add(goldP, new THREE.CylinderGeometry(.34, .34, .1, 12), -10.6, 3.85, TZ); B.add(roofMat, new THREE.CylinderGeometry(.3, .3, .06, 12), -10.6, 3.92, TZ);
+    B.add(goldP, new THREE.SphereGeometry(.4, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), -8.6, 2.85, TZ);
+    B.box(body, 2.4, 2.5, 2.6, -5.4, 2.25, TZ); B.box(roof, 2.8, .16, 2.9, -5.4, 3.58, TZ); B.box(roofMat, 2.6, .12, 2.6, -5.4, 3.7, TZ);
+    B.add(upWinM, new THREE.PlaneGeometry(.9, .8), -5.4, 2.6, side + .01); B.box(goldP, 2.42, .06, 2.62, -5.4, 1.4, TZ);
+    for (const [x, r] of [[-9.8, .62], [-8.35, .62], [-6.9, .62]]) for (const s of [-1, 1]) wheel(x, TZ + s * 1.05, r, SHM.red);
+    for (const s of [-1, 1]) wheel(-11.2, TZ + s * 1.0, .35);
+    const cc = new THREE.CylinderGeometry(.02, 1.1, .9, 4, 1); cc.rotateZ(Math.PI / 2); B.add(SHM.red, cc, -12.15, .55, TZ, Math.PI / 4);
+    B.box(SHM.glow, .2, .42, .42, -11.85, 2.95, TZ); halo(-12.0, 2.95, TZ, 1.6);
+    B.add(SHM.green, new THREE.TorusGeometry(.42, .12, 6, 18), -11.72, 1.95, TZ, Math.PI / 2); B.add(SHM.red, new THREE.SphereGeometry(.12, 8, 6), -11.8, 1.5, TZ);
+    for (let i = 0; i < 14; i++) { const t = (i + .5) / 14; light(-11.6 + t * 4.4, 3.0 - Math.sin(t * Math.PI) * .2, side - .25, pick(bulbCols), .2); }
+    B.flush(g, () => false); return g;
+  };
+}
+if (!STN2) {
   const B = shopBuilder(), gx = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz);
   const light = (x, y, z, col, sc = .22) => { const b = bulb(col, sc); b.position.set(x, y, z); scene.add(b); };
   const halo = (x, y, z, s = 1) => { const h = new THREE.Sprite(haloM); h.position.set(x, y, z); h.scale.setScalar(s); scene.add(h); };
@@ -2884,46 +2934,6 @@ let stTick = () => {}, ST_INTERACT = [], stTipI = 0, stTrain = null;
     for (const z of [-98.5, -100.1]) B.box(SHM.metal, HX * 2 + 1.4, .1, .08, 0, .07, z);
     for (let x = -HX - .5; x < HX + .6; x += .6) B.box(SHM.woodD, .2, .05, 2.4, x, .03, -99.3);
   }
-  // ---------- 列車「聖夜号」（セクター07の駅でも使うので関数にしてある。前が -x 側）
-  stTrain = (parent, px, pz, ry = 0) => {
-    const g = new THREE.Group(); g.position.set(px, 0, pz); g.rotation.y = ry; parent.add(g);
-    const B = shopBuilder(), TZ = 0, side = TZ + 1.31;
-    const light = (x, y, z, col, sc = .22) => { const b = bulb(col, sc); b.position.set(x, y, z); g.add(b); };
-    const halo = (x, y, z, s = 1) => { const h = new THREE.Sprite(haloM); h.position.set(x, y, z); h.scale.setScalar(s); g.add(h); };
-    const plane = (mat, w, h, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
-    const body = shM(0x1f4a3a, { emissive: 0x08140e }), red = redM, roof = shM(0x3a3a44);
-    const wheel = (x, z, r, m = SHM.iron) => B.add(m, new THREE.CylinderGeometry(r, r, .12, 16), x, r + .02, z, 0, Math.PI / 2);
-    // 客車 2両
-    for (const [x0, x1] of [[-3.6, 4.6], [5.0, 13.2]]) {
-      const L = x1 - x0, cx = (x0 + x1) / 2;
-      B.box(body, L, 2.4, 2.6, cx, 1.95, TZ); B.box(red, L + .02, .32, 2.62, cx, 1.18, TZ); B.box(goldP, L + .03, .05, 2.63, cx, 1.38, TZ);
-      const rg = new THREE.CylinderGeometry(1.35, 1.35, L + .1, 20, 1, false, 0, Math.PI); rg.rotateZ(Math.PI / 2); rg.scale(1, .42, 1); B.add(roof, rg, cx, 3.15, TZ);
-      B.box(roofMat, L - .2, .12, 1.4, cx, 3.72, TZ);
-      for (let i = 0; i < 6; i++) { const wx = x0 + 1.4 + i * (L - 2.8) / 5; B.add(upWinM, new THREE.PlaneGeometry(.8, .72), wx, 2.3, side + .01); B.box(goldP, .9, .05, .04, wx, 2.69, side + .02); B.box(goldP, .9, .05, .04, wx, 1.92, side + .02); }
-      for (const dx of [x0 + .55, x1 - .55]) { B.box(shM(0x163628), .8, 2.0, .04, dx, 1.75, side + .01); B.add(SHM.doorGlass, new THREE.PlaneGeometry(.4, .5), dx, 2.35, side + .04); }
-      for (const bx of [x0 + 1.4, x1 - 1.4]) { B.box(SHM.iron, 1.8, .35, 2.2, bx, .55, TZ); for (const dx of [-.55, .55]) for (const s of [-1, 1]) wheel(bx + dx, TZ + s * 1.05, .38); }
-      for (let i = 0; i < 22; i++) { const t = (i + .5) / 22; light(x0 + t * L, 3.0 - Math.sin(t * Math.PI * 4) * .06, side + .12, pick(bulbCols), .2); }
-    }
-    B.box(SHM.iron, .5, 2.0, 2.0, 4.8, 1.9, TZ);
-    const np = T(1024, 96, (c, w, h) => { c.fillStyle = '#163628'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c070'; c.lineWidth = 4; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#ffe2a0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 52px ${MIN}`; c.fillText('聖夜号　HOLY NIGHT EXPRESS', w / 2, h / 2 + 2); });
-    plane(signM(np), 4.2, .4, .5, 1.6, side + .03);
-    // 機関車
-    B.box(SHM.iron, 7.2, .4, 2.3, -7.6, .75, TZ);
-    const boiler = new THREE.CylinderGeometry(.98, .98, 4.6, 20); boiler.rotateZ(Math.PI / 2); B.add(red, boiler, -8.9, 1.95, TZ);
-    for (const x of [-10.6, -9.2, -7.8]) { const bd = new THREE.CylinderGeometry(1.0, 1.0, .1, 20); bd.rotateZ(Math.PI / 2); B.add(goldP, bd, x, 1.95, TZ); }
-    const sb = new THREE.CylinderGeometry(1.0, 1.0, .6, 20); sb.rotateZ(Math.PI / 2); B.add(SHM.iron, sb, -11.4, 1.95, TZ);
-    B.add(SHM.iron, new THREE.CylinderGeometry(.3, .24, 1.1, 12), -10.6, 3.3, TZ); B.add(goldP, new THREE.CylinderGeometry(.34, .34, .1, 12), -10.6, 3.85, TZ); B.add(roofMat, new THREE.CylinderGeometry(.3, .3, .06, 12), -10.6, 3.92, TZ);
-    B.add(goldP, new THREE.SphereGeometry(.4, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), -8.6, 2.85, TZ);
-    B.box(body, 2.4, 2.5, 2.6, -5.4, 2.25, TZ); B.box(roof, 2.8, .16, 2.9, -5.4, 3.58, TZ); B.box(roofMat, 2.6, .12, 2.6, -5.4, 3.7, TZ);
-    B.add(upWinM, new THREE.PlaneGeometry(.9, .8), -5.4, 2.6, side + .01); B.box(goldP, 2.42, .06, 2.62, -5.4, 1.4, TZ);
-    for (const [x, r] of [[-9.8, .62], [-8.35, .62], [-6.9, .62]]) for (const s of [-1, 1]) wheel(x, TZ + s * 1.05, r, SHM.red);
-    for (const s of [-1, 1]) wheel(-11.2, TZ + s * 1.0, .35);
-    const cc = new THREE.CylinderGeometry(.02, 1.1, .9, 4, 1); cc.rotateZ(Math.PI / 2); B.add(SHM.red, cc, -12.15, .55, TZ, Math.PI / 4);
-    B.box(SHM.glow, .2, .42, .42, -11.85, 2.95, TZ); halo(-12.0, 2.95, TZ, 1.6);
-    B.add(SHM.green, new THREE.TorusGeometry(.42, .12, 6, 18), -11.72, 1.95, TZ, Math.PI / 2); B.add(SHM.red, new THREE.SphereGeometry(.12, 8, 6), -11.8, 1.5, TZ);
-    for (let i = 0; i < 14; i++) { const t = (i + .5) / 14; light(-11.6 + t * 4.4, 3.0 - Math.sin(t * Math.PI) * .2, side - .25, pick(bulbCols), .2); }
-    B.flush(g, () => false); return g;
-  };
   stTrain(scene, 0, -99.3);
 
   // ---------- 明かり・描く・針を動かす
@@ -2950,7 +2960,7 @@ let stTick = () => {}, ST_INTERACT = [], stTipI = 0, stTrain = null;
       netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
     { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
     { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
-    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261204220040', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261204235841', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
   ];
   function stPhoto() {
     const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
@@ -2964,6 +2974,1423 @@ let stTick = () => {}, ST_INTERACT = [], stTipI = 0, stTrain = null;
   }
 }
 function setCam(y, p, d) { camYaw = y; camPitch = p; camDist = d; camInit = false; }
+
+/* =====================================================================
+   ノエルベルク中央駅：電車の運行時刻（全プレイヤー共通）
+   ・時刻は「サーバーの時刻」を基準にする（端末の時計をずらしても変わらない／再読み込みでも同じ）
+     stSetServerTime(サーバーの時刻ms, 往復にかかったms) で端末とのずれを覚え、stNow() で今のサーバー時刻を返す
+     サーバーの時刻がまだ届いていない間は、端末の時計を使う（stClock.synced が false）
+   ・電車は「到着時刻」が interval 秒ごと（offset 秒ずらし）に来る。1回の流れ：
+       接近（approach 秒前から）→ 到着・停車（dwell 秒）→ 発車して出ていく（leave 秒）
+       停車中：到着の doorOpen 秒後にドアが開き、発車の doorClose 秒前にドアが閉まる。発車の melody 秒前に発車メロディー
+       発車予告：発車の warn 秒前（停車より前から鳴らす案内）
+   ・ここは計算だけ（画面・音・Three.js には触らない）。walk には apply_*.py で rd('station_time.js') して入れる
+   ・node のテスト：node tools/_miko_patch/test_station_time.mjs
+   ===================================================================== */
+const STATION_CFG = {
+  interval: 300,      // 運行間隔（秒）：現実時間で5分
+  dwell: 30,          // 停車時間（秒）
+  approach: 20,       // 到着の何秒前から「接近」（走ってくる電車が見え、接近放送が流れる）
+  leave: 12,          // 発車してからホームを出きるまで（秒）
+  warn: 60,           // 発車予告：発車の何秒前
+  doorOpen: 2,        // 停車してからドアが開くまで（秒）
+  doorClose: 5,       // 発車の何秒前にドアが閉まるか（閉まったら乗れない）
+  melody: 13,         // 発車の何秒前に発車メロディー（station_melody 7.4秒／xmas 8.0秒：ドアが閉まる5秒前までに鳴り終わる）
+  tz: 9,              // 掲示板の時刻の時差（日本時間）
+  // 番線ごとの電車。offset：到着時刻を何秒ずらすか。enabled: false の番線は掲示板に「準備中」と出す
+  lines: [
+    { track: 1, type: '快速', typeEn: 'RAPID', name: '聖夜号', dest: 'セクター07', destEn: 'SECTOR-07', area: 'cyber', offset: 0, enabled: true },
+    { track: 2, type: '普通', typeEn: 'LOCAL', name: '', dest: '準備中', destEn: 'COMING SOON', area: null, offset: 150, enabled: false },
+  ],
+};
+
+// ---- サーバー時刻
+const stClock = { off: 0, synced: false, rtt: Infinity };
+// サーバーの時刻を受け取る。往復時間（rtt）が短い返事ほど信用する（前より遅い返事は捨てる。ただし5分たったら取り直す）
+function stSetServerTime(serverMs, rttMs = 0, localNow = Date.now()) {
+  if (typeof serverMs !== 'number' || !isFinite(serverMs) || serverMs < 1.6e12) return false;
+  const rtt = Math.max(0, Number(rttMs) || 0);
+  const stale = !stClock.at || localNow - stClock.at > 300000;
+  if (stClock.synced && rtt > stClock.rtt * 1.5 && !stale) return false;
+  stClock.off = serverMs + rtt / 2 - localNow; stClock.rtt = rtt; stClock.synced = true; stClock.at = localNow;
+  return true;
+}
+const stNow = (localNow = Date.now()) => localNow + stClock.off;
+
+// ---- 1本の番線の今の状態
+// 返り値 { phase, line, arriveAt, departAt, leaveAt, nextArriveAt, nextDepartAt, toDepart, toArrive, canBoard, doorsOpen, warned }
+//   phase：'none'（電車がいない）／'approach'（接近中）／'stop'（停車中）／'leave'（発車して出ていく途中）
+//   時刻はすべてサーバー時刻の ms。toDepart / toArrive は秒（次の発車・到着まで）
+function stLineState(line, now = stNow(), cfg = STATION_CFG) {
+  const I = cfg.interval * 1000, off = (line.offset || 0) * 1000;
+  // いちばん近い「これから発車する（または発車して出ていく途中の）」便の到着時刻
+  let arrive = Math.floor((now - off) / I) * I + off;          // now 以前で最後の到着
+  if (now >= arrive + (cfg.dwell + cfg.leave) * 1000) arrive += I;  // 出ていき終わっていたら次の便
+  const depart = arrive + cfg.dwell * 1000, leaveEnd = depart + cfg.leave * 1000;
+  let phase = 'none';
+  if (!line.enabled) phase = 'none';
+  else if (now >= depart && now < leaveEnd) phase = 'leave';
+  else if (now >= arrive && now < depart) phase = 'stop';
+  else if (now >= arrive - cfg.approach * 1000 && now < arrive) phase = 'approach';
+  const nextDepart = now < depart ? depart : depart + I;
+  const nextArrive = now < arrive ? arrive : arrive + I;
+  const doorsOpen = phase === 'stop' && now >= arrive + cfg.doorOpen * 1000 && now < depart - cfg.doorClose * 1000;
+  return {
+    phase, line, arriveAt: arrive, departAt: depart, leaveAt: leaveEnd,
+    nextArriveAt: nextArrive, nextDepartAt: nextDepart,
+    toDepart: Math.max(0, (nextDepart - now) / 1000), toArrive: Math.max(0, (nextArrive - now) / 1000),
+    doorsOpen, canBoard: doorsOpen,
+    warned: !!line.enabled && nextDepart - now <= cfg.warn * 1000,
+  };
+}
+const stAll = (now = stNow(), cfg = STATION_CFG) => cfg.lines.map(l => stLineState(l, now, cfg));
+
+// ---- 前のフレームから今までに起きたこと（音・放送・ドアの動きのきっかけ）
+// 返り値 [{ k, line, at }]。k：'warn'（発車予告）'approach'（接近）'arrive'（到着）'open'（ドアが開く）'melody'（発車メロディー）'close'（ドアが閉まる）'depart'（発車）'gone'（出ていき終わり）
+// 再読み込み直後などで間が空きすぎたとき（> maxGap 秒）は、古い出来事を鳴らさない
+function stEvents(prev, now, cfg = STATION_CFG, maxGap = 5) {
+  const out = [];
+  if (!(now > prev)) return out;
+  if (now - prev > maxGap * 1000) prev = now - maxGap * 1000;
+  const I = cfg.interval * 1000;
+  for (const line of cfg.lines) {
+    if (!line.enabled) continue;
+    const off = (line.offset || 0) * 1000, d = cfg.dwell * 1000;
+    const marks = [['warn', d - cfg.warn * 1000], ['approach', -cfg.approach * 1000], ['arrive', 0], ['open', cfg.doorOpen * 1000],
+      ['melody', d - cfg.melody * 1000], ['close', d - cfg.doorClose * 1000], ['depart', d], ['gone', d + cfg.leave * 1000]];
+    for (const [k, rel] of marks) {
+      // prev < arrive + rel <= now となる arrive（= off + n*I）を探す
+      let n = Math.floor((prev - rel - off) / I) + 1;
+      for (let t = off + n * I + rel; t <= now; n++, t = off + n * I + rel) if (t > prev) out.push({ k, line, at: t });
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+// ---- 電光掲示板の行：発車の早い順に count 本
+// 返り値 [{ track, type, typeEn, dest, destEn, time:'HH:MM', departAt, toDepart, state }]
+//   state：'stop'（停車中）／'approach'（接近）／'soon'（まもなく：warn 以内）／''（それ以外）
+function stBoard(now = stNow(), cfg = STATION_CFG, count = 4) {
+  const rows = [], I = cfg.interval * 1000;
+  for (const line of cfg.lines) {
+    if (!line.enabled) continue;
+    const s = stLineState(line, now, cfg);
+    // 出ていく途中の便は掲示板から消す（次の便から）
+    let dep = s.phase === 'leave' ? s.departAt + I : s.nextDepartAt;
+    for (let k = 0; k < count; k++, dep += I) {
+      const first = k === 0, st = first && s.phase === 'stop' ? 'stop' : first && s.phase === 'approach' ? 'approach' : first && dep - now <= cfg.warn * 1000 ? 'soon' : '';
+      rows.push({ track: line.track, type: line.type, typeEn: line.typeEn, name: line.name, dest: line.dest, destEn: line.destEn, time: stClockText(dep, cfg), departAt: dep, toDepart: Math.max(0, (dep - now) / 1000), state: st });
+    }
+  }
+  return rows.sort((a, b) => a.departAt - b.departAt).slice(0, count);
+}
+// 時刻の文字（日本時間）。sec を付けると HH:MM:SS
+function stClockText(ms, cfg = STATION_CFG, sec = false) {
+  const d = new Date(ms + cfg.tz * 3600000), p = n => String(n).padStart(2, '0');
+  return p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + (sec ? ':' + p(d.getUTCSeconds()) : '');
+}
+// 残り時間の文字（例：4分05秒／まもなく）
+const stLeftText = s => s <= 0 ? 'まもなく' : s < 60 ? Math.ceil(s) + '秒' : Math.floor(s / 60) + '分' + String(Math.floor(s % 60)).padStart(2, '0') + '秒';
+
+/* =====================================================================
+   ノエルベルク中央駅（3層版・フェーズ1）  ※手元（localhost）だけで動く。公開版は今の駅（station.js）のまま
+   B1  地下自由通路：中央口（改札外コンコースの右の階段）⇔ 北口（駅の奥）。改札を通らない
+   1F  駅前広場 → 改札外コンコース（お店・大時計・顔はめ・案内所・券売機・ロッカー）→ 中央改札 → 改札内（階段で2Fへ）
+   2F  1番線・島式ホーム・2番線（高架。線路は建物の外まで続く）
+   高さ：プレイヤーは player.pos.y を持つ。今いる階は S2.fl（-1/0/1）、階段の上なら S2.st（S2ST の番号）
+   当たり判定は階ごとに s2Inside で持つ（グローバルの colliders/boxes には入れない）
+   tools/_miko_patch/apply_station.py が walk.html に入れる
+   ===================================================================== */
+const S2Y = [-4, 0, 5.6], s2y = f => S2Y[f + 1];          // 各階の床の高さ（B1・1F・2F）
+const S2C = {
+  hx: 13, z0: -69.25, gate: -87, back: -104.4,             // 建物（1F）：幅 ±13、入口 z0、改札、奥の壁
+  slab: [4.0, 4.6],                                        // 2F の床（下面・上面）。ホームは上面から +1.0
+  plat: { x: 16.5, z0: -93.4, z1: -100.6 },               // 島式ホーム（x 方向に長い）
+  trk: [-91.8, -102.2],                                    // 1番線・2番線の線路の中心 z（あとで足すときはここと S2_LINES に）
+  viaduct: 60,                                             // 高架を x ±何 m まで描くか
+  b1: { x0: 6.8, x1: 13.0, ceil: -0.6 },                   // 地下自由通路
+};
+// 階段（ax：上り下りの向きの軸、b：下の端、t：上の端、fb/ft：下の階・上の階）。エスカレーター・エレベーターを足すときもここに
+const S2ST = [
+  { id: 'upL', x0: -11.2, x1: -2.2, z0: -98.2, z1: -95.8, ax: 'x', b: -2.2, t: -11.2, fb: 0, ft: 1 },
+  { id: 'upR', x0: 2.2, x1: 11.2, z0: -98.2, z1: -95.8, ax: 'x', b: 2.2, t: 11.2, fb: 0, ft: 1 },
+  { id: 'b1C', x0: 10.25, x1: 12.55, z0: -77.6, z1: -71, ax: 'z', b: -77.6, t: -71, fb: -1, ft: 0 },
+  { id: 'b1N', x0: 10.25, x1: 12.55, z0: -112.4, z1: -105.8, ax: 'z', b: -105.8, t: -112.4, fb: -1, ft: 0 },
+];
+const S2 = { fl: 0, st: -1, label: '' };
+// 各階の歩ける所 [x0, x1, z0, z1]（壁からの余白込み）
+const S2WALK = {
+  0: [[-8.6, 8.6, -68, -61.8], [-2.55, 2.55, -69.4, -67.9], [-12.55, 12.55, -103.95, -69.25], [3.6, 18.4, -123.4, -112.35]],
+  1: [[-S2C.plat.x, S2C.plat.x, S2C.plat.z1 + .45, S2C.plat.z0 - .45]],
+  [-1]: [[7.25, 12.55, -105.8, -77.6], [-5.55, 7.3, -96.55, -92.45]],
+};
+const S2COL = { 0: [], 1: [], [-1]: [] }, S2BOX = { 0: [], 1: [], [-1]: [] }, S2HOLE = { 0: [], 1: [], [-1]: [] };
+for (const s of S2ST) for (const f of [s.fb, s.ft]) {      // 階段の穴（その階の端の側だけは開けておく）
+  const end = f === s.fb ? s.b : s.t, m = .3, h = [s.x0 - m, s.x1 + m, s.z0 - m, s.z1 + m];
+  if (s.ax === 'x') { if (end === s.x0) h[0] = s.x0; else h[1] = s.x1; } else { if (end === s.z0) h[2] = s.z0; else h[3] = s.z1; }
+  S2HOLE[f].push(h);
+}
+const s2in = (r, x, z) => x > r[0] && x < r[1] && z > r[2] && z < r[3];
+const s2prog = (s, x, z) => ((s.ax === 'x' ? x : z) - s.b) / (s.t - s.b);
+const s2side = (s, x, z) => s.ax === 'x' ? z >= s.z0 && z <= s.z1 : x >= s.x0 && x <= s.x1;
+function s2Walk(f, x, z, skip) {
+  if (!S2WALK[f].some(r => s2in(r, x, z)) || S2HOLE[f].some(r => s2in(r, x, z))) return false;
+  for (const c of S2COL[f]) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + .25) ** 2) return false;
+  for (const b of S2BOX[f]) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx) < b.hw + .25 && Math.abs(dz) < b.hd + .25) return false; }
+  if (f === 0) {   // 1F は街の当たり判定（街灯など）も見る
+    for (const c of colliders) if (!(skip && skip.has(c)) && (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + .25) ** 2) return false;
+  }
+  return true;
+}
+// inside() から呼ぶ（駅の範囲でなければ null）
+function s2Inside(x, z, skip) {
+  if (z > -61.8 && player.pos.z > -61.8) return null;
+  if (z > -61.8) return null;
+  if (S2.st >= 0) {
+    const s = S2ST[S2.st]; if (!s2side(s, x, z)) return false;
+    const k = s2prog(s, x, z); if (k >= 0 && k <= 1) return true;
+    return s2Walk(k > 1 ? s.ft : s.fb, x, z, skip);
+  }
+  const f = S2.fl;
+  for (const s of S2ST) {
+    if ((s.fb !== f && s.ft !== f) || !s2side(s, x, z)) continue;
+    const k = s2prog(s, x, z); if (k < 0 || k > 1) continue;
+    return s.fb === f ? k < .12 : k > .88;                 // 階段には端からだけ入れる
+  }
+  return s2Walk(f, x, z, skip);
+}
+// 動いたあと：階段に乗った／降りた、高さ
+function s2Update() {
+  const p = player.pos;
+  if (p.z > -61.8) { S2.st = -1; S2.fl = 0; p.y = 0; return; }
+  if (S2.st >= 0) {
+    const s = S2ST[S2.st], k = s2prog(s, p.x, p.z);
+    if (!s2side(s, p.x, p.z) || k < -.5 || k > 1.5) { S2.st = -1; S2.fl = 99; }      // ワープなどで階段から離れた：下で高さから選び直す
+    else if (k > 1) { S2.fl = s.ft; S2.st = -1; } else if (k < 0) { S2.fl = s.fb; S2.st = -1; }
+  } else {
+    S2ST.some((s, i) => { if ((s.fb === S2.fl || s.ft === S2.fl) && s2side(s, p.x, p.z)) { const k = s2prog(s, p.x, p.z); if (k >= 0 && k <= 1) { S2.st = i; return true; } } return false; });
+  }
+  if (S2.st >= 0) { const s = S2ST[S2.st], k = THREE.MathUtils.clamp(s2prog(s, p.x, p.z), 0, 1); p.y = s2y(s.fb) + (s2y(s.ft) - s2y(s.fb)) * k; return; }
+  if (S2.fl === 99 || Math.abs(p.y - s2y(S2.fl)) > .6) {                    // 別の仕組みで動かされた（ワープなど）：高さに近い階に合わせる
+    const fs = [-1, 0, 1].sort((a, b) => Math.abs(s2y(a) - p.y) - Math.abs(s2y(b) - p.y));
+    S2.fl = fs.find(f => s2Walk(f, p.x, p.z)) ?? 0;
+  }
+  p.y = s2y(S2.fl);
+}
+const s2NoFight = () => player.pos.z < -61.8 && (S2.st >= 0 || S2.fl !== 0);     // 2F・B1・階段では技を出さない
+// カメラが入ってよい所（駅の外なら null：いつもの判定）
+function s2Cam(p) {
+  if (player.pos.z > -61.8 || p.z > -62) return null;
+  const ok = f => {
+    if (f === 0) {
+      if (p.y < .1) return false;
+      if (p.z > -68.2) return Math.abs(p.x) < 13.5 && p.y < 40;
+      if (Math.abs(p.x) < 2.8 && p.z > -69.6) return p.y < 5;
+      if (p.z > -86.8 && p.z < -69.3) { if (Math.abs(p.x) < 9.8) return p.y < 6.6 + Math.sqrt(100 - p.x * p.x) * .95; return Math.abs(p.x) < 12.8 && p.y < 3.9; }
+      if (p.z > -104.2 && p.z <= -86.8) return Math.abs(p.x) < 12.8 && p.y < 3.8;
+      return p.x > 3 && p.x < 19 && p.z < -112.2 && p.z > -130 && p.y < 40;
+    }
+    if (f === 1) {
+      if (p.y < 4.75 || Math.abs(p.x) > S2C.viaduct || p.z > -89.6 || p.z < -104.2) return false;
+      if (Math.abs(p.x) < 13.6 && p.z < S2C.trk[0] + 1.5 && p.z > S2C.trk[0] - 1.5 && p.y < S2C.slab[1] + 4.0) return false;   // 停車中の列車の中
+      if (Math.abs(p.x) < 1.75 && p.z < -95.2 && p.z > -98.8 && p.y < S2Y[2] + 3.0) return false;   // 待合室の中
+      return Math.abs(p.x) < 17.2 && p.z < -92.8 && p.z > -101.2 ? p.y < 8.9 : p.y < 30;
+    }
+    if (p.y < -3.9 || p.y > S2C.b1.ceil - .25) return false;
+    return (p.x > 6.85 && p.x < 12.95 && p.z < -77.4 && p.z > -105.9) || (p.x > -5.95 && p.x < 6.9 && p.z < -92.05 && p.z > -96.95);
+  };
+  if (S2.st >= 0) {
+    const s = S2ST[S2.st];
+    if (p.x > s.x0 - .1 && p.x < s.x1 + .1 && p.z > s.z0 - .1 && p.z < s.z1 + .1 && p.y > Math.min(s2y(s.fb), s2y(s.ft)) + .1 && p.y < s2y(s.ft) + (s.ft === 1 ? 3.3 : 3.4)) return true;
+    return ok(s.fb) || ok(s.ft);
+  }
+  return ok(S2.fl);
+}
+// 屋根の下（雪を降らせない）
+const s2Roof = (x, z) => (z < -68.5 && z > -104.8 && Math.abs(x) < 13.8) || (z < -92.8 && z > -101.2 && Math.abs(x) < 17.4) || (x > 9.6 && x < 13.6 && z < -104 && z > -112.6);
+// 今いる場所の名前
+function s2Place() {
+  const p = player.pos;
+  if (S2.st >= 0) return '階段';
+  if (S2.fl === 1) return '2F ホーム';
+  if (S2.fl === -1) return 'B1 地下通路';
+  if (p.z < -112) return '1F 北口';
+  if (p.z < S2C.gate) return '1F 改札内';
+  if (p.z < -68.5) return '1F 改札外';
+  return '駅前';
+}
+
+// ---- ミニマップ（今いる階を描く）
+function s2Map(mg, S) {
+  const R = (x0, x1, z0, z1, c) => { mg.fillStyle = c; mg.fillRect(x0 * S, z0 * S, (x1 - x0) * S, (z1 - z0) * S); };
+  const f = S2.st >= 0 ? (player.pos.y > 2.8 ? 1 : player.pos.y < -2 ? -1 : 0) : S2.fl, road = 'rgba(190,215,255,.9)';
+  R(-3, 3, Z_END, -61.8, road); R(-8.6, 8.6, -68, -61.8, road);
+  R(-13.6, 13.6, -69.3, -68, '#e8dcc4');
+  if (f === 0) {
+    R(-13, 13, S2C.back, -69, '#d8ccb4'); R(3.2, 18.8, -123.8, -112.4, road); R(9.6, 13.6, -112.4, S2C.back, '#c8bca4');
+    R(-13, 13, S2C.gate - .15, S2C.gate + .15, '#14204e');
+    mg.fillStyle = '#e8b84a'; mg.beginPath(); mg.arc(0, -79.5 * S, 1.3 * S, 0, 7); mg.fill();
+    for (const s of S2ST) R(s.x0, s.x1, s.z0, s.z1, s.ft === 1 ? '#7a8ab8' : '#6aa0c8');
+  } else if (f === 1) {
+    R(-13, 13, S2C.back, -69, 'rgba(120,110,100,.45)');
+    R(-S2C.viaduct, S2C.viaduct, -104.2, -89.6, '#4a4a58');
+    for (const z of S2C.trk) R(-S2C.viaduct, S2C.viaduct, z - .9, z + .9, '#2f3a4a');
+    R(-S2C.plat.x, S2C.plat.x, S2C.plat.z1, S2C.plat.z0, '#e0e4ee');
+    for (const s of S2ST) if (s.ft === 1) R(s.x0, s.x1, s.z0, s.z1, '#7a8ab8');
+  } else {
+    R(-13, 13, S2C.back, -69, 'rgba(120,110,100,.35)');
+    R(S2C.b1.x0, S2C.b1.x1, -105.8, -77.6, '#cfd8e8'); R(-6, 6.8, -97, -92, '#b8c4d8');
+    for (const s of S2ST) if (s.fb === -1) R(s.x0, s.x1, s.z0, s.z1, '#6aa0c8');
+  }
+  mg.save(); mg.setTransform(1, 0, 0, 1, 0, 0); mg.fillStyle = 'rgba(10,16,40,.8)'; mg.fillRect(6, 6, 40, 22); mg.fillStyle = '#ffd27a'; mg.font = '900 15px sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+  mg.fillText(f === 1 ? '2F' : f === -1 ? 'B1' : '1F', 26, 18); mg.restore();
+}
+
+// ---- 季節とイベント（フェーズ4）：この表を書きかえるだけで、飾り・発車メロディ・構内の音・お土産の限定品・顔はめパネル・案内の一言が変わる
+// 駅の建物は作り直さない（飾りは季節ごとの別の入れ物で、いまの季節のぶんだけ作る）。季節はサーバーの時刻（stNow）の月で決める
+// 手元では ?season=spring|summer|autumn|winter と ?event=xmas|halloween|none で試せる。音のファイルは lobby/sfx/ に足して名前を書く
+const S2SEASON = {
+  spring: { name: '春', months: [3, 4, 5], melody: 'station_melody', amb: 'station_amb', greet: '春のノエルベルクへ、ようこそ', tab: '春限定',
+    goods: [
+      { id: 'st_sp_globe', pic: '🌸', name: 'スノードーム〈花吹雪〉', price: 3000, hot: '春限定', desc: 'ふると雪のかわりに桜の花びらが舞う、春だけのスノードーム。', line: 'ふると桜が舞うと……。きれかね。' },
+      { id: 'st_sp_mochi', pic: '🍡', name: 'ノエルベルク桜餅', price: 680, desc: '雪のように白い道明寺に、桜の葉の香り。駅でしか買えない春の味。', line: '桜の葉っぱの匂い……春やねえ。' },
+      { id: 'st_sp_card', pic: '💮', name: '桜色の絵はがきセット', price: 600, desc: '桜に包まれたグラン・ノエルと中央駅。4枚入り。', line: '誰に送ろうかな。' },
+    ] },
+  summer: { name: '夏', months: [6, 7, 8], melody: 'station_melody', amb: 'station_amb', greet: '夏のノエルベルクへ、ようこそ', tab: '夏限定',
+    goods: [
+      { id: 'st_su_furin', pic: '🎐', name: '聖夜号の風鈴', price: 1800, hot: '夏限定', desc: 'ガラスに小さな聖夜号が描かれた風鈴。りん、と涼しい音がする。', line: 'りーんって……。涼しか音。' },
+      { id: 'st_su_ramune', pic: '🫧', name: 'ラムネ〈雪どけ〉', price: 300, desc: 'ノエルベルクの雪どけ水でつくったラムネ。ビー玉の音も涼しい。', line: 'しゅわしゅわ……！ 冷たかぁ。' },
+      { id: 'st_su_towel', pic: '🐟', name: '金魚柄の手ぬぐい', price: 900, desc: '赤い金魚が泳ぐ夏の手ぬぐい。夏祭りのお供に。', line: '金魚、かわいかね。' },
+    ] },
+  autumn: { name: '秋', months: [9, 10, 11], melody: 'station_melody', amb: 'station_amb', greet: '秋のノエルベルクへ、ようこそ', tab: '秋限定',
+    goods: [
+      { id: 'st_au_shiori', pic: '🍁', name: '紅葉のしおり', price: 400, hot: '秋限定', desc: '駅前の紅葉を押し葉にしたしおり。ひとつずつ色がちがう。', line: '本に挟んどこ。' },
+      { id: 'st_au_tart', pic: '🥧', name: 'かぼちゃのタルト缶', price: 1600, desc: 'ほくほくのかぼちゃを焼きこんだタルト。缶には落ち葉の街並み。', line: 'かぼちゃ、甘か匂い……。' },
+      { id: 'st_au_tea', pic: '🍂', name: '焼き栗の紅茶', price: 900, desc: '焼き栗の香りをつけた紅茶。冷えてきた夕方に。', line: 'あったまるね。' },
+    ] },
+  winter: { name: '冬', months: [12, 1, 2], melody: 'station_melody', amb: 'station_amb', greet: '冬のノエルベルクへ、ようこそ', tab: '冬限定',
+    goods: [
+      { id: 'st_wi_candle', pic: '❄', name: '雪の結晶のキャンドル', price: 1400, hot: '冬限定', desc: '火をともすと、壁に雪の結晶の影が映るキャンドル。', line: '壁に結晶が映ると……。' },
+      { id: 'st_wi_mitten', pic: '🧤', name: 'ノエルベルクの手袋', price: 1800, desc: 'トナカイ柄の毛糸の手袋。ふわふわで、指先まであったかい。', line: 'ふわふわ……。手、あったか。' },
+    ] },
+};
+const S2EVENT = {
+  xmas: { name: 'クリスマス', from: [12, 1], to: [12, 25], melody: 'station_melody_xmas', greet: 'メリークリスマス', tab: 'クリスマス限定',
+    goods: [
+      { id: 'st_ev_orn', pic: '🚂', name: '聖夜号オーナメント', price: 1200, hot: 'クリスマス限定', desc: 'ツリーに飾れる、金色の小さな聖夜号。', line: 'ツリーにつけよ。' },
+    ] },
+  halloween: { name: 'ハロウィン', from: [10, 1], to: [10, 31], melody: null, greet: 'ハッピーハロウィン', tab: 'ハロウィン限定',
+    goods: [
+      { id: 'st_ev_ghost', pic: '👻', name: 'おばけクッキー', price: 800, hot: 'ハロウィン限定', desc: 'しろいおばけと、かぼちゃのクッキー。こわくない。', line: 'おばけ、かわいかね。' },
+    ] },
+};
+const S2Q = new URLSearchParams(location.search);
+function s2SeasonKey(t) {
+  const q = S2Q.get('season'); if (q && S2SEASON[q]) return q;
+  const m = new Date(t).getMonth() + 1; return Object.keys(S2SEASON).find(k => S2SEASON[k].months.includes(m)) || 'winter';
+}
+function s2EventKey(t) {
+  const q = S2Q.get('event'); if (q === 'none') return null; if (q && S2EVENT[q]) return q;
+  const d = new Date(t), md = (d.getMonth() + 1) * 100 + d.getDate();
+  return Object.keys(S2EVENT).find(k => { const e = S2EVENT[k], a = e.from[0] * 100 + e.from[1], b = e.to[0] * 100 + e.to[1]; return a <= b ? md >= a && md <= b : md >= a || md <= b; }) || null;
+}
+// 顔はめパネルの絵（穴は左 (150,226)・右 (372,236)。季節で絵が変わる）
+function s2PanelDraw(c, w, h, se, ev) {
+  const JP = '"Zen Kaku Gothic New", sans-serif', MIN = '"Shippori Mincho B1", serif';
+  const P = {
+    spring: ['#ffc8dc', '#fff4f6', '#a8d878', '#c8406a', 'Spring in Noelberg'],
+    summer: ['#58c4ff', '#e4f8ff', '#f4dc9c', '#0a4a8a', 'Summer in Noelberg'],
+    autumn: ev === 'halloween' ? ['#2a1440', '#6a3a8a', '#4a3a2a', '#ffb040', 'Happy Halloween'] : ['#ff9a4a', '#ffe2a8', '#c8843a', '#6a2a0a', 'Autumn in Noelberg'],
+    winter: ['#1a2a5a', '#4a5a9a', '#eef4ff', '#ffe2a0', 'Welcome to Noelberg'],
+  }[se] || [];
+  const [b0, b1, gnd, tc, title] = P;
+  const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, b0); gr.addColorStop(1, b1); c.fillStyle = gr; c.beginPath(); c.roundRect(0, 0, w, h, 24); c.fill();
+  const E = (x, y, rx, ry, col, a = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, rx, ry, a, 0, 7); c.fill(); };
+  const R = Math.random;
+  // 背景の模様
+  if (se === 'winter' || ev === 'halloween') { c.fillStyle = '#fff'; for (let i = 0; i < 40; i++) { c.globalAlpha = .4 + R() * .6; c.beginPath(); c.arc(R() * w, R() * h * .6, 1 + R() * 2, 0, 7); c.fill(); } c.globalAlpha = 1; }
+  if (ev === 'halloween') { E(w - 70, 110, 40, 40, '#ffe8a0'); }
+  if (se === 'spring') for (let i = 0; i < 30; i++) E(R() * w, R() * h * .7, 7, 4, R() < .5 ? '#ff9ab8' : '#fff', R() * 3);
+  if (se === 'summer') { E(w - 70, 100, 38, 38, '#fff6a0'); c.strokeStyle = '#fff'; c.lineWidth = 6; for (let i = 0; i < 3; i++) { c.beginPath(); for (let x = 0; x <= w; x += 8) c.lineTo(x, h - 150 + i * 16 + Math.sin(x / 30 + i) * 5); c.stroke(); } }
+  if (se === 'autumn' && ev !== 'halloween') for (let i = 0; i < 24; i++) E(R() * w, R() * h * .7, 9, 6, ['#d8401a', '#ff8a2a', '#e8b030'][i % 3], R() * 3);
+  E(w / 2, h, w * .7, 90, gnd);
+  // 左の人形
+  if (se === 'spring') {         // うさぎ
+    for (const s of [-1, 1]) { E(150 + s * 30, 120, 20, 62, '#fff', s * .15); E(150 + s * 30, 124, 9, 44, '#ffb8c8', s * .15); }
+    E(150, 340, 92, 82, '#fff'); E(150, 226, 70, 70, '#fff'); E(150, 286, 34, 14, '#ff7aa0');
+  } else if (se === 'summer') {  // ペンギン（浮き輪）
+    E(150, 340, 90, 84, '#22283a'); E(150, 350, 58, 64, '#fff'); E(150, 226, 70, 70, '#22283a');
+    c.strokeStyle = '#ff6a4a'; c.lineWidth = 26; c.beginPath(); c.ellipse(150, 360, 104, 34, 0, 0, 7); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = 26; c.setLineDash([30, 40]); c.stroke(); c.setLineDash([]);
+  } else if (se === 'autumn') {  // きつね
+    E(220, 380, 70, 26, '#e8782a', -.6);
+    E(150, 340, 90, 82, '#e8782a'); E(150, 350, 50, 60, '#fff4e0'); E(150, 226, 70, 70, '#e8782a');
+    c.fillStyle = '#e8782a'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(150 + s * 20, 170); c.lineTo(150 + s * 62, 110); c.lineTo(150 + s * 66, 196); c.fill(); }
+    if (ev === 'halloween') { c.fillStyle = '#2a1a3a'; c.beginPath(); c.moveTo(150, 60); c.lineTo(100, 170); c.lineTo(200, 170); c.fill(); E(150, 170, 90, 16, '#2a1a3a'); }
+  } else {                       // 雪だるま
+    E(150, 330, 92, 92, '#fff'); E(150, 226, 70, 70, '#fff');
+    c.fillStyle = '#c8203a'; c.fillRect(84, 270, 132, 26); c.fillRect(180, 280, 26, 70);
+  }
+  // 右の人形
+  if (se === 'spring') {         // ひよこ
+    E(372, 350, 100, 72, '#ffd84a'); E(372, 236, 64, 64, '#ffd84a');
+    c.fillStyle = '#ffd84a'; c.beginPath(); c.moveTo(360, 176); c.lineTo(372, 146); c.lineTo(384, 176); c.fill();
+    E(290, 350, 30, 16, '#ffc02a', -.5); E(454, 350, 30, 16, '#ffc02a', .5);
+  } else if (se === 'summer') {  // ひまわり
+    c.strokeStyle = '#3a8a3a'; c.lineWidth = 16; c.beginPath(); c.moveTo(372, 300); c.lineTo(372, h); c.stroke();
+    E(330, 390, 40, 16, '#3a8a3a', -.5); E(414, 360, 40, 16, '#3a8a3a', .5);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; E(372 + Math.cos(a) * 82, 236 + Math.sin(a) * 82, 34, 15, '#ffc81a', a); }
+    E(372, 236, 64, 64, '#7a4a1a');
+  } else if (se === 'autumn') {  // たぬき
+    E(372, 350, 100, 74, '#8a6a4a'); E(372, 360, 58, 50, '#e8d4b0'); E(372, 236, 66, 66, '#8a6a4a');
+    for (const s of [-1, 1]) E(372 + s * 50, 180, 18, 18, '#5a3a24');
+    E(372, 168, 26, 12, '#d8401a', .4);
+    if (ev === 'halloween') for (const x of [250, 470]) { E(x, h - 70, 40, 32, '#ff8a1a'); c.fillStyle = '#3a8a3a'; c.fillRect(x - 4, h - 108, 8, 12); }
+  } else {                       // トナカイ
+    E(370, 350, 100, 70, '#8a5a3a'); E(372, 236, 58, 64, '#8a5a3a');
+    c.strokeStyle = '#6a4024'; c.lineWidth = 10; c.lineCap = 'round';
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(372 + s * 30, 180); c.lineTo(372 + s * 70, 110); c.lineTo(372 + s * 100, 90); c.moveTo(372 + s * 60, 126); c.lineTo(372 + s * 40, 96); c.stroke(); }
+    E(372, 292, 14, 14, '#d8203a');
+  }
+  c.fillStyle = tc; c.font = `italic 700 40px ${MIN}`; c.textAlign = 'center'; c.fillText(title, w / 2, 56);
+  c.font = `800 26px ${JP}`; c.fillStyle = se === 'winter' ? '#2a1a12' : '#2a1a12'; c.fillText('ノエルベルク中央駅', w / 2, h - 22);
+  c.globalCompositeOperation = 'destination-out'; for (const [hx, hy] of [[150, 226], [372, 236]]) { c.beginPath(); c.arc(hx, hy, 36, 0, 7); c.fill(); }
+  c.globalCompositeOperation = 'source-over';
+}
+
+// ---- 組み立て（手元だけ）
+if (STN2) {
+  const G = { base: new THREE.Group(), con: new THREE.Group(), paid: new THREE.Group(), plat: new THREE.Group(), b1: new THREE.Group(), north: new THREE.Group() };
+  Object.values(G).forEach(g => scene.add(g));
+  const BB = {}; for (const k in G) BB[k] = shopBuilder();
+  G.se = s2SeasonKey(stNow()); G.ev = s2EventKey(stNow());      // いまの季節・イベント（フェーズ4）
+  const gx = (lx, ly, lz) => new THREE.Vector3(lx, ly, lz);
+  const light = (g, x, y, z, col, sc = .22) => { const b = bulb(col, sc); b.position.set(x, y, z); g.add(b); };
+  const halo = (g, x, y, z, s = 1) => { const h = new THREE.Sprite(haloM); h.position.set(x, y, z); h.scale.setScalar(s); g.add(h); };
+  const bulbCols = ['#ffcf6a', '#fff2c8', '#ffd27a', '#ff5a4a', '#7ae08a'];
+  const cream = shM(0xefe6d6, { emissive: 0x2a2418 }), creamD = shM(0xcfc2a8, { emissive: 0x1a160e }), ironG = shM(0x2a3442), ironL = shM(0x3a4658);
+  const goldP = new THREE.MeshPhongMaterial({ color: 0xe8b84a, shininess: 80, specular: 0xffffff, emissive: 0x3a2400 });
+  const dark = new THREE.MeshBasicMaterial({ color: 0x05060a });
+  const concrete = shM(0x9a9ca4, { emissive: 0x1c1d22 }), concreteD = shM(0x6a6c74, { emissive: 0x101116 });
+  const warmGlass = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, .95, .6), toneMapped: false });
+  const lightPanel = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.6, 1.5), toneMapped: false });
+  const T = (w, h, draw) => textTex(w, h, draw);
+  const signM = (tex, k = 1.1) => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(k, k, k), toneMapped: false, transparent: true, alphaTest: .4, side: THREE.DoubleSide });
+  // 両面の看板（裏から見ても字が反転しない）
+  const plane2 = (g, tex, k, w, h, x, y, z, ry = 0) => { const m = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(k, k, k), toneMapped: false, transparent: true, alphaTest: .4 }); plane(g, m, w, h, x, y, z, ry); plane(g, m, w, h, x - Math.sin(ry) * .02, y, z - Math.cos(ry) * .02, ry + Math.PI); };
+  const plane = (g, mat, w, h, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
+  const JP = '"Zen Kaku Gothic New", sans-serif', MIN = '"Shippori Mincho B1", serif', EN = '"Rajdhani", sans-serif';
+  const col = (f, x, z, r) => S2COL[f].push({ x, z, r }), box = (f, x, z, hw, hd) => S2BOX[f].push({ x, z, hw, hd });
+  // 床（穴あき）：rects の外形から holes を抜いた形を y の高さに。uv はメートル単位（tex.repeat で模様の大きさ）
+  const floorGeo = (x0, x1, z0, z1, holes = []) => {
+    const sh = new THREE.Shape([V2(x0, -z1), V2(x1, -z1), V2(x1, -z0), V2(x0, -z0)]);
+    for (const h of holes) sh.holes.push(new THREE.Path([V2(h[0], -h[3]), V2(h[0], -h[2]), V2(h[1], -h[2]), V2(h[1], -h[3])]));
+    const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g;
+  };
+  const slabGeo = (x0, x1, z0, z1, holes, d) => {
+    const sh = new THREE.Shape([V2(x0, -z1), V2(x1, -z1), V2(x1, -z0), V2(x0, -z0)]);
+    for (const h of holes) sh.holes.push(new THREE.Path([V2(h[0], -h[3]), V2(h[0], -h[2]), V2(h[1], -h[2]), V2(h[1], -h[3])]));
+    const g = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return g;
+  };
+  const tileTex = (S, n, a, b, line, rep) => { const t = canvasTex(S, S, (c, w) => {
+    const s = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { c.fillStyle = (i + j) % 2 ? a : b; c.fillRect(i * s, j * s, s, s); }
+    c.strokeStyle = line; c.lineWidth = 2; for (let i = 0; i <= n; i++) { c.beginPath(); c.moveTo(i * s, 0); c.lineTo(i * s, w); c.stroke(); c.beginPath(); c.moveTo(0, i * s); c.lineTo(w, i * s); c.stroke(); }
+  }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); return t; };
+  const stairStone = shM(0xd8d2c4, { emissive: 0x1a1812 }), nosing = shM(0xe8c030, { emissive: 0x2a2000 });
+  // 階段（段・下を埋めた台・手すり）
+  const buildStair = (B, s, solidFrom) => {
+    const y0 = s2y(s.fb), y1 = s2y(s.ft), rise = y1 - y0, n = Math.max(6, Math.round(rise / .18)), dir = Math.sign(s.t - s.b), run = Math.abs(s.t - s.b), tr = run / n;
+    for (let i = 0; i < n; i++) {
+      const c = s.b + dir * (i + .5) * tr, top = y0 + (i + 1) * rise / n, bot = solidFrom ?? y0, h = top - bot;
+      if (s.ax === 'x') { B.box(stairStone, tr + .01, h, s.z1 - s.z0, c, bot + h / 2, (s.z0 + s.z1) / 2); B.box(nosing, .06, .02, s.z1 - s.z0 - .1, c + dir * (tr / 2 - .04), top + .005, (s.z0 + s.z1) / 2); }
+      else { B.box(stairStone, s.x1 - s.x0, h, tr + .01, (s.x0 + s.x1) / 2, bot + h / 2, c); B.box(nosing, s.x1 - s.x0 - .1, .02, .06, (s.x0 + s.x1) / 2, top + .005, c + dir * (tr / 2 - .04)); }
+    }
+    // 手すり（両側）
+    const len = Math.hypot(run, rise), ang = Math.atan2(rise, run);
+    for (const sd of [0, 1]) {
+      if (s.ax === 'x') { const z = sd ? s.z1 - .06 : s.z0 + .06, cx = (s.x0 + s.x1) / 2; B.box(goldP, len, .06, .06, cx, (y0 + y1) / 2 + .9, z, 0, 0, dir > 0 ? ang : -ang); }
+      else { const x = sd ? s.x1 - .06 : s.x0 + .06, cz = (s.z0 + s.z1) / 2; B.box(goldP, .06, .06, len, x, (y0 + y1) / 2 + .9, cz, 0, dir > 0 ? -ang : ang); }
+    }
+  };
+  const fence = (B, x0, z0, x1, z1, y, h = 1.05) => {    // ガラスの柵（穴のまわり・ホームの端）
+    const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0) - Math.PI / 2;
+    B.box(SHM.ice, L, h - .1, .04, (x0 + x1) / 2, y + h / 2, (z0 + z1) / 2, a); B.box(goldP, L, .05, .08, (x0 + x1) / 2, y + h, (z0 + z1) / 2, a);
+  };
+  // 案内看板（紺地に白文字・黄色の矢印）
+  const guideTex = (items, w = 1024, h = 160, bg = '#14204e') => T(w, h, (c, W, H) => {
+    c.fillStyle = bg; c.fillRect(0, 0, W, H); c.fillStyle = '#ffd27a'; c.fillRect(0, H - 8, W, 8);
+    const cw = W / items.length;
+    items.forEach(([ar, jp, en, ic], i) => {
+      const x = i * cw; c.textBaseline = 'middle';
+      if (i) { c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(x, 16, 3, H - 40); }
+      let tx = x + 24;
+      if (ar) { c.fillStyle = '#ffd27a'; c.font = `900 ${H * .5}px ${JP}`; c.textAlign = 'left'; c.fillText(ar, tx, H * .46); tx += H * .55; }
+      if (ic) { c.fillStyle = '#fff'; c.beginPath(); c.roundRect(tx, H * .2, H * .5, H * .5, 8); c.fill(); c.fillStyle = bg; c.font = `900 ${H * .3}px ${JP}`; c.textAlign = 'center'; c.fillText(ic, tx + H * .25, H * .46); tx += H * .6; }
+      c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = `900 ${H * .3}px ${JP}`; c.fillText(jp, tx, H * .36); c.fillStyle = '#9fd0ff'; c.font = `700 ${H * .17}px ${EN}`; c.fillText(en, tx + 2, H * .7);
+    });
+  });
+  const hangSign = (g, B, tex, w, h, x, y, z, ry = 0, rod = 1.2) => {
+    plane2(g, tex, 1.05, w, h, x, y, z, ry);
+    const s = Math.sin(ry), c = Math.cos(ry);
+    for (const k of [-1, 1]) B.box(ironG, .03, rod, .03, x + c * k * w * .4, y + h / 2 + rod / 2, z - s * k * w * .4);
+  };
+  const HX = S2C.hx, GZ = S2C.gate, BK = S2C.back, [SL0, SL1] = S2C.slab, PY = s2y(1);
+
+  // ==================================================== 1F：駅前広場・駅舎の正面（今の駅と同じ形）
+  {
+    const B = BB.base, g = G.base, FZ = -68, FW = 13, FH = 10, door = 3;
+    const slab = tileTex(512, 4, '#a8b0c4', '#9aa2b8', 'rgba(220,230,250,.8)', .25);
+    const fp = new THREE.Mesh(floorGeo(-13, 13, -68, -62), new THREE.MeshLambertMaterial({ map: slab })); fp.position.y = .016; fp.receiveShadow = true; g.add(fp);
+    for (const s of [-1, 1]) B.box(cream, FW - door, FH, 1, s * (door + (FW - door) / 2), FH / 2, FZ - .5);
+    const sp = new THREE.Shape(); sp.moveTo(-3, 5); sp.lineTo(-3, FH); sp.lineTo(3, FH); sp.lineTo(3, 5); sp.absarc(0, 5, 3, 0, Math.PI, false);
+    { const ag = new THREE.ExtrudeGeometry(sp, { depth: 1, bevelEnabled: false }); ag.translate(0, 0, -1); B.add(cream, ag, 0, 0, FZ); }
+    const fan = new THREE.Mesh(new THREE.CircleGeometry(2.95, 32, 0, Math.PI), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, .85, .55), toneMapped: false, transparent: true, opacity: .55, side: THREE.DoubleSide })); fan.position.set(0, 5, FZ - .7); g.add(fan);
+    for (let k = 1; k < 6; k++) { const a = k / 6 * Math.PI; B.box(goldP, .06, 2.9, .06, Math.cos(a) * 1.45, 5 + Math.sin(a) * 1.45, FZ - .68, 0, 0, a - Math.PI / 2); }
+    B.add(goldP, new THREE.TorusGeometry(3.05, .16, 8, 40, Math.PI), 0, 5, FZ + .05);
+    for (const s of [-1, 1]) B.box(creamD, .5, 5, 1.2, s * 3.25, 2.5, FZ - .5);
+    B.box(creamD, FW * 2 + .6, .5, 1.3, 0, .25, FZ - .5);
+    B.box(creamD, FW * 2 + .8, .4, 1.5, 0, FH + .2, FZ - .5); B.box(roofMat, FW * 2 + .7, .18, 1.4, 0, FH + .49, FZ - .5);
+    for (const x of [-12.7, -7.2, -3.8, 3.8, 7.2, 12.7]) B.box(creamD, .6, FH, .3, x, FH / 2, FZ + .15);
+    const archWin = (x, y, w, h, z) => {
+      B.add(upWinM, new THREE.PlaneGeometry(w, h), x, y + h / 2, z + .02); B.add(upWinM, new THREE.CircleGeometry(w / 2, 16, 0, Math.PI), x, y + h, z + .02);
+      B.add(goldP, new THREE.TorusGeometry(w / 2 + .05, .05, 5, 16, Math.PI), x, y + h, z + .06);
+      for (const s of [-1, 1]) B.box(creamD, .1, h, .12, x + s * (w / 2 + .05), y + h / 2, z + .06);
+      B.box(creamD, w + .3, .1, .25, x, y - .05, z + .1); B.box(roofMat, w + .3, .05, .22, x, y + .02, z + .1);
+    };
+    for (const x of [-10, -5.5, 5.5, 10]) { archWin(x, 1.3, 1.5, 2.4, FZ); archWin(x, 6.0, 1.1, 1.3, FZ); }
+    const nameTex = T(1024, 128, (c, w, h) => { c.fillStyle = '#2a1a12'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8c070'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12);
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe2a0'; c.font = `800 62px ${MIN}`; c.fillText('ノエルベルク中央駅', w / 2 - 150, h / 2 + 2); c.fillStyle = '#e8c070'; c.font = `700 30px ${EN}`; c.fillText('NOELBERG CENTRAL STATION', w / 2 + 270, h / 2 + 2); });
+    plane(g, signM(nameTex), 6.4, .8, 0, FH - .5, FZ + .03);
+    // 入口の上「中央口」
+    plane(g, signM(guideTex([['', '中央口', 'CENTRAL EXIT', '']], 512, 128), 1.05), 2.6, .65, 0, 4.1, FZ - 1.08, Math.PI);
+    // 時計塔
+    B.box(cream, 3.6, 6.2, 1.6, 0, FH + 3.1, FZ - .7); B.box(creamD, 3.9, .3, 1.9, 0, FH + 6.2, FZ - .7);
+    B.add(shM(0x3a4a5e), new THREE.ConeGeometry(2.7, 3.6, 4), 0, FH + 8.15, FZ - .7, Math.PI / 4); B.add(roofMat, new THREE.ConeGeometry(2.5, 3.0, 4), 0, FH + 8.25, FZ - .66, Math.PI / 4);
+    B.add(goldP, new THREE.SphereGeometry(.18, 10, 8), 0, FH + 10.1, FZ - .7); B.box(goldP, .05, .9, .05, 0, FH + 10.6, FZ - .7);
+    for (let i = 0; i < 48; i++) { const x = -FW + (i + .5) / 48 * FW * 2; if (Math.abs(x) > 3.5) light(g, x, FH - .15 - Math.sin((i % 8 + .5) / 8 * Math.PI) * .25, FZ + .2, pick(bulbCols)); }
+    {
+      const pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI; pts.push(gx(Math.cos(a) * 3.3, 5 + Math.sin(a) * 3.3, FZ + .25)); }
+      pts.unshift(gx(3.3, .6, FZ + .25)); pts.push(gx(-3.3, .6, FZ + .25));
+      B.add(SHM.green, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, .16, 6, false));
+      for (let i = 0; i < 20; i++) { const a = (i + .5) / 20 * Math.PI; light(g, Math.cos(a) * 3.3, 5 + Math.sin(a) * 3.3 + .02, FZ + .45, pick(bulbCols), .26); }
+    }
+    const banTex = T(256, 768, (c, w, h) => {
+      const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9a1a26'); gr.addColorStop(1, '#6a0e18'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#e8c070'; c.lineWidth = 6; c.strokeRect(12, 12, w - 24, h - 60);
+      c.save(); c.translate(w / 2, 190); c.strokeStyle = '#f2d898'; c.lineWidth = 5;
+      for (let k = 0; k < 6; k++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -70); c.moveTo(0, -40); c.lineTo(-16, -56); c.moveTo(0, -40); c.lineTo(16, -56); c.stroke(); }
+      c.restore();
+      c.fillStyle = '#ffe8b0'; c.textAlign = 'center'; c.font = `italic 700 52px ${MIN}`; c.fillText('Noelberg', w / 2, 380); c.font = `600 22px ${EN}`; c.fillText('CENTRAL STATION', w / 2, 420);
+      c.fillStyle = '#f2d898'; c.font = `800 34px ${MIN}`; c.fillText('聖夜の玄関口', w / 2, 500);
+      c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.moveTo(0, h); c.lineTo(w / 2, h - 70); c.lineTo(w, h); c.closePath(); c.fill();
+    });
+    G.banM = new THREE.MeshLambertMaterial({ map: banTex, side: THREE.DoubleSide, alphaTest: .4, emissive: 0x3a0a0e });
+    for (const x of [-3.8, 3.8]) plane(g, G.banM, 1.0, 3.0, x, 5.2, FZ + .32);
+    lamp(-6.8, -64.2); lamp(6.8, -64.2);
+    const conifer = (x, z, s, lit = true) => {
+      B.add(SHM.woodD, new THREE.CylinderGeometry(.12 * s, .16 * s, .6 * s, 7), x, .3 * s, z);
+      [[1, 1.4, 1.2], [.78, 1.2, 2.0], [.52, 1.0, 2.7]].forEach(([r, h, y]) => { B.add(SHM.green, new THREE.ConeGeometry(r * s, h * s, 9), x, y * s, z); B.add(roofMat, new THREE.ConeGeometry(r * s * .55, h * s * .4, 9), x, (y + h * .3) * s, z); });
+      if (lit) for (let i = 0; i < 18; i++) { const t = i / 18, a = t * 18, r = (1 - t * .75) * s * .95; light(g, x + Math.cos(a) * r, (.8 + t * 2.4) * s, z + Math.sin(a) * r, pick(bulbCols), .2); }
+    };
+    conifer(-10.6, -64.6, 1.4); conifer(10.6, -64.6, 1.4); conifer(-12.4, -62.6, 1.1, false); conifer(12.4, -62.6, 1.1, false);
+    for (const [x, z, sx, sz] of [[-9, -67.6, 1.6, .5], [9, -67.6, 1.6, .5], [-9.4, -63, .6, 1.4], [9.4, -63, .6, 1.4], [-4.6, -67.5, .7, .35], [4.6, -67.5, .7, .35]]) { const sg = new THREE.SphereGeometry(1, 10, 6); sg.scale(sx, .25, sz); B.add(roofMat, sg, x, 0, z); }
+  }
+
+  // ==================================================== 1F：建物（外壁・丸屋根・2F の床）
+  const CON0 = S2C.z0, CON1 = GZ - .2;      // 改札外コンコース（丸屋根の下）z の範囲
+  {
+    const B = BB.base, g = G.base, SPR = 7, NX = 10, LEN = CON0 - CON1, ZC = (CON0 + CON1) / 2;
+    // 床：改札外と改札内（B1 中央口の階段の穴）
+    const marble = tileTex(512, 8, '#efe6d4', '#d8c8aa', 'rgba(190,150,90,.6)', .2);
+    const st = S2ST.find(s => s.id === 'b1C');
+    const fl = new THREE.Mesh(floorGeo(-13, 13, BK, -69, [[st.x0, st.x1, st.z0, st.z1]]), new THREE.MeshLambertMaterial({ map: marble, emissive: 0x2a2014 })); fl.position.y = .02; fl.receiveShadow = true; g.add(fl);
+    // 外壁（左右・奥）
+    for (const s of [-1, 1]) B.box(cream, .6, SL1, CON0 - BK, s * (HX + .3), SL1 / 2, (CON0 + BK) / 2);
+    B.box(cream, HX * 2 + 1.2, SL1, .6, 0, SL1 / 2, BK - .3);
+    // 側廊の屋根と、身廊の上の壁（窓つき）
+    for (const s of [-1, 1]) {
+      B.box(creamD, 3.3, .3, LEN, s * (NX + 1.5), 4.35, ZC); B.box(roofMat, 3.4, .14, LEN, s * (NX + 1.5), 4.55, ZC);
+      B.box(cream, .5, SPR - 4.2, LEN, s * (NX + .25), 4.2 + (SPR - 4.2) / 2, ZC);
+      for (const z of [-71.9, -75.2, -78.5, -81.8, -85.1]) {
+        const P = B.frame(s * (NX - .02), 0, z, -s * Math.PI / 2);
+        B.add(upWinM, new THREE.PlaneGeometry(1.4, 1.0), 0, 5.2, .02, 0, 0, 0, P); B.add(upWinM, new THREE.CircleGeometry(.7, 16, 0, Math.PI), 0, 5.7, .02, 0, 0, 0, P);
+        B.add(goldP, new THREE.TorusGeometry(.75, .05, 5, 16, Math.PI), 0, 5.7, .05, 0, 0, 0, P);
+      }
+      // 列柱（身廊と側廊の間）
+      for (const z of [-69.8, -75.2, -80.6, -86.3]) { B.box(creamD, .6, 4.2, .6, s * (NX - .25), 2.1, z); B.box(goldP, .7, .1, .7, s * (NX - .25), 4.15, z); col(0, s * (NX - .25), z, .38); }
+    }
+    // 丸屋根（ガラス）
+    const glassTex = canvasTex(128, 128, (c, w) => { c.fillStyle = 'rgba(40,70,140,.32)'; c.fillRect(0, 0, w, w); c.strokeStyle = 'rgba(60,72,92,1)'; c.lineWidth = 5; c.strokeRect(0, 0, w, w); c.lineWidth = 2; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, w); c.moveTo(0, w / 2); c.lineTo(w, w / 2); c.stroke(); });
+    glassTex.wrapS = glassTex.wrapT = THREE.RepeatWrapping; glassTex.repeat.set(10, 8);
+    const glassM = new THREE.MeshBasicMaterial({ map: glassTex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    { const vm = new THREE.Mesh(new THREE.CylinderGeometry(NX + .45, NX + .45, LEN, 40, 1, true, Math.PI / 2, Math.PI), glassM); vm.rotation.x = Math.PI / 2; vm.position.set(0, SPR, ZC); g.add(vm); }
+    for (let z = CON0; z >= CON1 - .01; z -= LEN / 6) B.add(ironG, new THREE.TorusGeometry(NX + .4, .14, 6, 40, Math.PI), 0, SPR, z);
+    for (let k = 1; k < 8; k++) { const a = k / 8 * Math.PI; B.box(ironL, .12, .12, LEN, Math.cos(a) * (NX + .35), SPR + Math.sin(a) * (NX + .35), ZC, 0, 0, a); }
+    // 入口側の扇形ガラスと、奥（改札の上）の壁とバラ窓
+    const fanM = new THREE.MeshBasicMaterial({ map: glassTex.clone(), color: new THREE.Color(1.3, 1.0, .65), transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    fanM.map.repeat.set(5, 3); fanM.map.needsUpdate = true;
+    { const f1 = new THREE.Mesh(new THREE.CircleGeometry(NX + .45, 40, 0, Math.PI), fanM); f1.position.set(0, SPR, CON0 + .02); g.add(f1); }
+    B.box(cream, HX * 2 + .6, SPR - SL0, .6, 0, SL0 + (SPR - SL0) / 2, CON1 - .3);
+    B.add(cream, new THREE.CircleGeometry(NX + .5, 40, 0, Math.PI), 0, SPR, CON1);
+    B.add(cream, new THREE.CircleGeometry(NX + .5, 40, 0, Math.PI), 0, SPR, CON1 - .6, Math.PI);
+    B.add(warmGlass, new THREE.CircleGeometry(2.4, 32), 0, SPR + 4.6, CON1 + .03); B.add(goldP, new THREE.TorusGeometry(2.45, .14, 6, 40), 0, SPR + 4.6, CON1 + .08);
+    for (let k = 0; k < 8; k++) B.box(ironG, .07, 4.8, .06, 0, SPR + 4.6, CON1 + .06, 0, 0, k * Math.PI / 8);
+    // 中の垂れ幕と吊りランタン
+    for (const [x, z] of [[-6.5, -73], [6.5, -73], [-6.5, -82], [6.5, -82]]) { const m = plane(g, G.banM, 1.7, 5.1, x, 10.6, z, 0); m.rotation.y = x < 0 ? .25 : -.25; }
+    for (const z of [-72.4, -78.2, -84]) for (const x of [-3.6, 3.6]) {
+      const top = SPR + Math.sqrt(NX * NX - x * x) - .2;
+      B.box(ironG, .03, top - 8.9, .03, x, (top + 8.9) / 2, z);
+      B.box(SHM.glow, .32, .46, .32, x, 8.6, z); B.add(ironG, new THREE.ConeGeometry(.3, .26, 4), x, 8.95, z, Math.PI / 4); B.box(ironG, .38, .06, .38, x, 8.35, z);
+      halo(g, x, 8.6, z, 2.0);
+    }
+    // 2F の床（改札内の天井）：上り階段の穴あき
+    const ups = S2ST.filter(s => s.ft === 1).map(s => [s.x0, s.x1, s.z0, s.z1]);
+    B.add(concrete, slabGeo(-HX - .6, HX + .6, BK - .6, CON1 - .6, ups, SL1 - SL0), 0, SL0, 0);
+    const ceil = new THREE.Mesh(floorGeo(-HX, HX, BK, CON1 - .6, ups), new THREE.MeshLambertMaterial({ color: 0xe8e2d4, emissive: 0x3a362c, side: THREE.BackSide }));
+    ceil.position.y = SL0 - .01; g.add(ceil);
+    // 改札内の天井の明かり
+    for (let z = -89.5; z > BK + 1; z -= 3.4) for (const x of [-8, -4.8, 4.8, 8]) { if (z < -94.6 && z > -99.4 && Math.abs(x) > 2 && Math.abs(x) < 11.4) continue; B.box(lightPanel, 1.8, .04, .3, x, SL0 - .03, z); }
+    for (const x of [0, -11.8, 11.8]) for (const z of [-92.6, -101.6]) { B.box(creamD, .6, SL0, .6, x, SL0 / 2, z); col(0, x, z, .4); }
+  }
+
+  // ==================================================== 1F：改札外コンコースの中
+  // お店の店構え（外壁に埋めこむ）
+  const storeFront = (sh, side, zc, winDraw, trimC) => {
+    const B = BB.con, g = G.con, W = 4.9, H = 3.6, F = 0, WX = HX, psi = side < 0 ? Math.PI / 2 : -Math.PI / 2, P = B.frame(side * WX, 0, zc, psi);
+    const trim = shM(trimC, { emissive: new THREE.Color(trimC).multiplyScalar(.15) });
+    if (sh) Object.assign(sh, { cx: side * (WX - SHOP_D / 2), cz: zc, psi, door: { x: side * (WX - 1.9), z: zc } });
+    const bx = (m, w, h, d, x, y, z) => B.box(m, w, h, d, x, y, z, 0, 0, 0, P);
+    bx(trim, W + .2, H, .1, 0, H / 2, F + .05);
+    const wt = canvasTex(1024, 320, winDraw);
+    for (const s of [-1, 1]) {
+      const t = wt.clone(); t.repeat.set(.45, 1); t.offset.set(s < 0 ? .03 : .52, 0); t.needsUpdate = true;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.1), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(.95, .9, .82), toneMapped: false }));
+      m.position.set(s * 1.5, 1.55, F + .12); m.applyMatrix4(P); g.add(m);
+      B.add(sheenM, new THREE.PlaneGeometry(1.6, 2.1), s * 1.5, 1.55, F + .14, 0, 0, 0, P);
+      bx(trim, 1.75, .08, .14, s * 1.5, 2.62, F + .14); bx(goldP, 1.8, .06, .2, s * 1.5, .47, F + .16); bx(trim, 1.7, .4, .14, s * 1.5, .22, F + .14);
+      for (const k of [-1, 0, 1]) bx(trim, .06, 2.1, .12, s * 1.5 + k * .8, 1.55, F + .15);
+    }
+    bx(trim, .9, 2.3, .06, 0, 1.15, F + .12); B.add(SHM.doorGlass, new THREE.PlaneGeometry(.6, 1.2), 0, 1.45, F + .16, 0, 0, 0, P); bx(goldP, .05, .2, .05, .3, 1.05, F + .18);
+    bx(trim, W + .3, .8, .25, 0, H - .1, F + .14);
+    return { P, H, F, W };
+  };
+  const shopSign = (g, P, sh, H, F, logo, short, en, kind, t) => {
+    const sg = T(1024, 160, (c, w, h) => { c.fillStyle = t.sd; c.fillRect(0, 0, w, h); c.strokeStyle = t.sm; c.lineWidth = 5; c.strokeRect(8, 8, w - 16, h - 16);
+      c.fillStyle = t.sm; c.beginPath(); c.arc(80, h / 2, 50, 0, 7); c.fill(); c.fillStyle = t.sd; c.font = `900 60px ${JP}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(logo, 80, h / 2 + 2);
+      c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = `900 64px ${JP}`; c.fillText(short, 160, 64); c.fillStyle = t.sm; c.font = `700 30px ${EN}`; c.fillText(`${en}  ${kind}`, 164, 124); });
+    const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.6, .72), signM(sg, 1.12)); sm.position.set(0, H - .1, F + .28); sm.applyMatrix4(P); g.add(sm);
+  };
+  const giftWin = (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff4e0'); gr.addColorStop(1, '#e8c898'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    for (const y of [110, 210, 300]) { c.fillStyle = '#8a5a3a'; c.fillRect(0, y, w, 10);
+      for (let x = 20; x < w - 40; x += rand(56, 80)) { const t = Math.random();
+        if (t < .4) { c.fillStyle = '#6a4a3a'; c.fillRect(x, y - 14, 40, 14); c.fillStyle = 'rgba(200,230,255,.85)'; c.beginPath(); c.arc(x + 20, y - 34, 22, 0, 7); c.fill(); c.fillStyle = '#2f6a3a'; c.beginPath(); c.moveTo(x + 20, y - 50); c.lineTo(x + 30, y - 24); c.lineTo(x + 10, y - 24); c.fill(); }
+        else if (t < .7) { c.fillStyle = pick(['#c8203a', '#2f5fc8', '#e8b23a']); c.beginPath(); c.roundRect(x, y - 30, 46, 30, 6); c.fill(); c.fillStyle = '#fff'; c.fillRect(x, y - 18, 46, 4); }
+        else { c.fillStyle = pick(['#c8203a', '#2f6a3a', '#3a5aa8', '#e8b23a']); c.fillRect(x, y - 36, 38, 36); c.fillStyle = '#ffd27a'; c.fillRect(x + 16, y - 36, 6, 36); c.fillRect(x, y - 21, 38, 6); } } }
+  };
+  const cafeWin = (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffe6c0'); gr.addColorStop(1, '#b87a48'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6; i++) { const x = 80 + i * 170; c.strokeStyle = '#3a2418'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 60); c.stroke(); c.fillStyle = '#fff0c0'; c.beginPath(); c.arc(x, 70, 14, 0, 7); c.fill(); }
+    c.fillStyle = '#2a1a12'; c.fillRect(380, 110, 260, 110); c.fillStyle = '#f0e6d0'; c.font = '700 26px sans-serif'; c.fillText('WINTER MENU', 420, 150);
+    c.fillStyle = '#6a3a22'; c.fillRect(0, 240, w, 80);
+  };
+  const martWin = (c, w, h) => {
+    c.fillStyle = '#f4f8ff'; c.fillRect(0, 0, w, h);
+    for (const y of [60, 140, 220]) { c.fillStyle = '#c8ccd8'; c.fillRect(0, y + 50, w, 8); for (let x = 10; x < w - 30; x += 34) { c.fillStyle = pick(['#e84a4a', '#4a8ae8', '#f0c040', '#5ac87a', '#ff9ac0', '#fff']); c.fillRect(x, y + 10 + rand(0, 14), 26, 40 - rand(0, 14)); } }
+    c.fillStyle = 'rgba(40,140,90,.9)'; c.fillRect(0, h - 30, w, 30);
+  };
+  const SH_NOEL = SHOPS.find(s => s.id === 'noel'), SH_BELL = SHOPS.find(s => s.id === 'bell');
+  { const r = storeFront(SH_NOEL, -1, -75.6, giftWin, 0x6a2232); shopSign(G.con, r.P, SH_NOEL, r.H, r.F, SH_NOEL.logo, SH_NOEL.short, SH_NOEL.en, SH_NOEL.kind, SH_NOEL.theme); }
+  { const r = storeFront(SH_BELL, 1, -81.2, cafeWin, 0x4a2e1a); shopSign(G.con, r.P, SH_BELL, r.H, r.F, SH_BELL.logo, SH_BELL.short, SH_BELL.en, SH_BELL.kind, SH_BELL.theme); }
+  const MART = { x: -HX + 1.9, z: -81.2 };
+  { const r = storeFront(null, -1, -81.2, martWin, 0x2a7a5a); shopSign(G.con, r.P, null, r.H, r.F, '駅', 'ノエルマート 駅ナカ店', 'NOEL MART', 'コンビニ', { sd: '#123a2a', sm: '#7ae0a8' }); }
+  {
+    const B = BB.con, g = G.con;
+    // お土産のワゴン・カフェのテーブル
+    { const x = -8.2, z = -74.6; B.add(SHM.wood, new THREE.CylinderGeometry(.6, .6, .08, 16), x, .8, z); B.add(SHM.woodD, new THREE.CylinderGeometry(.08, .12, .8, 8), x, .4, z);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28, px = x + Math.cos(a) * .35, pz = z + Math.sin(a) * .35; B.add(SHM.woodD, new THREE.CylinderGeometry(.08, .1, .08, 10), px, .88, pz); B.add(SHM.ice, new THREE.SphereGeometry(.11, 12, 8), px, 1.02, pz); }
+      col(0, x, z, .6); }
+    for (const z of [-79.4, -83.0]) {
+      const x = 7.6; B.add(SHM.white, new THREE.CylinderGeometry(.42, .42, .05, 16), x, .75, z); B.add(SHM.iron, new THREE.CylinderGeometry(.05, .05, .75, 8), x, .375, z);
+      B.add(SHM.white, new THREE.CylinderGeometry(.05, .04, .09, 10), x + .1, .82, z);
+      for (const s of [-1, 1]) { const cx = x + s * .62; B.box(SHM.woodD, .4, .05, .4, cx, .45, z); B.box(SHM.woodD, .05, .5, .4, cx + s * .2, .7, z); }
+      col(0, x, z, .8);
+    }
+    // 四季の大時計
+    const CK = G.CK = { x: 0, z: -79.5 }, CY = 4.7;
+    const season = G.season = () => Math.max(0, ['spring', 'summer', 'autumn', 'winter'].indexOf(G.se));
+    const SEASON = G.SEASON = [['春', '#ff9ab8', '🌸'], ['夏', '#5ad07a', '☀'], ['秋', '#ff9a3a', '🍁'], ['冬', '#7ac8ff', '❄']];
+    const dialTex = T(512, 512, (c, w) => {
+      const r = w / 2, se = season(); c.clearRect(0, 0, w, w); c.translate(r, r);
+      c.fillStyle = '#c8a050'; c.beginPath(); c.arc(0, 0, r - 2, 0, 7); c.fill();
+      for (let k = 0; k < 4; k++) { c.fillStyle = SEASON[k][1]; c.globalAlpha = k === se ? 1 : .35; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r - 14, -Math.PI / 2 + k * Math.PI / 2, -Math.PI / 2 + (k + 1) * Math.PI / 2); c.closePath(); c.fill(); }
+      c.globalAlpha = 1; c.fillStyle = '#fbf6ea'; c.beginPath(); c.arc(0, 0, r - 46, 0, 7); c.fill();
+      c.font = '34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let k = 0; k < 4; k++) { const a = -Math.PI / 4 + k * Math.PI / 2 - Math.PI / 2; c.globalAlpha = k === se ? 1 : .5; c.fillText(SEASON[k][2], Math.cos(a) * (r - 30), Math.sin(a) * (r - 30)); }
+      c.globalAlpha = 1; c.fillStyle = '#2a1a12'; c.font = `700 44px ${MIN}`;
+      ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((t, i) => { const a = i / 12 * Math.PI * 2 - Math.PI / 2; c.fillText(t, Math.cos(a) * (r - 92), Math.sin(a) * (r - 92)); });
+      for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2; c.fillRect(Math.cos(a) * (r - 58) - 1.5, Math.sin(a) * (r - 58) - 1.5, i % 5 ? 3 : 6, i % 5 ? 3 : 6); }
+      c.fillStyle = '#8a6a2a'; c.font = `600 22px ${EN}`; c.fillText('NOELBERG', 0, 70); c.font = `700 26px ${MIN}`; c.fillText(SEASON[se][0] + 'の文字盤', 0, 104);
+    });
+    G.dialTex = dialTex;
+    const dialM = new THREE.MeshBasicMaterial({ map: dialTex, color: new THREE.Color(1.05, 1.02, .96), toneMapped: false, transparent: true, alphaTest: .3 });
+    const handM = new THREE.MeshBasicMaterial({ color: 0x1a120c });
+    G.clocks = [];
+    const addDial = (gp, x, y, z, ry, R) => {
+      const d0 = new THREE.Group(); d0.position.set(x, y, z); d0.rotation.y = ry; gp.add(d0);
+      d0.add(new THREE.Mesh(new THREE.CircleGeometry(R, 40), dialM));
+      const mk = (len, wd) => { const piv = new THREE.Group(); piv.position.z = .03; const m = new THREE.Mesh(new THREE.BoxGeometry(wd, len, .02), handM); m.position.y = len / 2 - len * .12; piv.add(m); d0.add(piv); return piv; };
+      G.clocks.push({ h: mk(R * .5, R * .07), m: mk(R * .78, R * .045), s: mk(R * .85, R * .015) });
+    };
+    {
+      const { x, z } = CK;
+      B.add(creamD, new THREE.CylinderGeometry(1.15, 1.3, .5, 8), x, .25, z); B.add(cream, new THREE.CylinderGeometry(.95, 1.05, .5, 8), x, .75, z);
+      B.add(ironG, new THREE.CylinderGeometry(.32, .4, CY - 1.9, 12), x, 1 + (CY - 1.9) / 2, z);
+      B.box(goldP, 1.9, 1.9, 1.9, x, CY, z); B.box(ironG, 2.0, .16, 2.0, x, CY - 1.0, z); B.box(ironG, 2.06, .16, 2.06, x, CY + 1.0, z);
+      B.add(goldP, new THREE.SphereGeometry(.9, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), x, CY + 1.08, z);
+      B.add(goldP, new THREE.SphereGeometry(.22, 12, 8, 0, Math.PI * 2, 0, Math.PI * .6), x, CY + 2.45, z, 0, Math.PI);
+      B.add(SHM.green, new THREE.TorusGeometry(1.08, .14, 6, 32), x, CY - 1.15, z, 0, Math.PI / 2);
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; light(g, x + Math.cos(a) * 1.12, CY - 1.12, z + Math.sin(a) * 1.12, pick(bulbCols), .2); }
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; addDial(g, x + Math.sin(a) * .97, CY, z + Math.cos(a) * .97, a, .78); }
+      col(0, x, z, 1.25);
+    }
+    addDial(G.base, 0, 13.6, -67.88, 0, 1.15); BB.base.add(goldP, new THREE.TorusGeometry(1.2, .1, 6, 36), 0, 13.6, -67.88);
+    // クリスマスツリーは季節の飾り（フェーズ4の BUILD.winter）に移した
+    // 顔はめパネル（改札の外。うしろに回れる）
+    const PH = G.PH = { x: -5.6, z: -72.6 };
+    {
+      const tex = G.photoTex = T(512, 472, (c, w, h) => s2PanelDraw(c, w, h, G.se, G.ev));      // 絵は季節で変わる（s2PanelDraw）
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.4), new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: .4, side: THREE.DoubleSide, emissive: 0x202030 }));
+      pm.position.set(PH.x, 1.45, PH.z); g.add(pm);
+      for (const s of [-1, 1]) B.box(SHM.woodD, .1, .6, .1, PH.x + s * 1.0, .3, PH.z - .06);
+      B.box(SHM.woodD, 2.66, .08, .1, PH.x, .26, PH.z - .06);
+      box(0, PH.x, PH.z, 1.3, .12);
+      const pt = T(256, 128, (c, w, h) => { c.fillStyle = '#fff6e0'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8203a'; c.font = `900 34px ${JP}`; c.textAlign = 'center'; c.fillText('📸 記念撮影', w / 2, 52); c.fillStyle = '#2a1a12'; c.font = `700 20px ${JP}`; c.fillText('うしろに回って顔を出してね', w / 2, 98); });
+      plane(g, signM(pt, 1), .9, .45, PH.x + 1.75, 1.0, PH.z + .2, -.3); B.box(SHM.woodD, .05, .8, .05, PH.x + 1.75, .4, PH.z + .15);
+    }
+    // 観光案内所
+    const INFO = G.INFO = { x: 6.4, z: -72.2 };
+    {
+      const { x, z } = INFO;
+      B.box(SHM.wood, 2.6, 1.05, 1.0, x, .525, z); B.box(SHM.woodD, 2.7, .08, 1.1, x, 1.09, z); B.box(goldP, 2.6, .05, .02, x, .9, z + .51);
+      B.box(SHM.woodD, 2.6, 2.6, .12, x, 1.3, z - .9); B.box(SHM.woodD, 2.9, .14, 1.6, x, 2.66, z - .35);
+      for (const s of [-1, 1]) B.box(SHM.woodD, .1, 2.6, .1, x + s * 1.3, 1.3, z + .4);
+      const it = T(512, 128, (c, w, h) => { c.fillStyle = '#1d3a6e'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.beginPath(); c.arc(64, h / 2, 40, 0, 7); c.fill(); c.fillStyle = '#1d3a6e'; c.font = `900 60px ${EN}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('i', 64, h / 2 + 3);
+        c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = `900 46px ${JP}`; c.fillText('観光案内所', 124, 52); c.font = `700 24px ${EN}`; c.fillStyle = '#9fd0ff'; c.fillText('TOURIST INFORMATION', 128, 98); });
+      plane(g, signM(it), 2.4, .6, x, 2.95, z + .46);
+      box(0, x, z - .35, 1.35, .7);
+    }
+    // 券売機・電車パス端末（左の側廊の奥、外壁ぞい）
+    const TK = G.TK = { x: -11.9, z: -85.0 };
+    {
+      const mach = shM(0xdfe4ec, { emissive: 0x1a1c22 }), scr = new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.2, 2.0), toneMapped: false });
+      for (const [i, z] of [-84.0, -85.0].entries()) { B.box(mach, .7, 1.7, .9, -12.6, .85, z); B.box(scr, .02, .5, .6, -12.24, 1.15, z); B.box(ironL, .3, .05, .6, -12.2, .85, z); }
+      const pass = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 1.4, .5), toneMapped: false });
+      B.box(shM(0x2a1a3a, { emissive: 0x120818 }), .7, 1.9, .9, -12.6, .95, -86.1); B.box(pass, .02, .55, .6, -12.24, 1.3, -86.1);
+      box(0, -12.6, -85.05, .4, 1.55);
+      const tt = guideTex([['', 'きっぷ・電車パス', 'TICKETS / TRAIN PASS', '券']], 768, 128);
+      plane(g, signM(tt), 2.7, .45, -12.95, 2.6, -85.05, Math.PI / 2);
+    }
+    // コインロッカー（右の側廊の奥）
+    {
+      const lk = shM(0x4a6aa8, { emissive: 0x0c1428 }), lkD = shM(0x2a3a68);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const z = -84.0 - i * .6, y = .35 + j * .55; B.box(lk, .5, .5, .55, 12.7, y, z); B.box(lkD, .02, .06, .12, 12.44, y + .1, z + .15); }
+      B.box(lkD, .55, .2, 2.5, 12.7, 2.4, -84.9);
+      plane(g, signM(guideTex([['', 'コインロッカー', 'COIN LOCKERS', '🔑']], 512, 128)), 1.5, .38, 12.4, 2.75, -84.9, -Math.PI / 2);
+      box(0, 12.7, -84.9, .3, 1.25);
+    }
+    // 構内案内図（入口の左）
+    {
+      const mp = T(768, 512, (c, w, h) => {
+        c.fillStyle = '#f4f2ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#14204e'; c.fillRect(0, 0, w, 64); c.fillStyle = '#fff'; c.font = `900 36px ${JP}`; c.fillText('構内案内図', 20, 44); c.font = `700 22px ${EN}`; c.fillStyle = '#9fd0ff'; c.fillText('STATION MAP', 230, 44);
+        const fl = (y, lab, col2, items) => { c.fillStyle = col2; c.fillRect(40, y, w - 80, 110); c.fillStyle = '#14204e'; c.font = `900 40px ${EN}`; c.fillText(lab, 54, y + 70); c.font = `700 22px ${JP}`; items.forEach((t, i) => c.fillText(t, 160 + (i % 3) * 190, y + 40 + Math.floor(i / 3) * 40)); };
+        fl(84, '2F', '#dfe6f8', ['1番線', '2番線', '待合室', '自動販売機']);
+        fl(214, '1F', '#f6e8cc', ['中央改札', '観光案内所', 'お土産', 'カフェ', 'コンビニ', 'きっぷ・パス']);
+        fl(344, 'B1', '#d8eee4', ['地下自由通路', '中央口 ⇔ 北口', '地下街（準備中）']);
+        c.fillStyle = '#c8203a'; c.beginPath(); c.arc(w - 70, 290, 14, 0, 7); c.fill(); c.font = `700 18px ${JP}`; c.fillText('いまここ', w - 110, 330);
+      });
+      B.box(ironG, .1, 1.7, 2.0, -12.85, 1.6, -70.6); plane(g, new THREE.MeshBasicMaterial({ map: mp, color: new THREE.Color(.95, .95, .95) }), 1.9, 1.27, -12.78, 1.75, -70.6, Math.PI / 2);
+    }
+    // 吊り看板（入口の正面）
+    hangSign(g, B, guideTex([['←', 'お土産・ショッピング', 'SOUVENIRS / SHOPS', ''], ['↑', '中央改札　1・2番線', 'CENTRAL GATE / TRACKS 1・2', ''], ['→', '地下自由通路・北口', 'UNDERPASS / NORTH EXIT', '']], 1536, 144), 9.0, .85, 0, 3.6, -70.6, 0, 3.4);
+    // B1 への階段の入口（右の側廊）
+    {
+      const s = S2ST.find(q => q.id === 'b1C');
+      buildStair(BB.b1, s, -4);
+      fence(B, s.x0 - .1, s.z0 - .05, s.x0 - .1, s.z1, 0); fence(B, s.x0 - .1, s.z0 - .1, s.x1 + .3, s.z0 - .1, 0);
+      plane(g, signM(guideTex([['↓', '地下自由通路', 'UNDERPASS · NORTH EXIT', 'B1']], 768, 128)), 2.3, .38, (s.x0 + s.x1) / 2, 3.4, s.z1 - .2, 0);
+      B.box(ironG, 2.4, .06, .06, (s.x0 + s.x1) / 2, 3.62, s.z1 - .2);
+    }
+  }
+
+  // ==================================================== 1F：中央改札・改札内
+  {
+    const B = BB.con, g = G.con;
+    const gm = shM(0xe8ecf2, { emissive: 0x1a1c20 }), blue = new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.6, 2.4), toneMapped: false }), grn = new THREE.MeshBasicMaterial({ color: new THREE.Color(.4, 2.0, .8), toneMapped: false });
+    for (const x of [-6.6, -3.96, -1.32, 1.32, 3.96, 6.6]) {
+      B.box(gm, .42, 1.05, 1.6, x, .525, GZ); B.box(ironL, .44, .06, 1.62, x, 1.08, GZ);
+      B.box(blue, .3, .02, .3, x, 1.1, GZ + .55); B.box(grn, .2, .12, .02, x, .95, GZ + .81);
+      for (const s of [-1, 1]) if (Math.abs(x + s * .3) < 7.5) B.box(SHM.red, .18, .32, .03, x + s * .3, .85, GZ - .1);
+      box(0, x, GZ, .21, .8);
+    }
+    for (const s of [-1, 1]) { const x0 = s * 6.85, x1 = s * (HX - .05), cx = (x0 + x1) / 2, w = Math.abs(x1 - x0);
+      B.box(SHM.ice, w, 1.1, .05, cx, .65, GZ); B.box(goldP, w, .06, .1, cx, 1.22, GZ); B.box(ironG, w, .1, .12, cx, .05, GZ);
+      box(0, cx, GZ, w / 2, .1); }
+    const gs = T(1024, 128, (c, w, h) => { c.fillStyle = '#14204e'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd27a'; c.fillRect(0, h - 10, w, 10); c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = '#fff'; c.font = `900 60px ${JP}`; c.fillText('中央改札', 300, 58); c.fillStyle = '#ffd27a'; c.font = `700 34px ${EN}`; c.fillText('CENTRAL GATE', 600, 60); c.fillStyle = '#fff'; c.font = `800 40px ${JP}`; c.fillText('↑ 1・2番線', 880, 58); });
+    plane(g, signM(gs), 7.2, .9, 0, 3.3, GZ + .5); B.box(ironG, 7.4, .08, .08, 0, 3.78, GZ + .5);
+    // 発車案内（改札の上の壁・ホーム）：運行（station_time.js）とつないで、毎秒描き直す
+    G.boardDraw = (c, w, h) => {
+      const now = stNow(), rows = stBoard(now, STATION_CFG, 3), blink = Math.floor(now / 500) % 2;
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+      c.fillStyle = '#0a0a10'; c.fillRect(0, 0, w, h); c.strokeStyle = '#3a3a48'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8);
+      c.fillStyle = '#ffd27a'; c.font = `800 36px ${JP}`; c.fillText('発車案内', 26, 50); c.font = `700 24px ${EN}`; c.fillText('DEPARTURES', 200, 50);
+      c.textAlign = 'right'; c.fillStyle = '#9fe8ff'; c.font = `700 40px ${EN}`; c.fillText(stClockText(now, STATION_CFG, true), w - 26, 52); c.textAlign = 'left';
+      c.fillStyle = '#6a6a78'; c.font = `700 20px ${JP}`; ['種別', '列車', '発車', '行先', '番線', 'あと'].forEach((t, i) => c.fillText(t, [26, 140, 380, 520, 750, 860][i], 84));
+      rows.forEach((r, i) => {
+        const y = 132 + i * 54;
+        c.fillStyle = r.type === '快速' ? '#ff7a3a' : '#7ae08a'; c.font = `800 32px ${JP}`; c.fillText(r.type, 26, y);
+        c.fillStyle = '#ffb040'; c.fillText(r.name || '', 140, y); c.font = `700 36px ${EN}`; c.fillText(r.time, 380, y);
+        c.font = `800 32px ${JP}`; c.fillText(r.dest, 520, y); c.fillText(r.track + '番線', 750, y);
+        const st = r.state === 'stop' ? ['停車中', '#7aff9a'] : r.state === 'approach' ? [blink ? '接近' : '', '#ff5a5a'] : [stLeftText(r.toDepart), r.state === 'soon' ? '#ffe26a' : '#ffb040'];
+        c.fillStyle = st[1]; c.font = `800 28px ${JP}`; c.fillText(st[0], 860, y);
+      });
+      const s1 = stLineState(STATION_CFG.lines[0], now);
+      c.fillStyle = '#14141c'; c.fillRect(8, h - 52, w - 16, 44); c.font = `800 26px ${JP}`;
+      const msg = s1.phase === 'approach' ? ['● まもなく1番線に電車がまいります　黄色い線の内側までお下がりください', '#ff7a7a']
+        : s1.phase === 'stop' ? [s1.doorsOpen ? '● 1番線 聖夜号 ご乗車いただけます（乗車無料）' : '● ドアが閉まります　ご注意ください', s1.doorsOpen ? '#7aff9a' : '#ffe26a']
+        : ['2番線は ただいま準備中です　　次の聖夜号まで ' + stLeftText(s1.toArrive), '#9fb0d0'];
+      c.fillStyle = msg[1]; c.fillText(msg[0], 22, h - 21);
+      c.fillStyle = 'rgba(255,255,255,.04)'; for (let y = 0; y < h; y += 4) c.fillRect(0, y, w, 2);
+    };
+    G.boardTex = T(1024, 320, G.boardDraw);
+    plane(g, signM(G.boardTex, 1.15), 5.2, 1.62, 0, 6.0, CON1 + .05);
+    // 改札内：階段の入口の看板・お手洗い・自動販売機
+    const gp = G.paid, BP = BB.paid;
+    for (const s of S2ST.filter(q => q.ft === 1)) {
+      const sx = Math.sign(s.b), x = s.b + sx * -.1;
+      hangSign(gp, BP, guideTex([[sx < 0 ? '←' : '→', '1・2番線 のりば', 'TRACKS 1・2', '']], 768, 128), 2.6, .43, x - sx * 1.4, 3.3, (s.z0 + s.z1) / 2 + 1.25, 0, .5);
+      BP.box(cream, Math.abs(s.t - s.b), s2y(1) - .4, .2, (s.x0 + s.x1) / 2, (s2y(1) - .4) / 2, s.z1 + .1);
+      BP.box(cream, Math.abs(s.t - s.b), s2y(1) - .4, .2, (s.x0 + s.x1) / 2, (s2y(1) - .4) / 2, s.z0 - .1);
+      buildStair(BP, s, 0);
+    }
+    {
+      const wc = guideTex([['', 'お手洗い', 'RESTROOMS', '🚻']], 512, 128);
+      plane(gp, signM(wc), 1.6, .4, -6, 2.6, BK + .02, 0);
+      for (const x of [-7, -5]) { BP.box(shM(0x5a6a8a), 1.0, 2.1, .06, x, 1.05, BK + .03); BP.box(goldP, .05, .2, .05, x + .35, 1.0, BK + .08); }
+      const vm = shM(0xc8203a, { emissive: 0x200404 }), vmG = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.6, 1.8), toneMapped: false });
+      BP.box(vm, 1.0, 1.8, .7, 6, .9, BK + .4); BP.box(vmG, .8, .9, .02, 6, 1.2, BK + .76); box(0, 6, BK + .4, .5, .35);
+    }
+  }
+
+  // ==================================================== 2F：島式ホーム・線路・高架
+  {
+    const B = BB.base, g = G.base, P0 = S2C.plat, top = PY, base = SL1;
+    const ups = S2ST.filter(s => s.ft === 1).map(s => [s.x0, s.x1, s.z0, s.z1]);
+    // ホーム本体（高さ1m）と床
+    B.add(concreteD, slabGeo(-P0.x - .3, P0.x + .3, P0.z1, P0.z0, ups, top - base), 0, base, 0);
+    const ptex = tileTex(256, 4, '#c8ccd4', '#bcc0ca', 'rgba(255,255,255,.4)', .5);
+    const pf = new THREE.Mesh(floorGeo(-P0.x - .3, P0.x + .3, P0.z1, P0.z0, ups), new THREE.MeshLambertMaterial({ map: ptex, emissive: 0x18191e })); pf.position.y = top + .015; pf.receiveShadow = true; g.add(pf);
+    // 点字ブロック（ホームの端から 0.8m）
+    const tac = new THREE.MeshLambertMaterial({ color: 0xe8c030, emissive: 0x2a2000 });
+    for (const z of [P0.z0 - .8, P0.z1 + .8]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(P0.x * 2, .3), tac); m.rotation.x = -Math.PI / 2; m.position.set(0, top + .022, z); g.add(m); }
+    for (const z of [P0.z0, P0.z1]) B.box(SHM.white, P0.x * 2 + .6, .05, .14, 0, top + .01, z + (z === P0.z0 ? -.07 : .07));
+    // 高架の床・線路
+    const deckZ0 = -89.6, deckZ1 = -104.2, VX = S2C.viaduct;
+    for (const s of [-1, 1]) B.box(concrete, VX - HX - .6, .6, deckZ0 - deckZ1, s * (HX + .6 + (VX - HX - .6) / 2), base - .3, (deckZ0 + deckZ1) / 2);
+    for (const s of [-1, 1]) for (const z of [deckZ0 + .2, deckZ1 - .2]) B.box(concreteD, VX - HX - .6, .9, .3, s * (HX + .6 + (VX - HX - .6) / 2), base + .45, z);
+    for (const s of [-1, 1]) for (let x = HX + 6; x < VX; x += 9) { B.box(concreteD, 1.6, base - .6, 2.2, s * x, (base - .6) / 2, (deckZ0 + deckZ1) / 2 + 3.6); B.box(concreteD, 1.6, base - .6, 2.2, s * x, (base - .6) / 2, (deckZ0 + deckZ1) / 2 - 3.6); }
+    const ballast = shM(0x5a5a62, { emissive: 0x0c0c10 });
+    for (const z of S2C.trk) {
+      B.box(ballast, VX * 2, .12, 3.0, 0, base + .06, z);
+      for (const dz of [-.72, .72]) B.box(SHM.metal, VX * 2, .12, .08, 0, base + .24, z + dz);
+      for (let x = -VX; x < VX; x += .9) B.box(SHM.woodD, .2, .06, 2.4, x, base + .15, z);
+    }
+    // 架線柱
+    for (let x = -VX + 4; x < VX; x += 12) { B.box(ironG, .18, 5.4, .18, x, base + 2.7, deckZ0 + .4); B.box(ironG, .18, 5.4, .18, x, base + 2.7, deckZ1 - .4); B.box(ironG, .12, .12, deckZ0 - deckZ1 - .6, x, base + 5.3, (deckZ0 + deckZ1) / 2); }
+    for (const z of S2C.trk) B.box(SHM.iron, VX * 2, .03, .03, 0, base + 5.05, z);
+    // ホームの屋根（上屋）
+    const roofM = shM(0x3a4658, { emissive: 0x0a0c12 });
+    B.box(roofM, P0.x * 2 + .8, .18, P0.z0 - P0.z1 + .6, 0, top + 3.5, (P0.z0 + P0.z1) / 2);
+    B.box(roofMat, P0.x * 2 + .9, .14, P0.z0 - P0.z1 + .7, 0, top + 3.64, (P0.z0 + P0.z1) / 2);
+    for (const x of [-15.2, 0, 15.2]) for (const z of [-94.6, -99.4]) { if (x === 0) continue; B.box(ironG, .24, 3.5, .24, x, top + 1.75, z); col(1, x, z, .25); }
+    for (const x of [-1.5, 1.5]) for (const z of [-95.2, -98.8]) { B.box(ironG, .2, 3.5, .2, x, top + 1.75, z); }
+    for (let x = -P0.x + 1; x < P0.x; x += 2.6) B.box(lightPanel, 1.6, .04, .24, x, top + 3.4, (P0.z0 + P0.z1) / 2 + (x % 5.2 < 2.6 ? 1.2 : -1.2));
+    // 階段の穴のまわりの柵（上の端は開ける）
+    for (const s of S2ST.filter(q => q.ft === 1)) {
+      const tEnd = s.t, bEnd = s.b;
+      fence(B, tEnd, s.z0 - .05, bEnd, s.z0 - .05, top); fence(B, tEnd, s.z1 + .05, bEnd, s.z1 + .05, top); fence(B, bEnd, s.z0 - .05, bEnd, s.z1 + .05, top);
+    }
+    // ホームの端の柵（x 方向の両端）
+    for (const s of [-1, 1]) fence(B, s * (P0.x + .2), P0.z0, s * (P0.x + .2), P0.z1, top, 1.2);
+  }
+  // ホームの小物（ベンチ・自動販売機・駅名標・発車標・待合室）
+  {
+    const B = BB.plat, g = G.plat, P0 = S2C.plat, top = PY, zc = (P0.z0 + P0.z1) / 2;
+    const bench = (x, z, ry) => { B.box(SHM.wood, 1.6, .07, .45, x, top + .46, z, ry); B.box(SHM.wood, 1.6, .35, .05, x, top + .76, z + (ry ? .2 : -.2), ry); for (const s of [-1, 1]) B.box(SHM.iron, .06, .46, .45, x + s * .72, top + .23, z, ry); box(1, x, z, .85, .3); };
+    for (const x of [-13.6, 13.6]) { bench(x, zc + 1.45, 0); bench(x, zc - 1.45, 0); }
+    const vm = shM(0x2a6ac8, { emissive: 0x08142a }), vmG = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 1.05, 1.15), toneMapped: false });
+    for (const x of [-16.0, 16.0]) { B.box(vm, .8, 1.8, .7, x, top + .9, zc); B.box(vmG, .02, .9, .5, x - Math.sign(x) * .41, top + 1.2, zc); box(1, x, zc, .45, .4); }
+    // 駅名標（ホームの端、線路を向く）
+    const ekime = T(1024, 320, (c, w, h) => {
+      c.fillStyle = '#fbfbf8'; c.fillRect(0, 0, w, h); c.fillStyle = '#14204e'; c.fillRect(0, h - 70, w, 70); c.fillStyle = '#c8203a'; c.fillRect(0, h - 78, w, 8);
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#14204e'; c.font = `900 96px ${JP}`; c.fillText('ノエルベルク中央', w / 2, 92);
+      c.font = `700 36px ${EN}`; c.fillText('NOELBERG CENTRAL', w / 2, 170);
+      c.fillStyle = '#fff'; c.font = `800 30px ${JP}`; c.textAlign = 'left'; c.fillText('← スノーリッジ', 30, h - 35); c.textAlign = 'right'; c.fillText('セクター07 →', w - 30, h - 35);
+    });
+    for (const [x, z, ry] of [[-7.8, P0.z0 - .5, 0], [7.8, P0.z0 - .5, 0], [-7.8, P0.z1 + .5, Math.PI], [7.8, P0.z1 + .5, Math.PI]]) {
+      plane2(g, ekime, 1.0, 2.6, .8, x, top + 1.9, z, ry); for (const k of [-1, 1]) B.box(ironG, .06, 1.6, .06, x + k * 1.2, top + .8, z); B.box(ironG, 2.7, .06, .06, x, top + 2.32, z);
+      col(1, x - 1.2, z, .12); col(1, x + 1.2, z, .12);
+    }
+    // 発車標（階段を上がったところ）。フェーズ2で運行とつなぐ
+    for (const s of S2ST.filter(q => q.ft === 1)) {
+      const x = s.t + Math.sign(s.t) * .3;
+      plane(g, signM(G.boardTex, 1.15), 2.8, .87, x + Math.sign(s.t) * 1.6, top + 2.9, zc + 1.6, Math.sign(s.t) * -Math.PI / 2);
+      plane(g, signM(G.boardTex, 1.15), 2.8, .87, x + Math.sign(s.t) * 1.6, top + 2.9, zc - 1.6, Math.sign(s.t) * -Math.PI / 2);
+    }
+    // 番線の看板（線路の上に吊る）
+    for (const [z, n, dest, ry] of [[P0.z0 - .2, '1', 'セクター07 方面', 0], [P0.z1 + .2, '2', '（準備中）', Math.PI]]) {
+      const tex = T(768, 160, (c, w, h) => { c.fillStyle = '#f4f6fa'; c.fillRect(0, 0, w, h); c.fillStyle = '#14204e'; c.beginPath(); c.arc(80, h / 2, 60, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = `900 84px ${EN}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 80, h / 2 + 4);
+        c.textAlign = 'left'; c.fillStyle = '#14204e'; c.font = `900 56px ${JP}`; c.fillText(n + '番線', 160, 62); c.fillStyle = '#c8203a'; c.font = `700 32px ${JP}`; c.fillText(dest, 164, 124); });
+      for (const x of [-10, 10]) plane2(g, tex, 1.05, 2.4, .5, x, top + 3.05, z, ry);
+    }
+    // 待合室（ホームのまん中）
+    {
+      const x0 = -1.5, x1 = 1.5, z0 = -98.6, z1 = -95.4, H = 2.8;
+      const wg = shM(0xdff0ff, { emissive: 0x1a2a3a, transparent: true, opacity: .28, depthWrite: false });
+      for (const z of [z0, z1]) B.box(wg, x1 - x0, H, .06, 0, top + H / 2, z);
+      for (const x of [x0, x1]) { B.box(wg, .06, H, z1 - z0, x, top + H / 2, (z0 + z1) / 2); }
+      for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) B.box(ironG, .08, H, .08, x, top + H / 2, z);
+      B.box(roofMat, x1 - x0 + .2, .1, z1 - z0 + .2, 0, top + H + .05, (z0 + z1) / 2);
+      B.box(SHM.wood, 2.4, .07, .45, 0, top + .46, z0 + .4); B.box(warmGlass, 1.2, .04, .3, 0, top + H - .05, (z0 + z1) / 2);
+      const wt = guideTex([['', '待合室', 'WAITING ROOM', '']], 512, 128);
+      plane(g, signM(wt), 1.4, .35, 0, top + H - .3, z1 + .05, 0); plane(g, signM(wt), 1.4, .35, 0, top + H - .3, z0 - .05, Math.PI);
+      box(1, 0, (z0 + z1) / 2, 1.55, 1.65);
+    }
+  }
+  // 聖夜号（1番線に停車中。フェーズ1ではいつでも乗れる）
+  G.train = stTrain(G.base, 0, S2C.trk[0], Math.PI); G.train.position.y = SL1;
+
+  // ==================================================== B1：地下自由通路
+  {
+    const B = BB.b1, g = G.b1, Y = s2y(-1), CE = S2C.b1.ceil, X0 = S2C.b1.x0, X1 = S2C.b1.x1;
+    const wallM = shM(0xe8e4dc, { emissive: 0x3a3832 }), wallL = shM(0xd4ccc0, { emissive: 0x2e2a24 }), ceilM = shM(0xdcdcd8, { emissive: 0x3a3a38 }), trimB = shM(0x1d3a6e, { emissive: 0x0a1428 });
+    const ftex = tileTex(256, 4, '#d8d4cc', '#cdc8be', 'rgba(140,130,120,.5)', .5);
+    const fm = new THREE.MeshLambertMaterial({ map: ftex, emissive: 0x2a2824 });
+    const flr = (x0, x1, z0, z1) => { const m = new THREE.Mesh(floorGeo(x0, x1, z0, z1), fm); m.position.y = Y + .01; g.add(m); };
+    flr(X0, X1, -105.8, -77.6); flr(-6, X0, -97, -92);
+    // 天井（下向き）と明かり
+    const ce = (x0, x1, z0, z1) => B.box(ceilM, x1 - x0, .1, z1 - z0, (x0 + x1) / 2, CE + .05, (z0 + z1) / 2);
+    ce(X0, X1, -105.8, -77.6); ce(-6, X0, -97, -92);
+    for (let z = -79; z > -105; z -= 2.2) B.box(lightPanel, 2.6, .03, .24, (X0 + X1) / 2, CE - .01, z);
+    for (let x = -4.6; x < X0; x += 2.2) B.box(lightPanel, .24, .03, 2.6, x, CE - .01, -94.5);
+    // 壁（通路の両側・端）：腰に紺の帯
+    const wall = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0) - Math.PI / 2, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      B.box(wallM, L, CE - Y, .2, cx, (Y + CE) / 2, cz, a); B.box(trimB, L + .02, .12, .22, cx, Y + 1.0, cz, a); B.box(wallL, L + .02, .9, .22, cx, Y + .45, cz, a); };
+    wall(X1 + .1, -77.6, X1 + .1, -105.8);
+    wall(X0 - .1, -77.6, X0 - .1, -92); wall(X0 - .1, -97, X0 - .1, -105.8);
+    wall(-6, -91.9, X0, -91.9); wall(-6, -97.1, X0, -97.1);
+    wall(X0, -77.5, 10.15, -77.5); wall(X0, -105.9, 10.15, -105.9);
+    // 階段まわりの壁（中央口：下は B1、上は 1F まで。北口：外の出口の小屋まで）
+    for (const s of S2ST.filter(q => q.fb === -1)) {
+      const zA = s.z0, zB = s.z1, hTop = s.id === 'b1N' ? 3.4 : 0;
+      for (const x of [s.x0 - .15, s.x1 + .15]) B.box(wallM, .3, hTop - Y, zB - zA, x, (Y + hTop) / 2, (zA + zB) / 2);
+      B.box(ceilM, s.x1 - s.x0 + .6, .1, 1.0, (s.x0 + s.x1) / 2, CE + .05, s.b + (s.b === zA ? .5 : -.5));
+    }
+    buildStair(B, S2ST.find(q => q.id === 'b1N'), -4);
+    // 柱と広告ポスター
+    const ads = [
+      ['#2a0e3a', '#ff6ac8', '月詠の社', '満月の夜、狐火がまう。', 'ロビーから出発'],
+      ['#0a1a3a', '#5ad0ff', 'セクター07', '聖夜号で行く、電脳都市。', '1番線から'],
+      ['#3a0a10', '#ffd27a', 'カジノ ルーチェ・ドーロ', '今夜は、運命を賭けて。', 'ロビーから'],
+      ['#0e2a1a', '#7ae08a', '氷晶の地下迷宮', '仲間と挑め、氷殻の守護者。', 'パーティ募集中'],
+      ['#2a2a0a', '#ffe26a', '闘技場', '1対1の真剣勝負。', 'ロビーから'],
+      ['#1a1a2a', '#c8d8ff', 'ノエルの贈り物', '駅のお土産、そろってます。', '1F コンコース'],
+    ];
+    const adTex = ads.map(([bg, ac, t1, t2, t3]) => canvasTex(512, 720, (c, w, h) => {
+      const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, bg); gr.addColorStop(1, '#05060a'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      c.strokeStyle = ac; c.lineWidth = 8; c.strokeRect(14, 14, w - 28, h - 28);
+      c.fillStyle = ac; c.globalAlpha = .25; for (let i = 0; i < 26; i++) { c.beginPath(); c.arc(rand(0, w), rand(60, h * .6), rand(4, 30), 0, 7); c.fill(); } c.globalAlpha = 1;
+      c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = `900 ${t1.length > 8 ? 46 : 64}px ${JP}`; c.fillText(t1, w / 2, h * .66);
+      c.fillStyle = ac; c.font = `700 30px ${JP}`; c.fillText(t2, w / 2, h * .76); c.fillStyle = '#ddd'; c.font = `700 26px ${JP}`; c.fillText(t3, w / 2, h * .86);
+    }));
+    const adM = adTex.map(t => new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.05, 1.05, 1.05), toneMapped: false }));
+    let ai = 0;
+    for (let z = -80.5; z > -104; z -= 3.4) {
+      if (z < -91.5 && z > -97.5) continue;
+      for (const [x, ry] of [[X0, Math.PI / 2], [X1, -Math.PI / 2]]) {
+        const o = ry > 0 ? 1 : -1;
+        plane(g, adM[(ai++) % adM.length], .9, 1.26, x + o * .05, Y + 1.75, z, ry);
+        B.box(goldP, .04, 1.36, 1.0, x + o * .02, Y + 1.75, z);
+      }
+    }
+    // 案内看板（吊り）
+    const sC = guideTex([['↑', '中央口　中央改札', 'CENTRAL EXIT / GATE', '1F']], 768, 128), sN = guideTex([['↑', '北口', 'NORTH EXIT', '1F']], 768, 128), sM = guideTex([['←', '地下街（準備中）', 'UNDERGROUND MALL', '']], 768, 128);
+    for (const z of [-84, -101]) { hangSign(g, B, sC, 2.6, .43, (X0 + X1) / 2, CE - .5, z - .2, Math.PI, .3); hangSign(g, B, sN, 2.6, .43, (X0 + X1) / 2, CE - .5, z + .2, 0, .3); }
+    hangSign(g, B, sM, 2.6, .43, 9.6, CE - .5, -94.5, Math.PI / 2, .3);
+    // 地下街・デパート連絡口のシャッター（準備中）
+    const shut = canvasTex(512, 384, (c, w, h) => { c.fillStyle = '#9aa0a8'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 12) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, y, w, 3); }
+      c.fillStyle = '#fff6e0'; c.fillRect(110, 120, 290, 130); c.fillStyle = '#c8203a'; c.font = `900 40px ${JP}`; c.textAlign = 'center'; c.fillText('準備中', w / 2, 175); c.fillStyle = '#2a1a12'; c.font = `700 22px ${JP}`; c.fillText('COMING SOON', w / 2, 220); });
+    const shutM = new THREE.MeshLambertMaterial({ map: shut, emissive: 0x2a2a2a });
+    plane(g, shutM, 5, CE - Y - .1, -5.95, (Y + CE) / 2, -94.5, Math.PI / 2);
+    plane(g, shutM, 3.6, CE - Y - .1, X1, (Y + CE) / 2, -88.5, -Math.PI / 2);
+    plane(g, signM(guideTex([['', 'デパート連絡口', 'DEPARTMENT STORE', '']], 512, 128)), 1.8, .45, X1 - .02, CE - .35, -88.5, -Math.PI / 2);
+    // 点字ブロックの線
+    const tac = new THREE.MeshLambertMaterial({ color: 0xe8c030, emissive: 0x2a2000 });
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(.3, 28.2), tac); m.rotation.x = -Math.PI / 2; m.position.set(9.4, Y + .02, -91.7); g.add(m); }
+  }
+  // ==================================================== 1F：北口（駅の奥。いまは行き止まり、将来の拡張口）
+  {
+    const B = BB.north, g = G.north, s = S2ST.find(q => q.id === 'b1N');
+    B.box(cream, 4.0, .3, s.z1 - s.z0 + 1.6, (s.x0 + s.x1) / 2, 3.55, (s.z0 + s.z1) / 2 + .8);
+    B.box(roofMat, 4.1, .14, s.z1 - s.z0 + 1.7, (s.x0 + s.x1) / 2, 3.76, (s.z0 + s.z1) / 2 + .8);
+    for (const x of [s.x0 - .4, s.x1 + .4]) B.box(cream, .5, 3.4, s.z1 - s.z0 + 1.6, x, 1.7, (s.z0 + s.z1) / 2 + .8);
+    plane(g, signM(guideTex([['', '北口', 'NORTH EXIT', '']], 512, 128), 1.05), 2.8, .7, (s.x0 + s.x1) / 2, 3.0, s.z0 - .02, Math.PI);
+    plane(g, signM(guideTex([['↓', '地下自由通路　中央口', 'UNDERPASS / CENTRAL EXIT', 'B1']], 768, 128)), 2.4, .4, (s.x0 + s.x1) / 2, 2.4, s.z0 - .03, Math.PI);
+    const ntex = tileTex(512, 4, '#a8b0c4', '#9aa2b8', 'rgba(220,230,250,.8)', .25);
+    const np = new THREE.Mesh(floorGeo(3, 19, -124, -112.4), new THREE.MeshLambertMaterial({ map: ntex })); np.position.y = .016; np.receiveShadow = true; g.add(np);
+    lamp(5.2, -116); lamp(16.8, -116); lamp(5.2, -122); lamp(16.8, -122);
+    B.box(SHM.wood, 1.6, .07, .45, 8, .46, -121.5); B.box(SHM.wood, 1.6, .35, .05, 8, .76, -121.7); S2BOX[0].push({ x: 8, z: -121.5, hw: .85, hd: .3 });
+    const bus = T(512, 256, (c, w, h) => { c.fillStyle = '#f4f6fa'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a6a4a'; c.fillRect(0, 0, w, 70); c.fillStyle = '#fff'; c.font = `900 40px ${JP}`; c.fillText('バスのりば', 20, 50);
+      c.fillStyle = '#2a1a12'; c.font = `700 30px ${JP}`; c.fillText('（準備中）', 20, 130); c.font = `600 22px ${EN}`; c.fillText('BUS STOP — COMING SOON', 20, 190); });
+    plane(g, signM(bus, 1), 1.0, .5, 15, 1.8, -120.5, -Math.PI / 4); B.box(ironG, .06, 1.6, .06, 15, .8, -120.5); col(0, 15, -120.5, .15);
+  }
+  // 地面（雪原）に階段の穴をあける・北口のほうまで広げる
+  if (FIELD0) {
+    const L = (wz) => -(wz + 27);
+    const sh = new THREE.Shape([V2(-80, L(53)), V2(80, L(53)), V2(80, L(-150)), V2(-80, L(-150))]);
+    for (const s of S2ST.filter(q => q.fb === -1)) sh.holes.push(new THREE.Path([V2(s.x0, L(s.z0)), V2(s.x0, L(s.z1)), V2(s.x1, L(s.z1)), V2(s.x1, L(s.z0))]));
+    const fg = new THREE.ShapeGeometry(sh), pos = fg.attributes.position, uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) { uv[i * 2] = (pos.getX(i) + 80) / 160; uv[i * 2 + 1] = (pos.getY(i) + 80) / 160; }
+    fg.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); FIELD0.geometry.dispose(); FIELD0.geometry = fg;
+  }
+  const pl = new THREE.PointLight(0xffc890, 9, 30, 1.3); pl.position.set(0, 6.5, -79); G.con.add(pl);
+  for (const k in BB) BB[k].flush(G[k], m => m !== SHM.ice);
+
+  // ==================================================== フェーズ4：季節の飾り（S2SEASON・S2EVENT の表で切り替える。建物には手を入れない）
+  // 飾りはいまの季節のぶんだけ作る（別の季節に切り替わったら、そのとき作る）。電飾は Points 1つ・花びらも Points 1つで描く（軽い）
+  {
+    const NXC = 9.75, COLZ = [-69.8, -75.2, -80.6, -86.3], TREE = { x: -6.2, z: -83.6 }, P0 = S2C.plat, top = PY;
+    col(0, TREE.x, TREE.z, 1.75);                                         // 真ん中の飾り（どの季節も同じ場所・同じ大きさ）
+    for (const s of [-1, 1]) for (const z of [-75.2, -80.6]) col(0, s * NXC, z, .8);   // 柱の足元の花壇
+    const SE = { k: null, ev: null, built: {}, t: 0, chk: 0, pts: null, spin: null };
+    // 線にそって電球を並べる（ゆるく垂れる）
+    const garland = (out, x0, y0, z0, x1, y1, z1, n, sag, cols) => { for (let i = 0; i <= n; i++) { const t = i / n; out.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * sag, z0 + (z1 - z0) * t, cols[i % cols.length]]); } };
+    const lightPts = (g, list, size = .32) => {
+      const pos = new Float32Array(list.length * 3), cl = new Float32Array(list.length * 3), c = new THREE.Color();
+      list.forEach(([x, y, z, k], i) => { pos.set([x, y, z], i * 3); c.set(k).multiplyScalar(1.8); cl.set([c.r, c.g, c.b], i * 3); });
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(cl, 3));
+      const m = new THREE.Points(geo, new THREE.PointsMaterial({ map: softTex, size, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+      m.frustumCulled = false; g.add(m); return m;
+    };
+    // 構内の電飾（柱にそって・身廊を横切って）とホームの屋根の電飾
+    const illum = (list, cols, across = true) => {
+      for (const s of [-1, 1]) for (let i = 0; i < COLZ.length - 1; i++) garland(list, s * NXC, 4.05, COLZ[i], s * NXC, 4.05, COLZ[i + 1], 14, .55, cols);
+      if (across) for (const z of [-72.5, -84.2]) garland(list, -NXC, 4.9, z, NXC, 4.9, z, 30, .6, cols);      // 身廊を横切る線は高め（カメラに当たらない）
+    };
+    const platIllum = (list, cols) => { for (const z of [P0.z0 + .25, P0.z1 - .25]) for (let x = -15; x < 15; x += 5) garland(list, x, top + 3.35, z, x + 5, top + 3.35, z, 10, .25, cols); };
+    // 柱の足元の花壇
+    const planters = (B, cols, leaf = SHM.green) => {
+      const pm = shM(0x6a4a32, { emissive: 0x140c06 }), fm = cols.map(k => shM(k, { emissive: new THREE.Color(k).multiplyScalar(.25) }));
+      for (const s of [-1, 1]) for (const z of [-75.2, -80.6]) {
+        const x = s * NXC; B.add(pm, new THREE.CylinderGeometry(.78, .68, .45, 16), x, .225, z); B.add(leaf, new THREE.CylinderGeometry(.72, .72, .08, 16), x, .46, z);
+        for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + rand(-.1, .1), r = rand(.5, .7); B.add(fm[i % fm.length], new THREE.SphereGeometry(rand(.08, .12), 6, 5), x + Math.cos(a) * r, .56 + rand(0, .1), z + Math.sin(a) * r); }
+      }
+    };
+    // 花の咲く木（桜・紅葉）
+    const flowerTree = (B, g, cols, petals) => {
+      const { x, z } = TREE, bark = shM(0x4a3020, { emissive: 0x0a0604 });
+      B.add(shM(0x8a6a4a, { emissive: 0x140c06 }), new THREE.CylinderGeometry(1.5, 1.6, .45, 20), x, .225, z);
+      B.add(bark, new THREE.CylinderGeometry(.22, .38, 3.2, 10), x, 1.8, z);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; B.add(bark, new THREE.CylinderGeometry(.06, .13, 1.8, 6), x + Math.cos(a) * .55, 3.6, z + Math.sin(a) * .55, 0, Math.cos(a) * .7, -Math.sin(a) * .7); }
+      const fm = cols.map(k => shM(k, { emissive: new THREE.Color(k).multiplyScalar(.12) }));
+      for (let i = 0; i < 34; i++) { const a = rand(0, 6.3), r = rand(.3, 1.8), y = rand(3.6, 5.2) - r * .25; B.add(fm[i % fm.length], new THREE.IcosahedronGeometry(rand(.42, .7), 1), x + Math.cos(a) * r, y, z + Math.sin(a) * r); }
+      for (let i = 0; i < 18; i++) light(g, x + rand(-1.6, 1.6), rand(3.2, 5), z + rand(-1.6, 1.6), petals, .2);
+    };
+    // 落ちてくる花びら・葉っぱ（コンコースの中だけ）
+    const fallTex = k => canvasTex(64, 64, (c, w) => { c.translate(w / 2, w / 2); c.rotate(.5); c.fillStyle = k; c.beginPath(); c.ellipse(0, 0, 26, 14, 0, 0, 7); c.fill(); });
+    const falling = (g, color, n = 110) => {
+      const pos = new Float32Array(n * 3), ph = new Float32Array(n);
+      for (let i = 0; i < n; i++) { pos.set([rand(-9.5, 9.5), rand(.2, 7), rand(-86.5, -70)], i * 3); ph[i] = rand(0, 6.3); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const m = new THREE.Points(geo, new THREE.PointsMaterial({ map: fallTex(color), size: .16, transparent: true, depthWrite: false, alphaTest: .2 }));
+      m.frustumCulled = false; g.add(m); return { m, pos, ph, n };
+    };
+    const BUILD = {
+      spring(g, gp, ev) {
+        const B = shopBuilder(), L = [], LP = [];
+        flowerTree(B, g, ['#ff9ab8', '#ffb4c8', '#f48aaa', '#ffc8d8'], '#fff2f6');
+        planters(B, ['#ff9ab8', '#fff4f8', '#ffd84a', '#ff7aa0']);
+        // ぼんぼり（桜の木のまわり）
+        const bon = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.15, 1.2), toneMapped: false });
+        for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4, x = TREE.x + Math.cos(a) * 2.3, z = TREE.z + Math.sin(a) * 2.3; B.add(SHM.woodD, new THREE.CylinderGeometry(.04, .05, 1.3, 6), x, .65, z); B.add(bon, new THREE.CylinderGeometry(.16, .13, .36, 10), x, 1.45, z); col(0, x, z, .15); }
+        illum(L, ['#ffb8cc', '#fff2f6', '#ffd4e0']); platIllum(LP, ['#ffb8cc', '#fff2f6']);
+        B.flush(g); lightPts(g, L); lightPts(gp, LP);
+        SE.fall = falling(g, '#ffb8cc');
+      },
+      summer(g, gp, ev) {
+        const B = shopBuilder(), L = [], LP = [];
+        const { x, z } = TREE, bam = shM(0x5a9a3a, { emissive: 0x0a1a06 }), leaf = shM(0x3a8a3a, { emissive: 0x061406 });
+        B.add(shM(0x8a6a4a, { emissive: 0x140c06 }), new THREE.CylinderGeometry(1.2, 1.3, .45, 16), x, .225, z);
+        // 七夕の笹飾り（笹・短冊・吹き流し）
+        for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, ox = Math.cos(a) * .5, oz = Math.sin(a) * .5, tl = .08 * (i % 2 ? 1 : -1);
+          B.add(bam, new THREE.CylinderGeometry(.05, .07, 5.2, 6), x + ox, 2.6, z + oz, 0, oz * .12, -ox * .12);
+          for (let k = 0; k < 9; k++) B.box(leaf, .5, .02, .12, x + ox * (1 + k * .15) + rand(-.4, .4), 2.8 + k * .28, z + oz * (1 + k * .15) + rand(-.4, .4), rand(0, 6), rand(-.4, .4), tl); }
+        const tz = ['#ff5a6a', '#ffd84a', '#5ab8ff', '#7ae08a', '#c88aff', '#fff'].map(k => shM(k, { emissive: new THREE.Color(k).multiplyScalar(.3) }));
+        for (let i = 0; i < 30; i++) { const a = rand(0, 6.3), r = rand(.5, 1.4); B.box(tz[i % tz.length], .09, .32, .01, x + Math.cos(a) * r, rand(2.4, 4.6), z + Math.sin(a) * r, a); }
+        for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + .3; for (let k = 0; k < 5; k++) B.box(tz[k], .06, 1.4, .02, x + Math.cos(a) * 1.1 + k * .06, 3.6, z + Math.sin(a) * 1.1, a); B.add(tz[i], new THREE.SphereGeometry(.2, 10, 8), x + Math.cos(a) * 1.1 + .12, 4.4, z + Math.sin(a) * 1.1); }
+        planters(B, ['#5a7aff', '#a87aff', '#fff', '#7ac8ff']);       // 朝顔
+        // 提灯（身廊を横切る）と風鈴（側廊の屋根のふち）
+        const chR = shM(0xd8302a, { emissive: 0x7a1408 }), chW = shM(0xf4ead8, { emissive: 0x6a5a40 });
+        for (const zz of [-72.5, -84.2]) for (let i = 0; i <= 10; i++) { const t = i / 10, px = -NXC + t * NXC * 2, py = 4.9 - Math.sin(t * Math.PI) * .6 - .3;
+          B.add(i % 2 ? chW : chR, new THREE.SphereGeometry(.2, 10, 8).scale(1, 1.25, 1), px, py, zz); B.box(SHM.iron, .2, .04, .2, px, py + .2, zz); B.box(SHM.iron, .2, .04, .2, px, py - .2, zz); }
+        const glass = new THREE.MeshPhongMaterial({ color: 0xbfe8ff, transparent: true, opacity: .55, shininess: 100, specular: 0xffffff });
+        for (const s of [-1, 1]) for (let zz = -71.5; zz > -86.5; zz -= 2.5) { const px = s * 11.6; B.add(glass, new THREE.SphereGeometry(.12, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), px, 3.7, zz); B.box(SHM.white, .05, .22, .005, px, 3.5, zz); }
+        illum(L, ['#bfe8ff', '#fff', '#7ac8ff'], false); platIllum(LP, ['#bfe8ff', '#fff6c8']);
+        B.flush(g); lightPts(g, L, .26); lightPts(gp, LP);
+      },
+      autumn(g, gp, ev) {
+        const B = shopBuilder(), L = [], LP = [], hw = ev === 'halloween';
+        flowerTree(B, g, ['#d8401a', '#ff7a2a', '#e8b030', '#b82a1a'], '#ffcf6a');
+        planters(B, ['#ff8a2a', '#e8b030', '#c83a1a', '#fff0c0']);    // 菊
+        if (hw) {        // ハロウィン：かぼちゃのランタン
+          const pk = shM(0xff7a1a, { emissive: 0x501800 }), stem = shM(0x3a6a2a), glow = [];
+          const spots = [[TREE.x + 1.7, TREE.z + .4], [TREE.x - 1.6, TREE.z + .9], [TREE.x + .3, TREE.z + 1.75], [5.2, -73.2], [-3.6, -71.2], [2.2, -85.6]];
+          for (const [px, pz] of spots) { const s = rand(.28, .38); B.add(pk, new THREE.SphereGeometry(s, 14, 10), px, s * .8, pz); B.add(stem, new THREE.CylinderGeometry(.03, .04, .12, 6), px, s * 1.6, pz); glow.push([px, s * .8, pz + s * .7, '#ffb040']); }
+          lightPts(g, glow, .5);
+        }
+        illum(L, hw ? ['#ff8a1a', '#a85aff', '#ffcf6a'] : ['#ffb040', '#ffcf6a', '#ff7a2a']); platIllum(LP, ['#ffb040', '#ffcf6a']);
+        B.flush(g); lightPts(g, L); lightPts(gp, LP);
+        SE.fall = falling(g, '#e8602a');
+      },
+      winter(g, gp, ev) {
+        const B = shopBuilder(), L = [], LP = [];
+        const { x, z } = TREE, s = 2.0, warmGlass = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, .95, .6), toneMapped: false });
+        // クリスマスツリー（フェーズ1のツリーをここへ移した）
+        B.add(SHM.woodD, new THREE.CylinderGeometry(.14 * s, .18 * s, .6 * s, 8), x, .3 * s, z);
+        [[1.05, 1.3, .55], [.88, 1.2, 1.15], [.7, 1.1, 1.7], [.5, .95, 2.2], [.3, .8, 2.65]].forEach(([r, h, y], i) => B.add(i % 2 ? SHM.greenL : SHM.green, new THREE.ConeGeometry(r * s, h * s, 12), x, (y + h / 2) * s, z));
+        const tl = []; for (let i = 0; i < 70; i++) { const t = i / 70, a = t * 40, r = (1 - t * .78) * s, y = (.6 + t * 2.6) * s; tl.push([x + Math.cos(a) * r, y, z + Math.sin(a) * r, pick(['#ffd27a', '#fff2c8', '#ffb050'])]); }
+        lightPts(g, tl, .3);
+        for (let i = 0; i < 24; i++) { const t = rand(.05, .9), a = rand(0, 6.3), r = (1 - t * .78) * .97 * s, y = (.6 + t * 2.6) * s; B.add(pick([SHM.red, SHM.gold, SHM.white]), new THREE.SphereGeometry(.1, 8, 6), x + Math.cos(a) * r, y - .1, z + Math.sin(a) * r); }
+        const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? .14 : .32; st[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+        B.add(warmGlass, new THREE.ExtrudeGeometry(st, { depth: .06, bevelEnabled: false }), x, 3.55 * s, z); halo(g, x, 3.6 * s, z, 1.8);
+        if (ev === 'xmas') {      // クリスマス：ツリーの下のプレゼント
+          const pc = [SHM.red, SHM.green, SHM.gold, SHM.white];
+          for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + .2, r = rand(1.0, 1.4), w = rand(.3, .5), h = rand(.25, .45); B.box(pc[i % 4], w, h, w, x + Math.cos(a) * r, h / 2, z + Math.sin(a) * r, a); B.box(pc[(i + 2) % 4], w + .02, .05, .08, x + Math.cos(a) * r, h + .01, z + Math.sin(a) * r, a); }
+        }
+        planters(B, ['#d8203a', '#b81a2a', '#fff', '#2f6a3a']);     // ポインセチア
+        // 雪の結晶（丸屋根から吊るす。ゆっくり回る）
+        const flake = canvasTex(128, 128, (c, w) => { c.translate(w / 2, w / 2); c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineWidth = 7;
+          for (let k = 0; k < 6; k++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -54); c.moveTo(0, -30); c.lineTo(-14, -42); c.moveTo(0, -30); c.lineTo(14, -42); c.stroke(); } });
+        const fm = new THREE.MeshBasicMaterial({ map: flake, color: new THREE.Color(1.3, 1.4, 1.6), toneMapped: false, transparent: true, alphaTest: .3, side: THREE.DoubleSide, depthWrite: false });
+        SE.spin = [];
+        for (const zz of [-73.5, -77, -82, -85.4]) for (const px of [-6.5, -2.6, 2.6, 6.5]) { if (Math.abs(px) < 3 && zz > -83 && zz < -76) continue;
+          const f = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), fm), y = rand(5.4, 7.2); f.position.set(px, y, zz); g.add(f); SE.spin.push(f);
+          B.box(SHM.white, .01, 8.5 - y, .01, px, y + (8.5 - y) / 2 + .45, zz); }
+        illum(L, bulbCols); platIllum(LP, bulbCols);
+        B.flush(g); lightPts(g, L); lightPts(gp, LP);
+      },
+    };
+    // お土産屋の限定品（季節＋イベント）。買った品の名前はバッグに出るように、全部の品を登録しておく
+    const seasonTab = () => { const s = S2SEASON[SE.k], e = SE.ev ? S2EVENT[SE.ev] : null; return { id: 'season', label: e ? e.tab : s.tab, goods: [...(e ? e.goods : []), ...s.goods] }; };
+    setTimeout(() => { for (const t of [...Object.values(S2SEASON), ...Object.values(S2EVENT)]) for (const gd of t.goods) ALL_GOODS[gd.id] = gd; }, 0);
+    const redraw = t => { const e = lateTex.find(q => q[0] === t); if (!t || !e) return; const cv = t.image, c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, cv.width, cv.height); e[1](c, cv.width, cv.height); t.needsUpdate = true; };
+    // 季節を切り替える（飾り・限定品・顔はめパネル・時計の文字盤）
+    const s2SetSeason = G.setSeason = (k, ev) => {
+      if (!S2SEASON[k]) return; ev = ev && S2EVENT[ev] ? ev : null;
+      if (k === SE.k && ev === SE.ev) return;
+      SE.k = k; SE.ev = ev; G.se = k; G.ev = ev;
+      for (const key in SE.built) { const b = SE.built[key]; b.g.visible = b.gp.visible = key === k + '|' + ev; }
+      const key = k + '|' + ev;
+      if (!SE.built[key]) { const g = new THREE.Group(), gp = new THREE.Group(); G.con.add(g); G.plat.add(gp); SE.fall = null; SE.spin = null; BUILD[k](g, gp, ev); SE.built[key] = { g, gp, fall: SE.fall, spin: SE.spin }; }
+      SE.fall = SE.built[key].fall; SE.spin = SE.built[key].spin;
+      const tabs = SH_NOEL.tabs, i = tabs.findIndex(t => t.id === 'season'), nt = seasonTab(); if (i >= 0) tabs[i] = nt; else tabs.unshift(nt);
+      redraw(G.photoTex); redraw(G.dialTex);
+    };
+    s2SetSeason(G.se, G.ev);
+    // 毎フレーム：花びら・雪の結晶。1分ごとに季節を確かめる（サーバーの時刻が届いたら合わせる）
+    G.seasonTick = () => {
+      const now = performance.now(), dt = Math.min(.05, (now - (SE.t || now)) / 1000); SE.t = now;
+      if (now - SE.chk > 60000) { SE.chk = now; s2SetSeason(s2SeasonKey(stNow()), s2EventKey(stNow())); }
+      if (!G.con.visible) return;
+      const f = SE.fall;
+      if (f) { const P = f.pos, tt = now / 1000; for (let i = 0; i < f.n; i++) { const j = i * 3; P[j + 1] -= (.45 + (i % 5) * .08) * dt; P[j] += Math.sin(tt * .8 + f.ph[i]) * .35 * dt; P[j + 2] += Math.cos(tt * .6 + f.ph[i]) * .15 * dt; if (P[j + 1] < .05) { P[j + 1] = rand(6, 7.5); P[j] = rand(-9.5, 9.5); P[j + 2] = rand(-86.5, -70); } } f.m.geometry.attributes.position.needsUpdate = true; }
+      if (SE.spin) for (let i = 0; i < SE.spin.length; i++) SE.spin[i].rotation.y += dt * (.25 + (i % 3) * .1);
+    };
+  }
+  // ---- 毎フレーム：時計の針・見える階の切り替え・場所の名前
+  let lastLabel = '';
+  stTick = () => {
+    const d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
+    for (const c of G.clocks) { c.h.rotation.z = -h / 12 * Math.PI * 2; c.m.rotation.z = -m / 60 * Math.PI * 2; c.s.rotation.z = -s / 60 * Math.PI * 2; }
+    s2Update();
+    const p = player.pos, far = p.z > -40, st = S2.st >= 0 ? S2ST[S2.st] : null, f = S2.fl;
+    const nearB1 = S2ST.some(q => q.fb === -1 && p.x > q.x0 - 7 && p.x < q.x1 + 7 && p.z > q.z0 - 7 && p.z < q.z1 + 7);
+    G.b1.visible = !far && (f === -1 || (st && st.fb === -1) || (f === 0 && nearB1));
+    G.con.visible = !far && !(f === -1 && !st) && !(f === 1 && !st);
+    G.paid.visible = !far && !(f === -1 && !st);
+    G.plat.visible = !far && !(f === -1 && !st) && (f === 1 || !!st || p.z < GZ);
+    G.north.visible = !far && p.z < -95;
+    G.run?.(); G.seasonTick?.();
+    if (inStationNow) { const lab = '中央駅 ' + s2Place(); if (lab !== lastLabel) { lastLabel = lab; $('areaName').textContent = lab; } } else lastLabel = '';
+  };
+  // 看板の文字：Webフォントを読みこんでから描き直す
+  const fontText = 'ノエルベルク中央駅聖夜の玄関口改札番線発車案内号準備中方面記念撮影うしろに回って顔を出してね観光案内所贈り物お土産屋駅カフェファーストベル春夏秋冬文字盤地下自由通路北口中央口きっぷ電車パスお手洗いコインロッカー構内案内図待合室ショッピングデパート連絡口地下街バスのりばコンビニマートナカ店月詠の社セクター07カジノルーチェドーロ氷晶迷宮闘技場←→↑↓0123456789:';
+  if (document.fonts?.load) Promise.all(['900 80px "Zen Kaku Gothic New"', '700 32px "Rajdhani"', '800 70px "Shippori Mincho B1"', 'italic 700 40px "Shippori Mincho B1"'].map(f => document.fonts.load(f, fontText)))
+    .then(() => lateTex.forEach(([t, draw]) => { const cv = t.image, c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, cv.width, cv.height); draw(c, cv.width, cv.height); t.needsUpdate = true; })).catch(() => {});
+
+  // ---- 話しかけ（s2：駅の中の印。on：その階にいるときだけ）
+  const on = f => () => S2.st < 0 && S2.fl === f;
+  const { CK, INFO, PH, SEASON, season } = G;
+  ST_INTERACT = [
+    { s2: 1, enabled: on(0), x: CK.x, z: CK.z, r: 2.6, label: '四季の大時計を見上げる', act() {
+      faceTo(CK.x, CK.z, 4.7); talking = 4; const d = new Date(), se = SEASON[season()];
+      netToast(`四季の大時計：${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}　いまは${se[0]}の文字盤が光っています ${se[2]}`, 4200);
+      say(Math.random() < .5 ? stL('clock1') : stL('clock2'), { relaxed_eye: .4, brow_relaxed: .5, happy_mouth: .3 }); } },
+    { s2: 1, enabled: on(0), x: INFO.x, z: INFO.z + 1.2, r: 1.8, label: '観光案内所で話を聞く', act() {
+      faceTo(INFO.x, INFO.z, 1.3); talking = 1.5;
+      const tips = ['「ホームは2階です。中央改札を通って、階段を上がってください」', '「地下自由通路を通ると、改札を通らずに北口へ出られますよ」', '「グラン・ノエルの広場へは、駅を出て通りをまっすぐ北へ」', '「四季の大時計は、季節ごとに文字盤の色が変わります。今は' + SEASON[season()][0] + 'の文字盤です」', '「聖夜号は1番線から、セクター07へ向かいます」', '「地下街は、ただいま準備中です。お楽しみに」'];
+      netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
+    { s2: 1, enabled: on(0), x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { s2Photo(); } },
+    { s2: 1, enabled: on(0), x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { s2Photo(); } },
+    { s2: 1, enabled: on(0), x: -11.6, z: -85.0, r: 1.6, label: '券売機・電車パス端末', act() { faceTo(-12.6, -85.0, 1.2); passOpen(); } },
+    { s2: 1, enabled: on(0), x: 11.7, z: -84.9, r: 1.5, label: 'コインロッカーを見る', act() { faceTo(12.7, -84.9, 1.2); netToast('コインロッカー：ただいま準備中です', 2600); } },
+    { s2: 1, enabled: on(0), x: MART.x, z: MART.z, r: 2.2, label: 'ノエルマート 駅ナカ店', act() { faceTo(-HX, MART.z, 1.4); netToast('ノエルマート 駅ナカ店：もうすぐ開店します（準備中）', 3000); } },
+    ...[-10.5, -3.5, 3.5, 10.5].map(bx => ({ s2: 1, enabled: () => on(1)() && !RIDE.on, x: bx, z: S2C.plat.z0 - .9, r: 3.4, get label() { return s2BoardLabel(); }, act() { s2Board(bx); } })),
+    { s2: 1, enabled: on(-1), x: -4.6, z: -94.5, r: 2.2, label: '地下街の入口を見る', act() { netToast('地下街：ただいま準備中です。お楽しみに', 2600); } },
+  ];
+  // ==================================================== フェーズ2：定期運行（時刻は station_time.js・全員共通のサーバー時刻）
+  const L1 = STATION_CFG.lines[0], RIDE = { on: false, el: null };
+  const melodyOf = () => (G.ev && S2EVENT[G.ev].melody) || S2SEASON[G.se].melody || 'station_melody';      // 季節・イベントの表（S2SEASON・S2EVENT）
+  const SND = ['station_approach', 'station_arrive', 'station_depart', 'station_door_open', 'station_door_close', 'station_gate', 'station_brake', 'station_melody', 'station_melody_xmas'];
+  let sndReady = false, prevNow = stNow(), prevZ = null, boardT = 0;
+  // ドア（列車の 1番線側。列車の部品として一緒に動く）
+  const doorM = shM(0x163628), doorLit = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.2, .8), toneMapped: false });
+  const doors = [-3.05, 4.05, 5.55, 12.65].map(dx => {
+    const lit = new THREE.Mesh(new THREE.PlaneGeometry(.78, 1.95), doorLit); lit.position.set(dx, 1.75, 1.335); G.train.add(lit);
+    const lv = [-1, 1].map(k => { const m = new THREE.Mesh(new THREE.BoxGeometry(.4, 2.0, .05), doorM); m.position.set(dx + k * .2, 1.75, 1.36); G.train.add(m); return m; });
+    return { dx, lv };
+  });
+  // 構内放送（字幕）・乗車中の表示・次の電車の表示
+  const css = document.createElement('style');
+  css.textContent = '#stAnn{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 118px);transform:translateX(-50%);width:max-content;max-width:min(92vw,560px);box-sizing:border-box;padding:8px 16px;border-radius:10px;background:rgba(6,8,16,.82);box-shadow:inset 0 0 0 1px rgba(255,180,80,.5);color:#ffb040;font:800 13px "Zen Kaku Gothic New",sans-serif;letter-spacing:.04em;line-height:1.55;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none;z-index:16}'
+    + '#stAnn.on{opacity:1}#stAnn b{color:#ffe2a0;margin-right:6px}'
+    + '#stHud{position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 62px);padding:5px 10px;border-radius:8px;background:rgba(8,16,40,.72);box-shadow:inset 0 0 0 1px rgba(160,230,255,.35);color:#dfe8ff;font:700 11px "Zen Kaku Gothic New",sans-serif;line-height:1.5;pointer-events:none;z-index:6;display:none}'
+    + '#stHud i{font-style:normal;color:#ffb040}#stHud .ok{color:#7aff9a}'
+    + '#stRide{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 120px);transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:rgba(8,16,40,.85);box-shadow:inset 0 0 0 1px rgba(255,210,122,.6);color:#fff;font:800 14px "Zen Kaku Gothic New",sans-serif;text-align:center;z-index:20;display:none}'
+    + '#stRide button{margin-top:8px;padding:6px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);color:#fff;font:700 12px "Zen Kaku Gothic New",sans-serif}';
+  document.head.appendChild(css);
+  const ann = document.createElement('div'); ann.id = 'stAnn'; document.body.appendChild(ann);
+  const hud = document.createElement('div'); hud.id = 'stHud'; document.body.appendChild(hud);
+  RIDE.el = document.createElement('div'); RIDE.el.id = 'stRide'; RIDE.el.innerHTML = '<div id="stRideT"></div><button type="button">降りる</button>'; document.body.appendChild(RIDE.el);
+  RIDE.el.querySelector('button').addEventListener('click', () => s2Alight());
+  let annT = 0;
+  const announce = (text, ms = 5200) => { ann.innerHTML = '<b>🔔 構内放送</b>' + text; ann.classList.add('on'); clearTimeout(annT); annT = setTimeout(() => ann.classList.remove('on'), ms); };
+  const where = () => S2.fl === 1 || (S2.st >= 0 && S2ST[S2.st].ft === 1) ? 1 : S2.fl === 0 && player.pos.z < GZ ? .45 : S2.fl === 0 && inStationNow ? .3 : S2.fl === -1 ? .12 : 0;
+  const trainName = `快速 ${L1.name} ${L1.dest}行き`;
+  function s2BoardLabel() {
+    const s = stLineState(L1);
+    if (s.canBoard) return `${L1.name}に乗る（発車まで${Math.ceil(s.toDepart)}秒）`;
+    if (s.phase === 'stop') return 'ドアが閉まりました（次の電車をお待ちください）';
+    if (s.phase === 'approach') return `まもなく${L1.name}が到着します`;
+    return `次の${L1.name} ${stClockText(s.nextDepartAt)}発（到着まで${stLeftText(s.toArrive)}）`;
+  }
+  function s2Board(bx) {
+    const s = stLineState(L1);
+    if (!s.canBoard) { netToast(s.phase === 'stop' ? 'ドアが閉まりました。次の電車をお待ちください' : `${L1.name}は ${stClockText(s.nextDepartAt)} 発です。到着まで ${stLeftText(s.toArrive)}`, 3200); return; }
+    faceTo(bx, S2C.trk[0], PY + 2.2); talking = 1.2; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 });
+    RIDE.on = true; RIDE.at = performance.now(); SFX.play('station_gate', .5);
+    setTimeout(() => { if (RIDE.on && vrm) vrm.scene.visible = false; }, 700);
+    RIDE.el.style.display = 'block';
+  }
+  function s2Alight() {
+    if (!RIDE.on) return; const s = stLineState(L1);
+    if (s.phase !== 'stop') return;        // 走りだしたら降りられない
+    RIDE.on = false; RIDE.el.style.display = 'none'; if (vrm) vrm.scene.visible = true; talking = 0;
+  }
+  // 列車の位置（接近：減速しながら入ってくる／発車：加速しながら出ていく。前は +x）
+  const D = 130;
+  const trainX = s => {
+    const now = stNow();
+    if (s.phase === 'approach') { const u = 1 - (s.arriveAt - now) / (STATION_CFG.approach * 1000); return -D * (1 - u) * (1 - u); }
+    if (s.phase === 'leave') { const u = (now - s.departAt) / (STATION_CFG.leave * 1000); return D * u * u; }
+    return 0;
+  };
+  G.run = () => {
+    const now = stNow(), s = stLineState(L1, now), p = player.pos;
+    // 列車
+    const tr = G.train; tr.visible = s.phase !== 'none';
+    const x = trainX(s), lastX = tr.position.x; tr.position.x = x;
+    const doorK = s.doorsOpen ? Math.min(1, (now - s.arriveAt - STATION_CFG.doorOpen * 1000) / 800) : s.phase === 'stop' ? Math.max(0, 1 - (now - (s.departAt - STATION_CFG.doorClose * 1000)) / 800) : 0;
+    for (const d of doors) d.lv.forEach((m, k) => { m.position.x = d.dx + (k ? 1 : -1) * (.2 + doorK * .4); });
+    // 音・放送
+    const near = p.z < -55 && p.z > -130;
+    if (near && !sndReady) { sndReady = true; SFX.preload(SND); }
+    const v = where();
+    const amb = S2SEASON[G.se].amb || 'station_amb'; if (G.amb && G.amb !== amb) SFX.loopVol?.(G.amb, 0); G.amb = amb;
+    SFX.loopVol?.(amb, near ? (inStationNow ? .32 : .12) * (S2.fl === -1 ? .6 : 1) : 0);
+    const spd = Math.abs(x - lastX) * 60, tv = s.phase === 'approach' || s.phase === 'leave' ? Math.min(1, spd / 12 + .25) * Math.max(0, 1 - Math.abs(x - p.x) / 70) : 0;
+    SFX.loopVol?.('station_train_run', near ? .55 * tv * Math.max(v, .15) : 0);
+    for (const e of stEvents(prevNow, now)) {
+      if (e.line !== L1) continue;
+      if (e.k === 'warn' && v > 0) announce(`1番線 ${stClockText(s.nextDepartAt)}発 ${trainName}は、まもなく到着します。発車まで あと1分です`);
+      if (e.k === 'approach' && v > 0) { SFX.play('station_approach', .8 * v); announce(`まもなく1番線に ${trainName}がまいります。危ないですから、黄色い線の内側までお下がりください`); }
+      if (e.k === 'arrive' && v > 0) { SFX.play('station_arrive', .8 * v); SFX.play('station_brake', .6 * v); announce(`ノエルベルク中央、ノエルベルク中央です。1番線は ${trainName}です。乗車は無料です。${(G.ev ? S2EVENT[G.ev].greet : S2SEASON[G.se].greet)}`); }
+      if (e.k === 'open' && v > .5) SFX.play('station_door_open', .7);
+      if (e.k === 'melody' && v > 0) SFX.play(melodyOf(), .75 * v);
+      if (e.k === 'close' && v > 0) { if (v > .5) SFX.play('station_door_close', .7); announce('1番線、ドアが閉まります。ご注意ください', 3500); }
+      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261204235841', 'ノエルベルク中央駅', 'セクター07駅'); } }
+    }
+    prevNow = now;
+    // 乗車中
+    if (RIDE.on) {
+      talking = Math.max(talking, .2);
+      const ride = s.phase === 'stop' ? `${L1.name} 車内　発車まで ${Math.ceil(s.toDepart)}秒` : `${L1.name} 発車しました`;
+      const e = document.getElementById('stRideT'); if (e.textContent !== ride) e.textContent = ride;
+      RIDE.el.querySelector('button').style.display = s.phase === 'stop' ? '' : 'none';
+      if (s.phase !== 'stop' && s.phase !== 'leave') s2Alight();
+    }
+    // 改札のピッ（1F の改札を通ったとき）
+    if (prevZ !== null && S2.fl === 0 && S2.st < 0 && Math.abs(p.x) < 7.6 && (prevZ - GZ) * (p.z - GZ) < 0) SFX.play('station_gate', .55);
+    prevZ = p.z;
+    // 次の電車の表示（駅の中だけ）
+    const showHud = inStationNow && !RIDE.on;
+    hud.style.display = showHud ? 'block' : 'none';
+    if (showHud) {
+      const st = s.phase === 'stop' ? (s.doorsOpen ? '<span class="ok">停車中・乗車できます</span>' : 'ドアが閉まりました') : s.phase === 'approach' ? '<i>まもなく到着</i>' : `到着まで <i>${stLeftText(s.toArrive)}</i>`;
+      const pl = passLeft(), h = `1番線　${trainName}<br>${stClockText(s.phase === 'leave' ? s.nextDepartAt : s.departAt)}発　${st}` + (pl > 0 ? `<br><span class="ok">🎫 電車パス 残り ${passHms(pl)}</span>` : '');
+      if (hud.innerHTML !== h) hud.innerHTML = h;
+    }
+    if (PASS.open) passRender();
+    // 発車案内の描き直し（0.5秒ごと）
+    if (now - boardT > 500 && (G.con.visible || G.plat.visible)) { boardT = now; G.boardDraw(G.boardTex.image.getContext('2d'), 1024, 320); G.boardTex.needsUpdate = true; }
+  };
+  // ==================================================== フェーズ3：いつでも電車パス（FREE TIME PASS）
+  // 期限はサーバー（tools/supabase_pass.sql）だけが持つ。残り時間は「サーバーの今」＋ performance.now() の進みで数えるので、端末の時計を変えても伸びない。
+  // コインは端末のセーブ（wallet）にあるので、先に引いてから買い、買えなかったら戻す。通信が切れたら、次に読んだとき nonce で確かめて戻す。
+  // 手元（localhost）でサーバーが使えないときだけ、この端末の中だけのテスト用パスになる。
+  const PASS = { until: 0, base: 0, perf: 0, price: 500, hours: 24, sale: true, mode: '', busy: false, open: false, ask: false, msg: '', el: null, loadT: 0 };
+  const PASS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261204235841', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
+  const passNow = () => PASS.base ? PASS.base + (performance.now() - PASS.perf) : Date.now();
+  const passLeft = () => Math.max(0, PASS.until - passNow());
+  const passHms = ms => { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}`; };
+  const passSb = () => { try { return window.parent !== window && window.parent.__shell ? window.parent.__shell.sb : null; } catch (e) { return null; } };
+  const passTime = v => { const t = typeof v === 'string' ? Date.parse(v) : NaN; return isFinite(t) ? t : 0; };
+  function passTake(d) {
+    const now = passTime(d.now); if (now) { PASS.base = now; PASS.perf = performance.now(); }
+    if ('until' in d) PASS.until = passTime(d.until);
+    if (typeof d.price === 'number' && d.price >= 0) PASS.price = d.price;
+    if (typeof d.hours === 'number' && d.hours > 0) PASS.hours = d.hours;
+    if (typeof d.sale === 'boolean') PASS.sale = d.sale;
+  }
+  function passTest() { PASS.mode = 'test'; PASS.base = 0; PASS.until = Number(store.get('stpass_test', 0)) || 0; PASS.price = 500; PASS.hours = 24; PASS.sale = true; }
+  // 前回の購入が途中で切れていたら：サーバーに記録が無ければコインを戻す
+  function passSettle(nonce) {
+    const pd = store.get('stpass_pending', null); if (!pd || PASS.busy) return;
+    if (nonce !== pd.n) { wallet.coins += pd.c; saveWallet(); refreshWallet('coinV'); netToast(`電車パス：前回の購入は完了していなかったので、${pd.c.toLocaleString()}円を戻しました`, 4200); }
+    store.set('stpass_pending', null);
+  }
+  async function passLoad() {
+    PASS.loadT = performance.now();
+    const sb = passSb();
+    if (!sb) { if (PASS_LOCAL) passTest(); else PASS.mode = 'off'; return; }
+    let data = null, error = null; try { ({ data, error } = await sb.rpc('get_train_pass')); } catch (e) { error = e; }
+    if (error || !data) { PASS.mode = 'err'; return; }      // タイトル画面の中ではテスト用にしない
+    PASS.mode = 'srv'; passTake(data); passSettle(data.nonce || null);
+  }
+  async function passBuy() {
+    if (PASS.busy || passLeft() > 0 || !PASS.sale) return;
+    if (PASS.mode !== 'srv' && PASS.mode !== 'test') { PASS.msg = 'サーバーにつながっていません。タイトル画面から始めて、オンラインにつながってから使ってください。'; return; }
+    if (store.get('stpass_pending', null) && PASS.mode === 'srv') {      // 前の購入がまだ確かめられていない
+      await passLoad(); if (store.get('stpass_pending', null)) { PASS.msg = 'サーバーにつながりません。少し待ってから試してください。'; return; }
+      if (passLeft() > 0) return;
+    }
+    const price = PASS.price;
+    if (wallet.coins < price) { PASS.msg = `お金が足りません（あと${(price - wallet.coins).toLocaleString()}円）`; SFX.play('ui_tap', .6); return; }
+    PASS.busy = true; PASS.msg = '手続き中です…'; passRender();
+    const n = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 64);
+    wallet.coins -= price; saveWallet(); refreshWallet('coinV'); store.set('stpass_pending', { n, c: price });
+    let ok = false;
+    if (PASS.mode === 'test') {
+      PASS.until = Date.now() + PASS.hours * 3600e3; store.set('stpass_test', PASS.until); ok = true;
+    } else {
+      let data = null, error = null; try { ({ data, error } = await passSb().rpc('buy_train_pass', { p_nonce: n })); } catch (e) { error = e; }
+      if (error || !data) {      // 届いたかどうかわからない：読み直して確かめる（だめなら次に開いたとき）
+        PASS.busy = false; await passLoad();
+        if (store.get('stpass_pending', null)) { PASS.msg = '通信が切れました。購入できたかは、次に端末を開いたときに確かめます（買えていなければお金は戻ります）。'; passRender(); return; }
+        ok = passLeft() > 0;
+      } else if (data.ok) { passTake(data); ok = true; }
+      else {
+        passTake(data); wallet.coins += price; saveWallet(); refreshWallet('coinV');
+        PASS.msg = data.reason === 'active' ? 'パスはもう有効です（お金は戻しました）' : data.reason === 'closed' ? 'ただいま販売を休止しています（お金は戻しました）' : '購入できませんでした（お金は戻しました）';
+      }
+    }
+    if (ok) store.set('stpass_pending', null);
+    PASS.busy = false;
+    if (ok) { PASS.msg = ''; SFX.play('ui_coin', .8); SFX.play('station_gate', .5); netToast(`🎫 いつでも電車パスを買いました（${PASS.hours}時間有効）`, 3200); }
+    passRender();
+  }
+  function passGo(d) {
+    if (d.soon || passLeft() <= 0 || RIDE.on) return;
+    passClose(); SFX.play('station_gate', .55); stTravel(d.url, 'ノエルベルク中央駅', d.to);
+  }
+  // 端末の画面
+  const pcss = document.createElement('style');
+  pcss.textContent = '#stPass{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(2,4,12,.55)}#stPass.on{display:flex}'
+    + '#stPass .bx{width:min(92vw,380px);max-height:86vh;overflow:auto;box-sizing:border-box;padding:16px 18px 14px;border-radius:16px;background:linear-gradient(160deg,#14244e,#0a1230);box-shadow:inset 0 0 0 1px rgba(255,210,122,.55),0 10px 40px rgba(0,0,0,.5);color:#eef3ff;font:600 13px "Zen Kaku Gothic New",sans-serif;line-height:1.55}'
+    + '#stPass small{display:block;font:700 11px Rajdhani,sans-serif;letter-spacing:.3em;color:#ffd27a}#stPass h3{margin:2px 0 10px;font-size:18px;font-weight:900}'
+    + '#stPass .st{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);margin-bottom:10px}#stPass .st b{font-size:22px;color:#7aff9a;font-family:Rajdhani,sans-serif;letter-spacing:.05em}#stPass .st.no b{color:#c8d2ee;font-size:15px}'
+    + '#stPass button{display:block;width:100%;margin:6px 0;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font:800 14px "Zen Kaku Gothic New",sans-serif;cursor:pointer}'
+    + '#stPass button.buy{background:linear-gradient(#ffcf6a,#e8a83a);color:#2a1600;border-color:#ffe2a0}#stPass button.buy.ask{background:linear-gradient(#ff8a6a,#e0503a);color:#fff}'
+    + '#stPass button:disabled{opacity:.4;cursor:default}#stPass .dest span{float:right;font:700 11px Rajdhani,sans-serif;letter-spacing:.15em;opacity:.7;margin-top:3px}'
+    + '#stPass .msg{color:#ffb040;min-height:0;margin:4px 0}#stPass .note{font-size:11px;opacity:.7;margin-top:8px}#stPass .cl{background:none;border-color:rgba(255,255,255,.2);font-weight:700}';
+  document.head.appendChild(pcss);
+  PASS.el = document.createElement('div'); PASS.el.id = 'stPass'; document.body.appendChild(PASS.el);
+  PASS.el.addEventListener('click', e => {
+    if (e.target === PASS.el) return passClose();
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.k === 'close') passClose();
+    else if (b.dataset.k === 'buy') { if (PASS.ask) { PASS.ask = false; passBuy(); } else { PASS.ask = true; PASS.msg = ''; passRender(true); } }
+    else if (b.dataset.d) passGo(PASS_DEST.find(d => d.id === b.dataset.d));
+  });
+  addEventListener('keydown', e => { if (e.code === 'Escape' && PASS.open) passClose(); });
+  let passKey = '';
+  function passRender(force) {
+    const left = passLeft(), on = left > 0, end = on ? new Date(Date.now() + left) : null;
+    const st = on ? `<div class="st">有効　残り <b>${passHms(left)}</b><br><span style="font-size:11px;opacity:.75">${end.getMonth() + 1}月${end.getDate()}日 ${end.getHours()}:${String(end.getMinutes()).padStart(2, '0')} まで</span></div>`
+      : `<div class="st no"><b>パスを持っていません</b></div>`;
+    const ready = PASS.mode === 'srv' || PASS.mode === 'test';
+    const buy = on ? '' : `<button type="button" class="buy${PASS.ask ? ' ask' : ''}" data-k="buy"${PASS.busy || !PASS.sale || !ready ? ' disabled' : ''}>${PASS.busy ? '手続き中…' : !PASS.sale ? 'ただいま販売休止中' : PASS.ask ? `本当に買う？（${PASS.price.toLocaleString()}円）` : `パスを買う　${PASS.price.toLocaleString()}円 / ${PASS.hours}時間`}</button>`;
+    const dest = PASS_DEST.map(d => `<button type="button" class="dest" data-d="${d.id}"${d.soon || !on ? ' disabled' : ''}>${d.soon ? '🚧 ' : '🚆 '}${d.name}${d.soon ? '（準備中）' : 'へ今すぐ出発'}<span>${d.en}</span></button>`).join('');
+    const note = PASS.mode === 'test' ? '⚠ テスト用：この端末の中だけのパスです（サーバーにはつながっていません）'
+      : PASS.mode === 'err' ? 'サーバーにつながりませんでした。少し待ってから開き直してください。'
+      : PASS.mode === 'off' ? 'タイトル画面から始めて、オンラインにつながると使えます。'
+      : `購入から${PASS.hours}時間、何度でも使えます。期限はサーバーで数えるので、ログアウト中も進みます。`;
+    const h = `<div class="bx"><small>FREE TIME PASS</small><h3>いつでも電車パス</h3>${st}${buy}`
+      + `<div class="msg">${PASS.msg}</div>`
+      + `<div style="font-weight:800;margin:8px 0 2px">行き先を選ぶ${on ? '' : '<span style="font-weight:600;font-size:11px;opacity:.7">（パスがあると時刻表に関係なく出発できます）</span>'}</div>${dest}`
+      + `<div class="note">所持金 ${wallet.coins.toLocaleString()}円　／　聖夜号（2階1番線）は、パスが無くても無料で乗れます。<br>${note}</div>`
+      + `<button type="button" class="cl" data-k="close">閉じる</button></div>`;
+    if (force || h !== passKey) { passKey = h; PASS.el.innerHTML = h; }
+  }
+  async function passOpen() {
+    PASS.open = true; PASS.ask = false; PASS.msg = ''; shopOpen = true; document.body.classList.add('shopping');
+    PASS.el.classList.add('on'); passRender(true);
+    if (performance.now() - PASS.loadT > 15000 || !PASS.mode) { await passLoad(); if (PASS.open) passRender(true); }
+  }
+  function passClose() { if (!PASS.open) return; PASS.open = false; PASS.ask = false; PASS.el.classList.remove('on'); shopOpen = false; document.body.classList.remove('shopping'); }
+  setTimeout(() => passLoad(), 5000);        // タイトル画面のログインを待ってから読む
+  function s2Photo() {
+    const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
+    talking = 3.2; setCam(0, .06, 3.4);
+    setTimeout(() => {
+      const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:50;pointer-events:none;opacity:1;transition:opacity .6s';
+      document.body.appendChild(f); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.opacity = '0'; })); setTimeout(() => f.remove(), 800);
+      SFX.play('ui_notify', .8); netToast('📸 パシャッ！ ノエルベルク中央駅で記念撮影', 3000);
+      say(stL('photo'), { happy_eye: .5, brow_happy: .5, happy_mouth: .55 });
+    }, 900);
+  }
+}
 
 // 突き当たりの時計塔（station.js の駅に作り直した）
 if (false) {
@@ -3236,7 +4663,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let camYaw = 0, camPitch = .28, camDist = 4.2;
 // セクター07から聖夜号で帰ってきた時は、ノエルベルク中央駅の 1番線から
-if (!DUNGEON && !CASINO && !CYBER && !STUDIO && !ARENA && new URLSearchParams(location.search).get('from') === 'cyber') { player.pos.set(0, 0, -94.6); player.yaw = 0; camYaw = Math.PI; }
+if (!DUNGEON && !CASINO && !CYBER && !STUDIO && !ARENA && new URLSearchParams(location.search).get('from') === 'cyber') { if (STN2) { player.pos.set(-3.5, s2y(1), S2C.plat.z0 - .9); S2.fl = 1; player.yaw = 0; camYaw = Math.PI; } else { player.pos.set(0, 0, -94.6); player.yaw = 0; camYaw = Math.PI; } }
 let drag = null;
 const stage = $('stage');
 stage.addEventListener('pointerdown', e => {
@@ -3267,7 +4694,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204220040');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204235841');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -3280,6 +4707,7 @@ function inside(x, z, skip) {
   if (CYBER) return yInside(x, z, skip);
   if (STUDIO) return zInside(x, z, skip);
   if (ARENA) return aInside(x, z, skip);
+  if (STN2) { const r2 = s2Inside(x, z, skip); if (r2 !== null) return r2; }
   if (z > TRAIN.z1 || z < STN.pz) return false;
   if (z > Z_START) { if (Math.abs(x) > (z < TRAIN.z0 ? STREET_HALF - .35 : TRAIN.x)) return false; }   // 訓練場
   else { const inPlaza = Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.r - .4; if (!inPlaza && (z < STN.fz0 ? !stInside(x, z) : Math.abs(x) > STREET_HALF - .35)) return false; }
@@ -3318,6 +4746,7 @@ function updatePlayer(dt) {
     else if (inside(p.x + vx, p.z)) p.x += vx;          // 壁ずり
     else if (inside(p.x, p.z + vz)) p.z += vz;
   }
+  if (STN2) s2Update();      // 駅の階段：高さと今いる階
   // 歩幅に合わせて足を進める
   const runK = THREE.MathUtils.clamp((player.speed - WALK) / (RUN - WALK), 0, 1);
   player.runW = damp(player.runW, runK, 6, dt);
@@ -3330,11 +4759,11 @@ function updatePlayer(dt) {
     stepFX(foot, player.yaw, player.runW > .5); SFX.play(DUNGEON || CASINO || CYBER || STUDIO || ARENA ? 'step_stone' : 'step_snow', player.runW > .5 ? .42 : .3, rand(.9, 1.1));
   }
   lastC = c;
-  vrm.scene.position.set(player.pos.x, footY + (player.hopY || 0), player.pos.z);
+  vrm.scene.position.set(player.pos.x, player.pos.y + footY + (player.hopY || 0), player.pos.z);
   vrm.scene.rotation.y = player.yaw;
   // 近くのイベント
   near = null; let best = 1e9;
-  for (const it of interactables) { if (it.enabled && !it.enabled()) continue; const d = Math.hypot(player.pos.x - it.x, player.pos.z - it.z); if (d < it.r && d < best) { best = d; near = it; } }
+  for (const it of interactables) { if ((it.enabled && !it.enabled()) || (STN2 && !it.s2 && Math.abs(player.pos.y) > .5)) continue; const d = Math.hypot(player.pos.x - it.x, player.pos.z - it.z); if (d < it.r && d < best) { best = d; near = it; } }
   if (near) $('promptText').textContent = near.label;
   $('prompt').classList.toggle('on', !!near && talking <= 0 && !shopOpen);
   // 顔の向き（話している時はツリーを見上げる）
@@ -3377,19 +4806,19 @@ let camInit = false, camLock = false;
 function updateCamera(dt) {
   // 歩いている間はゆっくり背中側へ回り込む
   if (!camLock && !drag && player.speed > .5) { let d = (player.yaw + Math.PI) - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * (1 - Math.exp(-dt * .9)); }
-  const tgt = new THREE.Vector3(player.pos.x, charH * .82, player.pos.z);
+  const tgt = new THREE.Vector3(player.pos.x, player.pos.y + charH * .82, player.pos.z);
   camTarget.copy(camInit ? camTarget.lerp(tgt, 1 - Math.exp(-dt * 10)) : tgt);
   let dist = camDist;
   const dir = new THREE.Vector3(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch));
   // 建物の中に入りそうなら距離を縮める
-  for (let d = dist; d > 1.2; d -= .2) { const p = camTarget.clone().addScaledVector(dir, d); if ((inside(p.x, p.z) && !(DUNGEON && dGateBetween(camTarget.z, p.z, p.x))) || p.y > 7.5) { dist = d; break; } dist = d - .2; }
+  for (let d = dist; d > 1.2; d -= .2) { const p = camTarget.clone().addScaledVector(dir, d); const c2 = STN2 ? s2Cam(p) : null; if (c2 !== null ? c2 : ((inside(p.x, p.z) && !(DUNGEON && dGateBetween(camTarget.z, p.z, p.x))) || p.y > 7.5)) { dist = d; break; } dist = d - .2; }
   const want = camTarget.clone().addScaledVector(dir, Math.max(1.2, dist));
   camPos.copy(camInit ? camPos.lerp(want, 1 - Math.exp(-dt * 12)) : want); camInit = true;
   camera.position.copy(camPos); camera.lookAt(camTarget);
   // 視線：カメラ（話し中は前方）
   lookTarget.position.copy(talking > 0 ? new THREE.Vector3(lookAt.x, lookAt.y, lookAt.z) : camera.position);
   // 影のライトはプレイヤーを追う
-  moon.position.set(player.pos.x + 4, 10, player.pos.z + 6); moon.target.position.set(player.pos.x, 0, player.pos.z);
+  moon.position.set(player.pos.x + 4, player.pos.y + 10, player.pos.z + 6); moon.target.position.set(player.pos.x, player.pos.y, player.pos.z);
 }
 
 /* =====================================================================
@@ -3405,7 +4834,7 @@ function drawMap() {
   const W = mapc.width, S = 6.5;    // 1m = 6.5px
   mg.clearRect(0, 0, W, W);
   mg.save(); mg.translate(W / 2, W / 2); mg.rotate(camYaw); mg.translate(-player.pos.x * S, -player.pos.z * S);
-  mg.fillStyle = 'rgba(40,60,110,.85)'; mg.fillRect(-30 * S, STN.back * S - 40, 60 * S, (Z_START - STN.back) * S + 80);
+  mg.fillStyle = 'rgba(40,60,110,.85)'; { const bk = STN2 ? -125 : STN.back; mg.fillRect(-30 * S, bk * S - 40, 60 * S, (Z_START - bk) * S + 80); }
   mg.fillStyle = 'rgba(190,215,255,.9)';
   mg.fillRect(-STREET_HALF * S, Z_END * S, STREET_HALF * 2 * S, (Z_START - Z_END) * S);
   mg.fillRect(-STREET_HALF * S, Z_START * S, STREET_HALF * 2 * S, (TRAIN.z0 - Z_START) * S);
@@ -3416,12 +4845,13 @@ function drawMap() {
   mg.fillStyle = '#3fae6a'; mg.beginPath(); mg.arc(TREE_POS.x * S, TREE_POS.z * S, 4.1 * S, 0, Math.PI * 2); mg.fill();
   mg.fillStyle = '#ffd27a'; mg.beginPath(); mg.arc(TREE_POS.x * S, TREE_POS.z * S, 5, 0, Math.PI * 2); mg.fill();
   // 中央駅
+  if (STN2) s2Map(mg, S); else {
   mg.fillStyle = 'rgba(190,215,255,.9)'; mg.fillRect(-3 * S, Z_END * S, 6 * S, (STN.fz0 - Z_END) * S - 2); mg.fillRect(-8.6 * S, STN.fz1 * S, 17.2 * S, (STN.fz0 - STN.fz1) * S);
   mg.fillStyle = '#e8dcc4'; mg.fillRect(-13 * S, (STN.fz1 - 1) * S, 26 * S, 1 * S); mg.fillStyle = '#d8ccb4'; mg.fillRect(-STN.hx * S, STN.back * S, STN.hx * 2 * S, (STN.z0 - STN.back) * S);
   mg.fillStyle = '#3a3a48'; mg.fillRect(-STN.hx * S, -101.6 * S, STN.hx * 2 * S, 4.6 * S); mg.fillStyle = '#2f6a4a'; mg.fillRect(-12 * S, -100.6 * S, 25 * S, 2.6 * S);
   mg.fillStyle = '#14204e'; mg.fillRect(-STN.hx * S, (STN.gate - .15) * S, STN.hx * 2 * S, .3 * S);
   mg.fillStyle = '#e8b84a'; mg.beginPath(); mg.arc(0, -80.5 * S, 1.3 * S, 0, Math.PI * 2); mg.fill();
-  mg.save(); mg.translate(0, -84 * S); mg.rotate(-camYaw); mg.fillStyle = '#14204e'; mg.font = '900 18px sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('駅', 0, 1); mg.restore();
+  mg.save(); mg.translate(0, -84 * S); mg.rotate(-camYaw); mg.fillStyle = '#14204e'; mg.font = '900 18px sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('駅', 0, 1); mg.restore(); }
   // 6つのお店
   for (const sh of SHOPS) {
     mg.save(); mg.translate(sh.cx * S, sh.cz * S); mg.rotate(-sh.psi); mg.fillStyle = sh.theme.sm; mg.fillRect(-sh.w / 2 * S, -SHOP_D / 2 * S, sh.w * S, SHOP_D * S); mg.restore();
@@ -3511,7 +4941,7 @@ function showTitle(sm, b, sp) {
 }
 function updateArea() {
   if (DUNGEON || CASINO || CYBER || STUDIO || ARENA) return;
-  const inS = player.pos.z < -61.5 && Math.abs(player.pos.x) < 14;
+  const inS = player.pos.z < -61.5 && Math.abs(player.pos.x) < (STN2 ? 20 : 14);
   if (inS !== inStationNow) {
     inStationNow = inS; inPlazaNow = false; $('areaName').textContent = inS ? 'ノエルベルク中央駅' : 'ノエルベルク';
     if (inS && !stationSeen) {
@@ -3545,6 +4975,7 @@ const num = (v, lo, hi) => (typeof v === 'number' && isFinite(v)) ? Math.min(hi,
 addEventListener('message', e => {
   if (!IN_FRAME || e.source !== window.parent) return;
   const m = e.data || {};
+  if (m.type === 'net:time') stSetServerTime(m.now, 0);      // 駅の時刻表はサーバーの時刻で動く
   if (m.type === 'net:status' && typeof m.name === 'string') SOC.myName = socName(m.name);
   if (m.type === 'net:status') { NET.status = { available: !!m.available, connected: !!m.connected, reconnects: Number(m.reconnects) || 0, log: Array.isArray(m.log) ? m.log.filter(x => typeof x === 'string').slice(-8) : [] }; updateNetUI(); }
   else if (m.type === 'net:peers' && Array.isArray(m.peers)) {
@@ -3624,6 +5055,7 @@ function applyPresence(r, p) {
   if (first || r.tgt.x !== X || r.tgt.z !== Z || r.tgt.speed !== (S ?? 0)) r.tgtAt = performance.now();
   r.tgt = { x: X, z: Z, yaw: Y ?? 0, speed: S ?? 0 };
   if (first || (ARENA && Math.hypot(r.pos.x - X, r.pos.z - Z) > 6)) { r.pos.set(X, 0, Z); r.yaw = r.tgt.yaw; }
+  r.ty = STN2 && typeof p.presence.x?.y === 'number' && isFinite(p.presence.x.y) ? THREE.MathUtils.clamp(p.presence.x.y, -5, 8) : 0;
   r.name = peerName(p); r.nameEl.textContent = r.name;
   applyPv(r, p.presence.pv);
   if (ARENA) r.aTok = typeof p.presence.x?.at === 'string' ? p.presence.x.at.slice(0, 12) : null;
@@ -3654,7 +5086,7 @@ function removeRemote(k, r) {
 }
 const _np = new THREE.Vector3();
 function placeTag(el, pos, y) {
-  _np.set(pos.x, y, pos.z).project(camera);
+  _np.set(pos.x, (pos.y || 0) + y, pos.z).project(camera);
   const vis = _np.z < 1 && Math.abs(_np.x) < 1.1 && Math.abs(_np.y) < 1.1 && camera.position.distanceTo(pos) < 40;
   el.style.display = vis ? '' : 'none';
   if (vis) el.style.transform = `translate(${(_np.x * .5 + .5) * innerWidth}px,${(-_np.y * .5 + .5) * innerHeight}px) translate(-50%,-100%)`;
@@ -3679,6 +5111,7 @@ function netTick(dt, t) {
     if (d > 6) r.pos.set(gx, 0, gz);
     else if (r.act && r.act.name !== 'down' && !(r.ch === 'karen' && r.act.name.startsWith('atk'))) {}
     else { r.pos.x = damp(r.pos.x, gx, 7, dt); r.pos.z = damp(r.pos.z, gz, 7, dt); }
+    r.pos.y = d > 6 ? (r.ty || 0) : damp(r.pos.y, r.ty || 0, 8, dt);
     let dy = r.tgt.yaw - r.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); r.yaw += dy * (1 - Math.exp(-dt * 10));
     r.speed = damp(r.speed, r.tgt.speed, 8, dt);
     const runK = THREE.MathUtils.clamp((r.speed - WALK) / (RUN - WALK), 0, 1);
@@ -3694,8 +5127,8 @@ function netTick(dt, t) {
     r.claws ||= makeClaws(); updateClaws((ARENA || r.pos.z > TRAIN.z0 - .4 || !!r.act) && r.ch === 'shino', r.claws, r.vrm);
     if (!r.aura) { r.aura = new THREE.Sprite(aura.material.clone()); r.aura.material.color.setRGB(...(r.ch === 'karen' ? [2.6, 1.3, .6] : r.ch === 'fortuna' ? [2.2, 1.5, 2.4] : r.ch === 'lucian' ? [2.4, 1.8, .8] : r.ch === 'rikinii' ? [2.3, .6, 2.6] : [1.2, 2, 2.6])); r.aura.scale.copy(aura.scale); scene.add(r.aura); }
     r.aura.material.opacity = damp(r.aura.material.opacity, r.awakenT > 0 ? .3 + Math.sin(t * 6) * .06 : r.charged ? .16 : 0, 5, dt);
-    r.aura.position.set(r.pos.x, 1.1, r.pos.z); r.aura.visible = r.aura.material.opacity > .01;
-    r.vrm.scene.position.set(r.pos.x, r.footY + (r.hopY || 0), r.pos.z); r.vrm.scene.rotation.y = r.yaw;
+    r.aura.position.set(r.pos.x, r.pos.y + 1.1, r.pos.z); r.aura.visible = r.aura.material.opacity > .01;
+    r.vrm.scene.position.set(r.pos.x, r.pos.y + r.footY + (r.hopY || 0), r.pos.z); r.vrm.scene.rotation.y = r.yaw;
     rigVrm = r.vrm; animate(dt, t, r, 0, r.baseHipsY); rigVrm = null;
     r.blinkT -= dt; if (r.blinkT < 0) { r.blinkV += dt * 14; if (r.blinkV > 2) { r.blinkV = 0; r.blinkT = rand(1.8, 4.5); } }
     r.vrm.expressionManager?.setValue('blink', r.blinkV ? (r.blinkV < 1 ? r.blinkV : 2 - r.blinkV) : 0);
@@ -4294,7 +5727,7 @@ function showSkillName(text, enh, tag = '強化') {
   if (enh) { const s = document.createElement('span'); s.textContent = tag; e.appendChild(s); }
   e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(skillNameT); skillNameT = setTimeout(() => e.classList.remove('on'), 1600);
 }
-const canAct = () => CB.on && vrm && !shopOpen && talking <= 0 && PV.hp > 0 && PV.freezeT <= 0 && !(ARENA && aLock());
+const canAct = () => !(STN2 && s2NoFight()) && CB.on && vrm && !shopOpen && talking <= 0 && PV.hp > 0 && PV.freezeT <= 0 && !(ARENA && aLock());
 function startAct(name, extra = {}) {
   player.act = { name, t: 0, hitDone: false, ...extra }; player.lastAct = name;
   myAct = { k: name, n: (myAct.n || 0) + 1, y: Math.round(Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw)) * 100) / 100, e: extra.enh ? 1 : 0 };
@@ -8459,7 +9892,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204220040', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204235841', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -8724,7 +10157,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204220040', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204235841', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -8805,7 +10238,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261204220040';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261204235841';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -8999,7 +10432,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204220040', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204235841', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -9410,7 +10843,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204220040', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204235841', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -9750,7 +11183,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204220040', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204235841', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -11117,7 +12550,7 @@ function zCyberDoor() {
     g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = '700 34px "Zen Kaku Gothic New", sans-serif'; g.fillText('リキ兄の配信スタジオ ── ON AIR', w / 2, 206); });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: sg, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false })); sm.position.set(FX - .1, 4.35, DZ); sm.rotation.y = -Math.PI / 2; root.add(sm);
   const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(3, .4, .4), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); lamp.scale.setScalar(.9); lamp.position.set(FX - .2, 3.35, DZ); root.add(lamp);
-  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261204220040', 'セクター07', 'RIKINII STUDIO'), 1500); } });
+  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261204235841', 'セクター07', 'RIKINII STUDIO'), 1500); } });
   if (new URLSearchParams(location.search).get('from') === 'studio') { player.pos.set(YX + 4.2, 0, DZ); player.yaw = -Math.PI / 2; camYaw = Math.PI / 2; }   // 扉を背にして、通りのほうを向く
 }
 if (CYBER) zCyberDoor();
@@ -11591,7 +13024,7 @@ function aTownGate() {
   const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(2.4, 1.3, .5), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); f.scale.setScalar(1.6); f.position.set(0, 4.6, -.4); root.add(f);
   interactables.push({ x: GX, z: TRAIN.z1 - .9, r: 1.8, label: '闘技場へ行く', act() {
     faceTo(GX, GZ + 1, 1.8); talking = 3; say(arL('gate'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 });
-    setTimeout(() => aDoor('walk.html?area=arena&v=20261204220040', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
+    setTimeout(() => aDoor('walk.html?area=arena&v=20261204235841', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
   } });
   if (new URLSearchParams(location.search).get('from') === 'arena') { player.pos.set(GX, 0, TRAIN.z1 - 2.2); player.yaw = Math.PI; camYaw = 0; }
 }
@@ -11636,7 +13069,7 @@ function tick(dt) {
   for (let i = 0; i < SNOW; i++) {
     snowPos[i * 3 + 1] -= snowV[i] * dt; snowPos[i * 3] += Math.sin(t + i) * .003;
     if (snowPos[i * 3 + 1] < 0) { snowPos[i * 3 + 1] = 10; snowPos[i * 3] = player.pos.x + rand(-14, 14); snowPos[i * 3 + 2] = player.pos.z + rand(-14, 14); }
-    if (snowPos[i * 3 + 2] < -68.5 && Math.abs(snowPos[i * 3]) < 13.5) snowPos[i * 3 + 1] = -50;   // 駅の屋根の下には降らない
+    if (STN2 ? s2Roof(snowPos[i * 3], snowPos[i * 3 + 2]) : snowPos[i * 3 + 2] < -68.5 && Math.abs(snowPos[i * 3]) < 13.5) snowPos[i * 3 + 1] = -50;   // 駅の屋根の下には降らない
   }
   snowGeo.attributes.position.needsUpdate = true;
   // 足跡はゆっくり消える／雪けむり
@@ -11659,7 +13092,7 @@ function tick(dt) {
 window.__step = (n, w, h) => { if (w) { camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); composer.setSize(w, h); } for (let i = 0; i < n; i++) tick(1 / 60); return renderer.domElement.toDataURL('image/jpeg', .8); };
 
 loop();
-window.__walk = { hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
+window.__walk = { s2: () => ({ ...S2, y: player.pos.y, on: STN2 }), stc: { clock: stClock, cfg: STATION_CFG, line: () => stLineState(STATION_CFG.lines[0]) }, hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); sizeBulbs(); });
 </script>
 </body>

@@ -152,11 +152,11 @@
     <label class="name">プレイヤー名 <input id="name" maxlength="12" autocomplete="nickname"></label>
     <button id="start" type="button">TAP TO START</button>
     <nav aria-label="画面へ直接移動">
-      <a href="lobby.html?v=20261204220040">ロビー</a>
-      <a href="walk.html?v=20261204220040">出撃：ノエルベルク</a>
-      <a href="gacha.html?v=20261204220040">ガチャ</a>
-      <a href="select.html?v=20261204220040">キャラ選択</a>
-      <a href="fortuna.html?v=20261204220040">新キャラPV</a>
+      <a href="lobby.html?v=20261204235841">ロビー</a>
+      <a href="walk.html?v=20261204235841">出撃：ノエルベルク</a>
+      <a href="gacha.html?v=20261204235841">ガチャ</a>
+      <a href="select.html?v=20261204235841">キャラ選択</a>
+      <a href="fortuna.html?v=20261204235841">新キャラPV</a>
     </nav>
     <p class="note">初回はキャラクターデータ（約12MB）の読み込みに少し時間がかかります。出撃中は、同じ時間に出撃しているプレイヤーと一緒に街を歩けます。名前はほかのプレイヤーに表示されます。</p>
     <div id="online">オンライン：準備中</div>
@@ -209,7 +209,7 @@ async function play(href) {
   if (!cloud.pulled) { $('save').textContent = 'セーブ：読み込み中…'; await Promise.race([cloud.pulledP, new Promise(r => setTimeout(r, 3000))]); }
   game.src = href; document.body.classList.add('playing');
 }
-$('start').addEventListener('click', () => play('lobby.html?v=20261204220040'));
+$('start').addEventListener('click', () => play('lobby.html?v=20261204235841'));
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', e => { e.preventDefault(); play(a.getAttribute('href')); }));
 
 /* ---- プレイヤー名（この端末に保存） ---- */
@@ -276,6 +276,17 @@ function sendSt(force) {
   lastStSent = key; stKeep = 15;            // 動いていなくても3秒ごとに送る
   wsSend({ t: 'st', st: pendingSt, pv: pendingPv });
 }
+// サーバーの時刻（駅の電車の時刻表に使う）。往復が速かった返事ほど信用し、ゲームには net:time {now} で渡す
+let tOff = null, tRtt = Infinity, tAt = 0;
+const askTime = () => wsSend({ t: 'time', c: performance.now() });
+const postTime = () => { if (tOff !== null) post({ type: 'net:time', now: Date.now() + tOff }); };
+function onTime(m) {
+  if (typeof m.now !== 'number' || typeof m.c !== 'number' || !isFinite(m.now)) return;
+  const rtt = performance.now() - m.c; if (!(rtt >= 0 && rtt < 10000)) return;
+  if (tOff !== null && rtt > tRtt * 1.5 && Date.now() - tAt < 300000) return;
+  tOff = m.now + rtt / 2 - Date.now(); tRtt = rtt; tAt = Date.now(); postTime();
+}
+setInterval(() => { if (live) askTime(); }, 300000);
 function sendBye() {}             // 場所が空になったことは track() で伝わる
 setInterval(() => { stKeep--; sendSt(false); }, 200);
 // パーティのダンジョン：変わった時だけ、1秒に10回まで送る
@@ -308,8 +319,9 @@ function onNet(m) {
       if (validSt(it.st) && it.r === myRoom) { p.st = it.st; p.stAt = Date.now(); p.pv = validPv(it.pv); }
     }
     for (const k of [...peers.keys()]) if (!seen.has(k)) peers.delete(k);
-    setLive(true); sendSt(true); sendPeers(); return;
+    setLive(true); sendSt(true); sendPeers(); askTime(); setTimeout(askTime, 3000); return;
   }
+  if (m.t === 'time') { onTime(m); return; }
   if (m.t === 'resync') { tries = 0; wsSend({ t: 'hi', id: myId, p: myP() }); return; }     // サーバーが眠って起きた：名乗り直す
   if (m.t === 'r') { myRoom = m.r || null; sendPeers(); return; }
   if (!id || id === myId) return;
@@ -543,7 +555,7 @@ addEventListener('online', () => { if (sb && !live) join(); });
 addEventListener('message', e => {
   if (e.source !== game.contentWindow) return;
   const m = e.data || {};
-  if (m.type === 'net:hello') { post(status); sendPeers(); }
+  if (m.type === 'net:hello') { post(status); sendPeers(); postTime(); }
   // ロビーのログインボーナス：日付はサーバー（日本時間）で決める。サーバーにつながらなければ { res: null } を返し、ロビー側で端末の日付を使う
   else if (m.type === 'cloud:bonus') {
     (async () => {
