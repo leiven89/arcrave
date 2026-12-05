@@ -333,7 +333,7 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261204235841">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261205175349">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
@@ -342,11 +342,11 @@
       <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">地下迷宮 ／ 月詠の社</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261204235841">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261204235841">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap" data-href="select.html?v=20261205175349">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261205175349">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
       <button class="gb panel tap soon" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261204235841">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261205175349">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -542,8 +542,8 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261204235841"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261204235841"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261205175349"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261205175349"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
@@ -564,7 +564,7 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261204235841'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261205175349'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();
@@ -713,7 +713,7 @@ function socPlayers() {
   return out;
 }
 // 届いたメッセージを一度ずつ処理する
-const SOC_KINDS = new Set(['fq', 'fa', 'pi', 'pj', 'pk']);
+const SOC_KINDS = new Set(['fq', 'fa', 'pi', 'pj', 'pk', 'di']);      // di：決闘の申し込み（闘技場の合言葉つき）
 function socInbox(handler) {
   for (const pl of socPlayers().values()) {
     const mb = Array.isArray(pl.x.mb) ? pl.x.mb.slice(-8) : [];
@@ -733,7 +733,7 @@ function socDupCheck() {
   }
   return false;
 }
-const areaLabel = a => a === 'lobby' ? 'ロビー' : a === 'noelberg' ? '出撃中' : a === 'casino' ? 'カジノ' : /^dg:/.test(a) ? 'ダンジョン' : '';
+const areaLabel = a => a === 'lobby' ? 'ロビー' : a === 'noelberg' ? '出撃中' : a === 'casino' ? 'カジノ' : /^arena/.test(a || '') ? '闘技場' : /^dg:/.test(a) ? 'ダンジョン' : '';
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
 const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm', miko: './_miko/miko_lite.vrm', rikinii: './rikinii_lite.vrm' };
@@ -2270,6 +2270,8 @@ function onPeers() {
       if (SOC.party.m.includes(pl.pid)) return;
       if (SOC.party.m.length >= 4) { socSend(pl.pid, 'pk', { id: SOC.party.id, why: 'full' }); return; }
       SOC.party.m.push(pl.pid); socSave(); publish(true); SFX.play('ui_notify', .8); toast(`${pl.name} さんがパーティに参加しました`);
+    } else if (k === 'di' && typeof p.c === 'string' && /^[a-z0-9]{4,8}$/.test(p.c)) {       // 決闘の申し込み
+      duelPop(pl.name, p.c);
     } else if (k === 'pk' && SOC.party && SOC.party.id === p.id && SOC.party.lead === pl.pid) {
       SOC.party = null; socSave(); toast(p.why === 'full' ? 'パーティが満員でした' : 'パーティから外れました');
     }
@@ -2282,6 +2284,31 @@ function requestFriend(pid) {
   if (SOC.friends[pid]) { toast('すでにフレンドです'); return; }
   LN.fout[pid] = Date.now(); SOC.L.set('arc_fout', LN.fout); socSend(pid, 'fq'); publish(true);
   toast(socPlayers().has(pid) ? 'フレンド申請を送りました' : '申請を送りました（相手がオンラインになると届きます）'); renderSoc();
+}
+
+/* ---------- 決闘（闘技場で1対1）：合言葉を作って相手に送り、自分は先に闘技場の合言葉の部屋へ ---------- */
+function duelInvite(pid) {
+  if (!online()) { toast('オンラインにつながっていません'); return; }
+  const c = SOC.rid(5);
+  socSend(pid, 'di', { c }); publish(true); SFX.play('ui_notify', .8);
+  toast(`${nameOf(pid)} さんに決闘を申し込みました。闘技場で待ちます…`);
+  setTimeout(() => { location.href = 'walk.html?area=arena&duel=' + c; }, 1200);
+}
+function duelPop(name, c) {
+  let e = $('duelPop');
+  if (!e) {
+    e = el('div'); e.id = 'duelPop';
+    e.style.cssText = 'position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 90px);transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 16px;border-radius:12px;background:rgba(10,6,2,.92);box-shadow:inset 0 0 0 1px rgba(255,196,106,.7),0 6px 24px rgba(0,0,0,.5);color:#fff;font:700 13px "Zen Kaku Gothic New",sans-serif;min-width:min(86vw,300px);text-align:center';
+    e.appendChild(el('div', '', 'DUEL REQUEST')).style.cssText = 'font:700 11px Rajdhani,sans-serif;letter-spacing:.3em;color:#ffc46a';
+    e.appendChild(el('div')).id = 'duelPopT';
+    const r = el('div'); r.style.cssText = 'display:flex;gap:8px';
+    r.appendChild(btn('受けて立つ', () => { e.style.display = 'none'; SFX.play('ui_tap', .9); location.href = 'walk.html?area=arena&duel=' + e.dataset.c; }));
+    r.appendChild(btn('断る', () => { e.style.display = 'none'; }, 'btn sub2'));
+    e.appendChild(r); document.body.appendChild(e);
+  }
+  e.dataset.c = c; $('duelPopT').textContent = `${name} さんから決闘の申し込み！`;
+  e.style.display = 'flex'; SFX.play('ui_notify', .9);
+  clearTimeout(duelPop.t); duelPop.t = setTimeout(() => { e.style.display = 'none'; }, 60000);
 }
 
 /* ---------- パーティ ---------- */
@@ -2400,6 +2427,7 @@ function renderSoc() {
       const pl = pls.get(id);
       B.appendChild(row(pl ? pl.name : SOC.friends[id].nm || 'プレイヤー', pl ? `オンライン・${areaLabel(pl.area)}` : 'オフライン', !!pl,
         pl && pl.area === 'lobby' && (!P || lead) && !(P && P.m.includes(id)) ? btn('招待', () => invite(id)) : null,
+        pl ? btn('決闘', () => duelInvite(id), 'btn sub2') : null,
         btn('×', () => { delete SOC.friends[id]; socSave(); renderSoc(); }, 'btn sub2')));
     }
     const outs = Object.keys(LN.fout);

@@ -380,7 +380,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261204235841">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261204235841">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261205175349">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261205175349">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -445,7 +445,8 @@ const DUNGEON = SHRINE || new URLSearchParams(location.search).get('area') === '
 const CASINO = !DUNGEON && new URLSearchParams(location.search).get('area') === 'casino';
 const CYBER = !DUNGEON && new URLSearchParams(location.search).get('area') === 'cyber';
 const STUDIO = !DUNGEON && new URLSearchParams(location.search).get('area') === 'studio';
-const ARENA = !DUNGEON && new URLSearchParams(location.search).get('area') === 'arena';     // 闘技場（arena.js）   // リキ兄の配信スタジオ（studio.js）   // 電脳都市セクター07（cyber.js）
+const ARENA = !DUNGEON && new URLSearchParams(location.search).get('area') === 'arena';
+const A_CODE = ARENA && /^[a-z0-9]{4,8}$/.test(new URLSearchParams(location.search).get('duel') || '') ? new URLSearchParams(location.search).get('duel') : null;   // 友達との決闘：合言葉の部屋（中継では arena:合言葉）     // 闘技場（arena.js）   // リキ兄の配信スタジオ（studio.js）   // 電脳都市セクター07（cyber.js）
 document.documentElement.classList.toggle('dungeon', DUNGEON);
 
 /* ---------- オンライン共通：プレイヤーID・フレンド・パーティ・メッセージ ----------
@@ -663,7 +664,7 @@ function sfxAct(A, name) {
   const k = isK(A), n = { s1: k ? 'karen_step' : null, s3: k ? 'karen_arpeggio' : 'shino_step', charge: k ? null : 'shino_charge' }[name];
   if (n) sfxAt(n, A.pos, A === player ? .9 : .6);
 }
-const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino' : CYBER ? 'cyber' : STUDIO ? 'studio' : ARENA ? 'arena' : 'noelberg';      // 同じ場所の人だけ表示する
+const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino' : CYBER ? 'cyber' : STUDIO ? 'studio' : ARENA ? (A_CODE ? 'arena:' + A_CODE : 'arena') : 'noelberg';      // 同じ場所の人だけ表示する
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
 const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm', miko: './_miko/miko_lite.vrm', rikinii: './rikinii_lite.vrm' };
@@ -2960,7 +2961,7 @@ if (!STN2) {
       netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
     { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
     { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
-    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261204235841', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261205175349', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
   ];
   function stPhoto() {
     const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
@@ -4238,7 +4239,7 @@ if (STN2) {
       if (e.k === 'open' && v > .5) SFX.play('station_door_open', .7);
       if (e.k === 'melody' && v > 0) SFX.play(melodyOf(), .75 * v);
       if (e.k === 'close' && v > 0) { if (v > .5) SFX.play('station_door_close', .7); announce('1番線、ドアが閉まります。ご注意ください', 3500); }
-      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261204235841', 'ノエルベルク中央駅', 'セクター07駅'); } }
+      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261205175349', 'ノエルベルク中央駅', 'セクター07駅'); } }
     }
     prevNow = now;
     // 乗車中
@@ -4270,7 +4271,7 @@ if (STN2) {
   // 手元（localhost）でサーバーが使えないときだけ、この端末の中だけのテスト用パスになる。
   const PASS = { until: 0, base: 0, perf: 0, price: 500, hours: 24, sale: true, mode: '', busy: false, open: false, ask: false, msg: '', el: null, loadT: 0 };
   const PASS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261204235841', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
+  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261205175349', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
   const passNow = () => PASS.base ? PASS.base + (performance.now() - PASS.perf) : Date.now();
   const passLeft = () => Math.max(0, PASS.until - passNow());
   const passHms = ms => { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}`; };
@@ -4694,7 +4695,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261204235841');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261205175349');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -4981,7 +4982,7 @@ addEventListener('message', e => {
   else if (m.type === 'net:peers' && Array.isArray(m.peers)) {
     SOC.peers = m.peers.filter(p => p && typeof p.peer === 'string' && p.presence && typeof p.presence === 'object'); socDupCheck();
     NET.peers = SOC.peers.filter(p => MYAREA && p.presence.area === MYAREA && Array.isArray(p.presence.st));
-    syncRemotes(); updateNetUI(); if (CASINO) cRlCheck();
+    syncRemotes(); updateNetUI(); if (CASINO) cRlCheck(); aDuelInbox();
   }
 });
 netPost({ type: 'net:hello', area: MYAREA });
@@ -5020,7 +5021,7 @@ function syncRemotes() {
   }
   const now = performance.now();
   for (const [k, r] of remotes) {
-    if (seen.has(k)) { r.missing = 0; continue; }
+    if (seen.has(k) || r.bot) { r.missing = 0; continue; }
     if (!r.missing) r.missing = now;
     else if (now - r.missing > 6000) { netToast(`${r.name} さんが 帰りました`); removeRemote(k, r); }
   }
@@ -5929,7 +5930,7 @@ function pvp(A, test, base, opt = {}) {
       if (opt.set) { if (opt.set.has(r)) continue; opt.set.add(r); }
       const n = Math.round(pvDmg(base, aw, guardedBy(r, r.pos)) * pvpMul(PARTNER) * ((r.defT || 0) > performance.now() ? 1.1 : 1));
       if (opt.def) r.defT = performance.now() + (opt.defT || 3) * 1000;
-      hurtFx(r.pos, n, opt, opt.crit ? 'crit' : opt.kc ? 'kc' : 'ice'); r.hitByMeAt = performance.now(); hitN++;
+      hurtFx(r.pos, n, opt, opt.crit ? 'crit' : opt.kc ? 'kc' : 'ice'); r.hitByMeAt = performance.now(); hitN++; if (r.bot) aBotHurt(r, n, opt);
       if (aw === 1) CB.gauge = Math.min(CB.GAUGE_MAX, CB.gauge + n);
     }
     return hitN;
@@ -5937,7 +5938,7 @@ function pvp(A, test, base, opt = {}) {
   const P = player.pos;
   if (PV.hp <= 0 || PV.invT > 0 || !inArena(P.x, P.z) || !test(P)) return hitN;
   if (opt.set) { if (opt.set.has(player)) return hitN; opt.set.add(player); }
-  hurtMe(A, Math.round(pvDmg(base, aw, guardedBy(player, P)) * pvpMul(A.ch)), opt);
+  hurtMe(A, Math.round(pvDmg(base, aw, guardedBy(player, P)) * pvpMul(A.ch) * (A.bot ? A.botMul || 1 : 1)), opt);
   return hitN + 1;
 }
 function hurtFx(q, n, opt, kind) {
@@ -9892,7 +9893,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204235841', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205175349', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -10157,7 +10158,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204235841', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205175349', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -10238,7 +10239,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261204235841';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261205175349';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -10432,7 +10433,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204235841', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205175349', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -10843,7 +10844,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204235841', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205175349', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -11183,7 +11184,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261204235841', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205175349', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -12550,7 +12551,7 @@ function zCyberDoor() {
     g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = '700 34px "Zen Kaku Gothic New", sans-serif'; g.fillText('リキ兄の配信スタジオ ── ON AIR', w / 2, 206); });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: sg, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false })); sm.position.set(FX - .1, 4.35, DZ); sm.rotation.y = -Math.PI / 2; root.add(sm);
   const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(3, .4, .4), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); lamp.scale.setScalar(.9); lamp.position.set(FX - .2, 3.35, DZ); root.add(lamp);
-  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261204235841', 'セクター07', 'RIKINII STUDIO'), 1500); } });
+  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261205175349', 'セクター07', 'RIKINII STUDIO'), 1500); } });
   if (new URLSearchParams(location.search).get('from') === 'studio') { player.pos.set(YX + 4.2, 0, DZ); player.yaw = -Math.PI / 2; camYaw = Math.PI / 2; }   // 扉を背にして、通りのほうを向く
 }
 if (CYBER) zCyberDoor();
@@ -12586,7 +12587,7 @@ const aSaveRec = () => { try { localStorage.setItem('walk_duel', JSON.stringify(
 
 // 送る：倒れた回数の代わりに「試合の番号×4＋倒れた回数」
 function aPvK() { return AD.m * 4 + Math.min(3, PV.koN); }
-function aReq() { return AD.reqT > 0; }
+function aReq() { return AD.reqT > 0 || !!AD.bot; }      // 部屋を選び直す間と、CPU 戦の間は、闘技場の部屋から抜ける
 function aLock() { return AD.phase === 'count'; }
 function aFight() { return AD.phase === 'fight'; }
 const aOppM = r => (r && r.pvK !== null && r.pvK !== undefined) ? Math.floor(r.pvK / 4) : -1;
@@ -12720,11 +12721,11 @@ function aStartMatch() {
   AD.side = A_TOK < (r.aTok || '') ? 0 : 1;
   AD.round = 1; AD.lastMy = 0; AD.lastOpp = 0; PV.koN = 0; CB.gauge = 0; AD.winner = null;
   $('aRes').classList.remove('on');
-  netToast(`${r.name} さんとの決闘！`, 2400);
+  netToast(AD.bot ? `${r.name} と勝負！` : `${r.name} さんとの決闘！`, 2400);
   aStartRound();
 }
 function aStartRound() {
-  aResetMe(); aSpawn();
+  aResetMe(); aSpawn(); aBotReset();
   AD.phase = 'count'; AD.t = 0; AD.timer = A_ROUND_T; AD.drawWait = 0; AD.cnt = -1;
   aMsg('');
 }
@@ -12740,17 +12741,23 @@ function aEndMatch() {
   const won = AD.lastOpp >= A_WIN && AD.lastMy < A_WIN, draw = AD.lastOpp >= A_WIN && AD.lastMy >= A_WIN;
   AD.phase = 'result'; AD.t = 0;
   if (draw) { aBig('DRAW', '引き分け', '', 0); }
+  else if (won && AD.bot) { aCpuRecOf(AD.bot.lv).w++; aBig('WIN!', `${AD.lastOpp} - ${AD.lastMy}`, 'win', 0); SFX.play('ui_clear', .9); setTimeout(() => say(arL('win'), { happy_eye: .5, brow_happy: .5, happy_mouth: .6 }), 600); }
+  else if (AD.bot) { aCpuRecOf(AD.bot.lv).l++; aBig('LOSE', `${AD.lastOpp} - ${AD.lastMy}`, 'lose', 0); SFX.play('hurt_player', .6); setTimeout(() => say(arL('lose'), { relaxed_eye: .4, brow_relaxed: .5 }), 600); }
   else if (won) { aRec.w++; aRec.st = Math.max(0, aRec.st) + 1; aBig('WIN!', `${AD.lastOpp} - ${AD.lastMy}`, 'win', 0); SFX.play('ui_clear', .9); setTimeout(() => say(arL('win'), { happy_eye: .5, brow_happy: .5, happy_mouth: .6 }), 600); }
   else { aRec.l++; aRec.st = 0; aBig('LOSE', `${AD.lastOpp} - ${AD.lastMy}`, 'lose', 0); SFX.play('hurt_player', .6); setTimeout(() => say(arL('lose'), { relaxed_eye: .4, brow_relaxed: .5 }), 600); }
-  aSaveRec();
+  aSaveRec(); aSaveCpuRec();
   PV.downT = 0; PV.hp = PV.MAX; player.act = null;
-  $('aRec').textContent = `通算 ${aRec.w}勝 ${aRec.l}敗` + (aRec.st >= 2 ? `（${aRec.st}連勝中）` : '');
+  if (AD.bot) { const c = aCpuRecOf(AD.bot.lv); $('aRec').textContent = `CPU（${AD.bot.L.name}）に ${c.w}勝 ${c.l}敗`; }
+  else $('aRec').textContent = `通算 ${aRec.w}勝 ${aRec.l}敗` + (aRec.st >= 2 ? `（${aRec.st}連勝中）` : '');
+  $('aNext').textContent = AD.bot ? '対戦メニューへ' : '別の相手を探す';
   setTimeout(() => { if (AD.phase === 'result') $('aRes').classList.add('on'); }, 1400);
 }
 function aRematch(other) {
   $('aRes').classList.remove('on'); $('aBig').classList.remove('on'); $('aBig').style.opacity = '0';
+  if (other && AD.bot) { aBotEnd(); return; }
   AD.m++; PV.koN = 0; AD.lastMy = 0; AD.lastOpp = 0; AD.phase = 'wait'; AD.waitT = 0;
-  if (other) { AD.reqT = .8; AD.oppId = null; AD.opp = null; }
+  if (AD.bot) { AD.bot.ko = 0; aBotReset(); }
+  if (other) { AD.reqT = A_CODE ? 0 : .8; AD.oppId = null; AD.opp = null; }
 }
 function aAbort(text) {
   if (AD.phase === 'fight' || AD.phase === 'count' || AD.phase === 'roundEnd') { netToast(text, 3000); $('aBig').classList.remove('on'); $('aBig').style.opacity = '0'; }
@@ -12758,14 +12765,239 @@ function aAbort(text) {
 }
 function aLeave() { talking = 3; say(arL('back'), { relaxed_eye: .4, brow_relaxed: .5, happy_mouth: .35 }); setTimeout(() => aDoor('walk.html?from=arena', 'ARCRAVE ARENA', '第9隊 訓練場'), 900); }
 
+/* =====================================================================
+   CPU 戦：ほかのプレイヤーと同じしくみ（remotes の1人）で動く「にせのプレイヤー」
+   ・自分の画面の中だけで動く。通信がなくても遊べる（その間は部屋から抜けて、ほかの人と組まれない）
+   ・CPU の技は、ほかのプレイヤーの技と同じ処理で出て、自分に当たる（被ダメは強さで下げる）
+   ・自分の技が CPU に当たった分は aBotHurt で CPU の HP から引く
+   ===================================================================== */
+const A_CH = [['shino', 'しの'], ['karen', 'カレン'], ['fortuna', 'フォルトゥナ'], ['eila', 'エイラ'], ['lucian', 'ルシアン'], ['miko', 'ミコ'], ['rikinii', 'リキ兄']];
+const A_LV = {
+  // 動かない相手への 1 秒あたりのダメージ（しの・2026-12-05 計測）：やさしい 約50／ふつう 約95／つよい 約135（プレイヤーのしのは約225。つよいは技をよけるので、実際はもっと手ごわい）
+  1: { name: 'やさしい', dmg: .65, think: .5, spd: .8, atk: .62, combo: .5, skill: .12, dodge: .05, err: .35, cd: 1.5 },
+  2: { name: 'ふつう', dmg: .85, think: .3, spd: .94, atk: .82, combo: .75, skill: .24, dodge: .24, err: .16, cd: 1.1 },
+  3: { name: 'つよい', dmg: 1.05, think: .15, spd: 1.03, atk: .96, combo: .95, skill: .4, dodge: .5, err: .05, cd: .85 },
+};
+const aCpuRec = (() => { try { return Object.assign({}, JSON.parse(localStorage.getItem('walk_duel_cpu') || '{}')); } catch (e) { return {}; } })();
+const aCpuRecOf = lv => (aCpuRec[lv] ||= { w: 0, l: 0 });
+const aSaveCpuRec = () => { try { localStorage.setItem('walk_duel_cpu', JSON.stringify(aCpuRec)); } catch (e) {} };
+let aCpuCh = (() => { try { return localStorage.getItem('walk_duel_cpu_ch') || ''; } catch (e) { return ''; } })();
+function aBotStart(lv) {
+  if (AD.bot) aBotEnd();
+  const ch = A_CH.some(c => c[0] === aCpuCh) ? aCpuCh : A_CH[Math.floor(Math.random() * A_CH.length)][0];
+  const L = A_LV[lv] || A_LV[2], chName = A_CH.find(c => c[0] === ch)[1];
+  const B = { lv, L, ch, name: `CPU ${chName}（${L.name}）`, x: AX, z: ACZ - A_SPAWN, yaw: 0, spd: 0, hp: PV.MAX, ko: 0, frz: 0, slw: 0, inv: 0,
+    act: { k: '', n: 0, y: 0, e: 0 }, thinkT: .5, mode: 'chase', modeT: 0, combo: 0, comboT: 0, cd: { s1: 3, s2: 6, s3: 5 }, seenAct: null, r: null };
+  B.pres = () => ({ peer: 'cpu', name: B.name, guest: false, presence: { ch: B.ch, st: [B.x, B.z, Math.atan2(Math.sin(B.yaw), Math.cos(B.yaw)), B.spd],
+    pv: [Math.max(0, Math.round(B.hp)), AD.m * 4 + Math.min(3, B.ko), (B.frz > 0 ? 1 : 0) | (B.inv > 0 ? 2 : 0)], act: B.act.n ? { ...B.act } : null, say: null,
+    x: { at: '~', ...(B.ch === 'rikinii' ? { c: 'rikinii', rm: 0 } : {}) } } });
+  B.r = makeRemote(B.pres()); B.r.bot = true; B.r.botMul = L.dmg; remotes.set('cpu', B.r);
+  AD.bot = B; AD.wClosed = false;
+  // 対戦の番号は 1 から（CPU は今の番号に合わせて送る）
+  AD.m = 1; PV.koN = 0; AD.lastMy = AD.lastOpp = 0; AD.phase = 'wait'; AD.oppId = null;
+  netToast(`${B.name} と対戦します`, 2000);
+}
+function aBotEnd() {
+  const B = AD.bot; if (!B) return;
+  AD.bot = null; try { removeRemote('cpu', B.r); } catch (e) {}
+  AD.oppId = null; AD.opp = null; AD.phase = 'wait'; AD.waitT = 0; PV.koN = 0; AD.lastMy = AD.lastOpp = 0; PV.downT = 0; PV.hp = PV.MAX; player.act = null;
+  $('aRes').classList.remove('on'); $('aBig').classList.remove('on'); $('aBig').style.opacity = '0';
+}
+function aBotReset() {
+  const B = AD.bot; if (!B) return;
+  B.hp = PV.MAX; B.frz = B.slw = B.inv = 0; B.x = AX; B.z = ACZ - A_SPAWN; B.yaw = 0; B.spd = 0;
+  B.combo = 0; B.comboT = 0; B.mode = 'chase'; B.thinkT = .6; B.cd = { s1: 2 + Math.random() * 2, s2: 5, s3: 4 };
+  if (B.r) { B.r.act = null; B.r.pos.set(B.x, 0, B.z); }
+}
+// 自分の技が CPU に当たった（pvp の中から呼ぶ）
+function aBotHurt(r, n, opt) {
+  const B = AD.bot; if (!B || B.r !== r || B.hp <= 0 || AD.phase !== 'fight') return;
+  B.hp = Math.max(0, B.hp - n); r.pvH = B.hp;
+  if (opt.freeze) B.frz = Math.max(B.frz, Math.min(1.2, opt.freeze));
+  if (opt.slow) B.slw = Math.max(B.slw, opt.slow * .6);
+  if (B.hp <= 0) { B.ko++; B.combo = 0; }
+  else if (Math.random() < B.L.dodge * .5) { B.mode = 'back'; B.modeT = .45; }      // 当てられたら、たまに距離をとる
+}
+function aBotAct(k) {
+  const B = AD.bot, P = player.pos;
+  B.yaw = Math.atan2(P.x - B.x, P.z - B.z) + (Math.random() - .5) * B.L.err;
+  B.act = { k, n: B.act.n + 1, y: Math.round(Math.atan2(Math.sin(B.yaw), Math.cos(B.yaw)) * 100) / 100, e: 0 };
+  B.spd = 0;
+  if (k.startsWith('atk')) B.comboT = .04 + Math.random() * .12 / B.L.atk;      // 技が終わってから次の段までの間（技の最中は減らない）
+}
+function aBotTick(dt) {
+  const B = AD.bot, r = B.r; if (!r) return;
+  B.frz = Math.max(0, B.frz - dt); B.slw = Math.max(0, B.slw - dt); B.inv = Math.max(0, B.inv - dt);
+  for (const k in B.cd) B.cd[k] = Math.max(0, B.cd[k] - dt);
+  const P = player.pos, d = Math.hypot(P.x - B.x, P.z - B.z), face = Math.atan2(P.x - B.x, P.z - B.z);
+  const acting = r.act && r.act.name !== 'down';
+  if (acting) { B.x = r.pos.x; B.z = r.pos.z; B.spd = 0; }       // 技の踏み込みで動いた分
+  if (AD.phase === 'count' || AD.phase === 'wait') { B.x = AX; B.z = ACZ - A_SPAWN; B.yaw = face; B.spd = 0; }
+  else if (AD.phase === 'fight' && B.hp > 0) {
+    // 時間切れ：HP が少なければ負けを認める（プレイヤーどうしと同じ決まり）
+    if (AD.timer <= 0 && Math.round(B.hp) < Math.round(PV.hp)) { B.hp = 0; B.ko++; }
+    else if (!acting && B.frz <= 0 && PV.hp > 0) {
+      const L = B.L;
+      // 相手の技の出だしを見て、よける
+      const pa = player.act;
+      if (pa && pa.name !== 'down' && pa !== B.seenAct && pa.t < .15 && d < 3.6) {
+        B.seenAct = pa;
+        if (Math.random() < L.dodge) { B.mode = Math.random() < .5 ? 'dodgeL' : 'dodgeR'; B.modeT = .38; B.combo = 0; }
+      }
+      B.thinkT -= dt; B.comboT -= dt; B.modeT -= dt;
+      // 連続攻撃のつづき（3段目のあとは考え直す）
+      if (B.combo >= 3) B.combo = 0;
+      if (B.combo > 0) {
+        if (B.comboT > 0) {}
+        else if (!B.mode.startsWith('dodge') && d < 2.7 && Math.random() < L.combo) { B.combo++; aBotAct('atk' + B.combo); }
+        else B.combo = 0;
+      } else if (B.thinkT <= 0 && !B.mode.startsWith('dodge')) {
+        B.thinkT = L.think * (.7 + Math.random() * .6);
+        const low = B.hp < PV.MAX * .45;
+        if (d < 2.4 && B.cd.s1 <= 0 && Math.random() < L.skill * 1.6) { aBotAct('s1'); B.cd.s1 = 8 * L.cd; }
+        else if (d < 2.3 && Math.random() < L.atk) { B.combo = 1; aBotAct('atk1'); }
+        else if (d > 3.2 && d < 8 && B.cd.s3 <= 0 && Math.random() < L.skill) { aBotAct('s3'); B.cd.s3 = 12 * L.cd; }
+        else if (low && d < 5 && B.cd.s2 <= 0 && Math.random() < L.skill) { aBotAct('s2'); B.cd.s2 = 14 * L.cd; }
+        else if (d < 4.5 && Math.random() < .25 + L.dodge * .5) { B.mode = Math.random() < .5 ? 'strafeL' : 'strafeR'; B.modeT = .5 + Math.random() * .5; }
+        else if (low && B.lv === 3 && d < 3 && Math.random() < .3) { B.mode = 'back'; B.modeT = .6; }
+        else B.mode = 'chase';
+      }
+      // 動く
+      if (!B.act.n || !(r.act && r.act.name !== 'down')) {
+        let mx = 0, mz = 0, sp = RUN * L.spd * (B.slw > 0 ? .5 : 1);
+        const fx = Math.sin(face), fz = Math.cos(face);
+        if (B.modeT <= 0 && B.mode !== 'chase') B.mode = 'chase';
+        if (B.mode === 'chase') { if (d > 1.7) { mx = fx; mz = fz; } else sp = 0; }
+        else if (B.mode === 'back') { mx = -fx; mz = -fz; sp *= .9; }
+        else { const s = B.mode.endsWith('L') ? 1 : -1; mx = fz * s; mz = -fx * s; if (B.mode.startsWith('dodge')) { sp *= 1.5; mx -= fx * .4; mz -= fz * .4; } else sp *= .7; }
+        const len = Math.hypot(mx, mz);
+        if (len > 0 && sp > 0) {
+          let nx = B.x + mx / len * sp * dt, nz = B.z + mz / len * sp * dt;
+          const rr = Math.hypot(nx - AX, nz - ACZ); if (rr > A_R - .6) { nx = AX + (nx - AX) / rr * (A_R - .6); nz = ACZ + (nz - ACZ) / rr * (A_R - .6); }
+          B.x = nx; B.z = nz; B.spd = sp; B.yaw = B.mode === 'chase' ? face : B.mode === 'back' ? face : face;
+        } else { B.spd = 0; B.yaw = face; }
+      } else B.spd = 0;
+    } else B.spd = 0;
+  } else B.spd = 0;
+  applyPresence(r, B.pres());
+  r.botMul = B.L.dmg;
+}
+
+/* ---- 対戦メニュー（相手を待っている間）：CPU と戦う／友達と対戦（合言葉） ---- */
+function aWaitInit() {
+  const st = document.createElement('style');
+  st.textContent = `
+  #aWait{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top,0px)) + 168px);transform:translateX(-50%);z-index:15;display:none;flex-direction:column;gap:10px;padding:12px 14px;border-radius:12px;background:rgba(10,6,2,.84);box-shadow:inset 0 0 0 1px rgba(255,196,106,.6);font-family:"Zen Kaku Gothic New",sans-serif;color:#fff;width:min(92vw,400px)}
+  #aWait.on{display:flex}
+  #aWait .hd{display:flex;align-items:center;justify-content:space-between;font:900 14px "Zen Kaku Gothic New",sans-serif;color:#ffd890}
+  #aWait .hd button{background:none;border:0;color:#fff;font-size:18px;cursor:pointer;padding:0 4px}
+  #aWait .sec{display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid rgba(255,196,106,.25)}
+  #aWait .sec>b{font-size:13px} #aWait small{font-size:11px;color:rgba(255,230,190,.75);line-height:1.5}
+  #aWait .chips{display:flex;flex-wrap:wrap;gap:4px}
+  #aWait .chips button{font:700 11px "Zen Kaku Gothic New",sans-serif;padding:4px 8px;border-radius:999px;border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+  #aWait .chips button.on{color:#1a0d02;background:#ffd890}
+  #aWait .lv{display:flex;gap:6px} #aWait .lv button{flex:1}
+  #aWait .lv button,#aWait .row button{font:900 13px "Zen Kaku Gothic New",sans-serif;padding:9px 8px;border-radius:8px;border:0;cursor:pointer;color:#1a0d02;background:linear-gradient(120deg,#ffe6a8,#ffb84a)}
+  #aWait .lv button span{display:block;font:700 10px "Zen Kaku Gothic New",sans-serif;opacity:.75}
+  #aWait .row{display:flex;gap:6px;align-items:center}
+  #aWait .row button.sub{color:#fff;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+  #aWait input{flex:1;min-width:0;font:700 14px Rajdhani,"Zen Kaku Gothic New",sans-serif;letter-spacing:.12em;padding:8px;border-radius:8px;border:0;background:rgba(255,255,255,.92);color:#1a0d02;text-transform:lowercase}
+  #aWait .code{font:900 24px Rajdhani,sans-serif;letter-spacing:.25em;color:#ffe2a0}
+  #aWOpen{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top,0px)) + 168px);transform:translateX(-50%);z-index:15;display:none;font:900 13px "Zen Kaku Gothic New",sans-serif;padding:8px 14px;border-radius:999px;border:0;cursor:pointer;color:#1a0d02;background:linear-gradient(120deg,#ffe6a8,#ffb84a);box-shadow:0 2px 10px rgba(0,0,0,.4)}
+  #aWOpen.on{display:block}
+  @media (max-aspect-ratio:1/1){ #aWait,#aWOpen{top:calc(max(10px,env(safe-area-inset-top,0px)) + 268px)} }`;
+  document.head.appendChild(st);
+  const w = document.createElement('div'); w.id = 'aWait';
+  w.innerHTML = `<div class="hd"><span>対戦メニュー</span><button id="aWClose" aria-label="閉じる">×</button></div>
+    <div class="sec"><b>CPU と戦う</b><div class="chips" id="aWCh"></div>
+      <div class="lv">${[1, 2, 3].map(lv => `<button data-lv="${lv}">${A_LV[lv].name}<span id="aWRec${lv}"></span></button>`).join('')}</div></div>
+    <div class="sec" id="aWFr"></div>`;
+  document.body.appendChild(w);
+  const ob = document.createElement('button'); ob.id = 'aWOpen'; ob.textContent = '対戦メニュー'; document.body.appendChild(ob);
+  for (const e of [w, ob]) { e.addEventListener('pointerdown', ev => ev.stopPropagation()); e.addEventListener('keydown', ev => ev.stopPropagation()); }
+  ob.addEventListener('click', () => { SFX.play('ui_tap', .7); AD.wClosed = false; });
+  $('aWClose').addEventListener('click', () => { SFX.play('ui_tap', .7); AD.wClosed = true; });
+  const chips = $('aWCh');
+  for (const [id, nm] of [['', 'おまかせ'], ...A_CH]) {
+    const b = document.createElement('button'); b.textContent = nm; b.dataset.ch = id;
+    b.addEventListener('click', () => { SFX.play('ui_tap', .6); aCpuCh = id; try { localStorage.setItem('walk_duel_cpu_ch', id); } catch (e) {} aWaitDraw(); });
+    chips.appendChild(b);
+  }
+  w.querySelectorAll('.lv button').forEach(b => b.addEventListener('click', () => { SFX.play('ui_tap', .8); aBotStart(+b.dataset.lv); }));
+  // 友達と対戦
+  const fr = $('aWFr');
+  if (A_CODE) {
+    fr.innerHTML = `<b>友達と対戦（合言葉の部屋）</b><div class="row"><span class="code">${A_CODE}</span><button class="sub" id="aWCopy">コピー</button></div>
+      <small>この合言葉を相手に伝えてね。同じ合言葉を入れた人とだけ戦えます</small><div class="row"><button class="sub" id="aWPub">合言葉の部屋を出る</button></div>`;
+    $('aWCopy').addEventListener('click', () => { SFX.play('ui_tap', .7); navigator.clipboard?.writeText(A_CODE).then(() => netToast('合言葉をコピーしました', 1600), () => netToast(A_CODE, 2000)); });
+    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261205175349', '合言葉の部屋', 'ARCRAVE ARENA'); });
+  } else {
+    fr.innerHTML = `<b>友達と対戦（合言葉）</b><div class="row"><button id="aWMake">合言葉を作る</button><input id="aWCode" placeholder="合言葉を入れる" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sub" id="aWJoin">入る</button></div>
+      <small>同じ合言葉の人とだけ戦えます。ロビーの「フレンド」からも決闘を申し込めます</small>`;
+    $('aWMake').addEventListener('click', () => { SFX.play('ui_tap', .8); aDoor('walk.html?area=arena&duel=' + SOC.rid(5), 'ARCRAVE ARENA', '合言葉の部屋'); });
+    $('aWJoin').addEventListener('click', () => {
+      const c = $('aWCode').value.trim().toLowerCase();
+      if (!/^[a-z0-9]{4,8}$/.test(c)) { netToast('合言葉は英数字4〜8文字です', 2000); return; }
+      SFX.play('ui_tap', .8); aDoor('walk.html?area=arena&duel=' + c, 'ARCRAVE ARENA', '合言葉の部屋');
+    });
+  }
+  aWaitDraw();
+}
+function aWaitDraw() {
+  document.querySelectorAll('#aWCh button').forEach(b => b.classList.toggle('on', b.dataset.ch === aCpuCh));
+  for (const lv of [1, 2, 3]) { const c = aCpuRec[lv], e = $('aWRec' + lv); if (e) e.textContent = c && (c.w || c.l) ? `${c.w}勝${c.l}敗` : ''; }
+}
+function aWaitTick() {
+  const show = AD.phase === 'wait' && !AD.bot && !AD.opp;
+  const w = $('aWait'), ob = $('aWOpen'); if (!w) return;
+  const on = show && !AD.wClosed;
+  if (w.classList.contains('on') !== on) { w.classList.toggle('on', on); if (on) aWaitDraw(); }
+  ob.classList.toggle('on', show && !!AD.wClosed);
+}
+
+/* ---- 決闘の申し込み（ロビーのフレンド一覧から届く。x.mb の 'di'） ---- */
+function aDuelInbox() {
+  try {
+    for (const pl of socPlayers().values()) {
+      const mb = Array.isArray(pl.x.mb) ? pl.x.mb.slice(-8) : [];
+      for (const m of mb) {
+        if (!m || m.to !== SOC.pid || m.k !== 'di' || !Number.isFinite(m.n) || !m.p || !/^[a-z0-9]{4,8}$/.test(m.p.c || '')) continue;
+        const key = pl.pid + ':' + m.n; if (SOC.seen.has(key)) continue;
+        SOC.seen.add(key); socSave();
+        if (Date.now() - (m.at || 0) > 120000) continue;
+        if (ARENA && A_CODE === m.p.c) continue;
+        aDuelPop(pl.name, m.p.c);
+      }
+    }
+  } catch (e) {}
+}
+function aDuelPop(name, code) {
+  let e = $('aInv');
+  if (!e) {
+    e = document.createElement('div'); e.id = 'aInv';
+    e.style.cssText = 'position:fixed;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 120px);transform:translateX(-50%);z-index:40;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 16px;border-radius:12px;background:rgba(10,6,2,.9);box-shadow:inset 0 0 0 1px rgba(255,196,106,.7),0 6px 24px rgba(0,0,0,.5);color:#fff;font:700 13px "Zen Kaku Gothic New",sans-serif;min-width:min(86vw,300px);text-align:center';
+    e.innerHTML = '<div style="font:700 11px Rajdhani,sans-serif;letter-spacing:.3em;color:#ffc46a">DUEL REQUEST</div><div id="aInvT"></div><div style="display:flex;gap:8px"><button id="aInvY" style="font:900 13px \'Zen Kaku Gothic New\',sans-serif;padding:8px 14px;border-radius:8px;border:0;cursor:pointer;color:#1a0d02;background:linear-gradient(120deg,#ffe6a8,#ffb84a)">受けて立つ</button><button id="aInvN" style="font:900 13px \'Zen Kaku Gothic New\',sans-serif;padding:8px 14px;border-radius:8px;border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.14)">断る</button></div>';
+    document.body.appendChild(e);
+    e.addEventListener('pointerdown', ev => ev.stopPropagation());
+    $('aInvN').addEventListener('click', () => { SFX.play('ui_tap', .7); e.style.display = 'none'; });
+  }
+  $('aInvT').textContent = `${name} さんから決闘の申し込み！`;
+  $('aInvY').onclick = () => { SFX.play('ui_tap', .9); e.style.display = 'none'; aDoor('walk.html?area=arena&duel=' + code, document.title.replace(/《.*》/, '') || 'ノエルベルク', 'ARCRAVE ARENA'); };
+  e.style.display = 'flex'; SFX.play('ui_notify', .9);
+  clearTimeout(aDuelPop.t); aDuelPop.t = setTimeout(() => { e.style.display = 'none'; }, 60000);
+}
+
 function aFrame(dt, t) {
   if (AD.reqT > 0) AD.reqT -= dt;
-  // 相手：同じ部屋のもう1人（帰った人は除く）
-  let o = null; for (const [k, r] of remotes) if (!r.missing && r.vrm) { o = [k, r]; break; }
+  if (AD.bot) aBotTick(dt);
+  // 相手：同じ部屋のもう1人（帰った人は除く）。CPU 戦の間は CPU
+  let o = null;
+  if (AD.bot) { if (AD.bot.r.vrm) o = ['cpu', AD.bot.r]; }
+  else for (const [k, r] of remotes) if (!r.missing && r.vrm && !r.bot) { o = [k, r]; break; }
   if (o && o[0] !== AD.oppId) {             // 新しい相手：試合の番号を 1 からやり直す
     if (AD.oppId) aAbort('相手が変わりました');
     AD.oppId = o[0]; AD.m = 1; PV.koN = 0; AD.phase = 'wait';
-    SFX.play('ui_notify', .7); netToast(`${o[1].name} さんが闘技場に来ました`, 2400);
+    if (!AD.bot) { SFX.play('ui_notify', .7); netToast(`${o[1].name} さんが闘技場に来ました`, 2400); }
   }
   if (!o && AD.oppId) { AD.oppId = null; aAbort('相手が退出しました（この試合は記録されません）'); }
   AD.opp = o ? o[1] : null;
@@ -12774,8 +13006,8 @@ function aFrame(dt, t) {
 
   if (AD.phase === 'wait') {
     if (!r) {
-      aMsg('対戦相手を探しています…'); AD.waitT += dt;
-      if (AD.waitT > 10 + Math.random() * 3) { AD.waitT = 0; AD.reqT = .8; }       // 部屋を選び直す
+      aMsg(AD.bot ? 'CPU を呼んでいます…' : !IN_FRAME || !NET.status.available ? 'オンラインにつながっていません（CPU と戦えます）' : A_CODE ? `合言葉「${A_CODE}」の相手を待っています…` : '対戦相手を探しています…'); AD.waitT += dt;
+      if (!A_CODE && !AD.bot && AD.waitT > 10 + Math.random() * 3) { AD.waitT = 0; AD.reqT = .8; }       // 部屋を選び直す（合言葉の部屋ではしない）
     } else if (om === AD.m && ok === 0 && PV.koN === 0 && r.aTok) { aMsg(''); aStartMatch(); }
     else aMsg(om > AD.m ? `${r.name} さんが再戦を希望しています` : `${r.name} さんの準備を待っています…`);
   } else if (AD.phase === 'count') {
@@ -12810,6 +13042,7 @@ function aFrame(dt, t) {
     if (r && om > AD.m) aMsg(`${r.name} さんが再戦を希望しています`); else aMsg('');
   }
   aHudTick();
+  aWaitTick();
   aSceneTick(dt, t);
 }
 
@@ -12994,7 +13227,7 @@ function aInit() {
   player.pos.set(AX, 0, ACZ + 14.5); player.yaw = Math.PI; camYaw = 0;
   AD.built = aBuild();
   bakeBulbs();
-  aHudInit();
+  aHudInit(); aWaitInit();
   interactables.push({ x: AX, z: ACZ + 15.6, r: 1.9, label: '訓練場へ戻る', act() { faceTo(AX, ACZ + 18, 1.6); aLeave(); } });
   if (document.fonts?.load) Promise.all(['900 80px "Zen Kaku Gothic New"', '700 32px "Rajdhani"', '900 80px "Rajdhani"'].map(f => document.fonts.load(f, 'ARCRAVEARENADUELVS闘技場決闘')))
     .then(() => lateTex.forEach(([t, draw]) => { const cv = t.image, c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.shadowBlur = 0; c.clearRect(0, 0, cv.width, cv.height); draw(c, cv.width, cv.height); t.needsUpdate = true; })).catch(() => {});
@@ -13002,7 +13235,7 @@ function aInit() {
 function aIntro() {
   showTitle('AREA 04 // ARCRAVE ARENA', '闘技場', '── 一対一の決闘・2本先取 ──');
   setTimeout(() => { if (talking <= 0 && !shopOpen) say(arL('arrive'), { surprised_eye: .2, brow_happy: .4, happy_mouth: .3 }); }, 3400);
-  if (!IN_FRAME || !NET.status.available) setTimeout(() => netToast('オンラインにつながっていないため、対戦できません', 4000), 4200);
+  if (!IN_FRAME || !NET.status.available) setTimeout(() => { if (!IN_FRAME || !NET.status.available) netToast('オンラインにつながっていません。CPU とは戦えます', 4000); }, 4200);
 }
 
 // ---- ノエルベルクの訓練場の奥に、闘技場への門をつける
@@ -13024,13 +13257,13 @@ function aTownGate() {
   const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(2.4, 1.3, .5), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); f.scale.setScalar(1.6); f.position.set(0, 4.6, -.4); root.add(f);
   interactables.push({ x: GX, z: TRAIN.z1 - .9, r: 1.8, label: '闘技場へ行く', act() {
     faceTo(GX, GZ + 1, 1.8); talking = 3; say(arL('gate'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 });
-    setTimeout(() => aDoor('walk.html?area=arena&v=20261204235841', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
+    setTimeout(() => aDoor('walk.html?area=arena&v=20261205175349', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
   } });
   if (new URLSearchParams(location.search).get('from') === 'arena') { player.pos.set(GX, 0, TRAIN.z1 - 2.2); player.yaw = Math.PI; camYaw = 0; }
 }
 if (!DUNGEON && !CASINO && !CYBER && !STUDIO && !ARENA) aTownGate();
 if (ARENA) aInit();
-if (ARENA) window.__arena = { AD, rec: aRec, opp: () => AD.opp && { name: AD.opp.name, pvK: AD.opp.pvK, pvH: AD.opp.pvH, tok: AD.opp.aTok } };      // テスト用
+if (ARENA) window.__arena = { AD, rec: aRec, cpu: aCpuRec, botStart: aBotStart, botEnd: aBotEnd, bot: () => AD.bot && { hp: AD.bot.hp, ko: AD.bot.ko, x: AD.bot.x, z: AD.bot.z, mode: AD.bot.mode, act: AD.bot.act.k, ch: AD.bot.ch }, opp: () => AD.opp && { name: AD.opp.name, pvK: AD.opp.pvK, pvH: AD.opp.pvH, tok: AD.opp.aTok } };      // テスト用
 
 if (DUNGEON) dInit();
 if (CASINO) { cInit(); SFX.preload(['fx_reel_spin', 'fx_reel_stop', 'fx_jackpot', 'fx_card_fan', 'karen_finale', 'karen_snap', 'portal']); }
