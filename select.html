@@ -249,6 +249,35 @@
   @keyframes eqPop{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}30%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:.9;transform:translate(-50%,-50%) scale(.95)}}
   @keyframes eqAir{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6) rotate(-4deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-4deg)}80%{opacity:1}100%{opacity:0}}
   @media (max-aspect-ratio:1/1){ #eqRec{left:6%;right:6%;top:10%;bottom:44%} #eqRec em{font-size:64px} #eqRec em.air{font-size:40px} }
+  /* マスタリー */
+  .equip .mqr{align-items:start}
+  .equip .mqb{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .equip .mqt{display:flex;align-items:center;gap:8px}
+  .equip .mqlv{font-family:var(--en);font-size:14px;color:#ffd678;letter-spacing:.06em;min-width:44px}
+  .equip .mqlv.mx{background:linear-gradient(90deg,#ffd678,#ff9ad0);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
+  .equip .mqbar{flex:1;height:6px;background:rgba(255,255,255,.12);position:relative;min-width:60px}
+  .equip .mqbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#ffd678,#ffb347)}
+  .equip .mqn{font-size:11px;color:rgba(230,250,255,.7);white-space:nowrap}
+  .equip .mqq{font:inherit;font-size:11px;font-weight:700;padding:1px 8px;color:#ffd678;background:rgba(255,214,120,.1);border:1px solid rgba(255,214,120,.5);cursor:pointer;white-space:nowrap}
+  .equip .mqb small{font-size:11px;color:rgba(220,250,255,.65)}
+  #mqList{position:fixed;inset:0;z-index:60;background:rgba(2,6,18,.7);display:none;align-items:center;justify-content:center;padding:16px}
+  #mqList.on{display:flex}
+  #mqList .box{position:relative;max-width:620px;width:100%;max-height:88vh;overflow:auto;background:rgba(10,16,36,.97);border:1px solid rgba(255,214,120,.5);padding:18px 20px;color:#eef6ff;font-size:13px}
+  #mqList h3{margin:0 0 4px;font-size:17px}#mqList h3 em{font-style:normal;color:#ffd678;margin-left:8px}
+  #mqList h4{margin:14px 0 4px;font-size:13px;color:var(--cy,#3ff0ff)}
+  #mqList .sub{margin:0;font-size:12px;color:rgba(230,250,255,.7)}
+  #mqList .rw{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+  #mqList .rw li{font-size:12px;padding:3px 9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05)}
+  #mqList .rw li b{color:#ffd678;margin-right:6px}#mqList .rw li.got{border-color:#ffd678;background:rgba(255,214,120,.14)}
+  #mqList table{width:100%;border-collapse:collapse}
+  #mqList td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+  #mqList td.x{color:#ffd678;white-space:nowrap;text-align:right;width:44px}
+  #mqList td.k{font-size:11px;white-space:nowrap;color:rgba(230,250,255,.6);width:88px}
+  #mqList td.k-once{color:#ff9ad0}#mqList td.k-daily{color:#9ad0ff}
+  #mqList tr.dn td{opacity:.5}
+  #mqList .note{font-size:11px;color:rgba(230,250,255,.55);margin:12px 0 0;line-height:1.6}
+  #mqList .mqx{position:absolute;right:10px;top:8px;font-size:20px;background:none;border:0;color:#fff;cursor:pointer}
+  @media (max-aspect-ratio:1/1){ .equip .mqb small{display:none} .equip .mqlv{font-size:12px;min-width:36px} }
 </style>
 <script type="importmap">
 { "imports": {
@@ -2961,6 +2990,152 @@ function mikoTick(dt, rdt, t) {
 window.__miko = () => ({ mShow, mFin, active, miko: !!miko, decide: mikoDecide });
 
 /* =====================================================================
+   マスタリー（共通の定義）：キャラを使うほど上がるレベル。街（walk.html）とキャラ選択（select.html）の両方に入る
+   ・保存：localStorage 'walk_mastery' = { 'キャラ': { x: 経験値, once: {条件id:1}, day: '日付', rep: その日のくり返し分, dly: {条件id:1} } }
+     （'walk_' で始まるキーはタイトル画面のクラウド保存に乗る）
+   ・種類：rep くり返し（1日 MQ_CAP まで）／once 実績（1回だけ）／daily 1日1回
+   ・報酬：Lv で色替えスキン・ミコ柄の狐面・MASTER の証。スキンの持ち主かどうかは、ここのレベルで決まる
+   ・訓練場の人形は数えない（enemy の印がある敵だけ）
+   ===================================================================== */
+const MQ_KEY = 'walk_mastery', MQ_CAP = 300, MQ_MAX = 10;
+const MQ_LV = [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700];      // Lv.1〜10 になるのに必要な経験値（合計）
+const MQ_COMMON = [
+  { id: 'kill', t: '敵を倒す', x: 1, k: 'rep', quiet: true },
+  { id: 'golem', t: 'ゴーレムを倒す', x: 5, k: 'rep' },
+  { id: 'boss', t: 'ボスを倒す（グラキエス・九尾）', x: 30, k: 'rep' },
+  { id: 'dg', t: '《氷晶の地下迷宮》をクリア', x: 50, k: 'rep' },
+  { id: 'sh', t: '《月詠の社》をクリア', x: 50, k: 'rep' },
+  { id: 'arena', t: '闘技場で勝つ（CPU・プレイヤー）', x: 10, k: 'rep' },
+  { id: 'win1', t: 'その日はじめての勝利（クリアか闘技場）', x: 20, k: 'daily' },
+  { id: 'awaken', t: '覚醒を使う', x: 5, k: 'rep' },
+];
+const MQ_CH = {
+  shino: [
+    { id: 'frozen', t: '凍結している敵を倒す', x: 2, k: 'rep' },
+    { id: 'wall', t: '《白霜障壁》に守られて攻撃を受ける', x: 2, k: 'rep' },
+    { id: 'road', t: '霜道の上に立って敵を倒す', x: 2, k: 'rep' },
+    { id: 's1x3', t: 'チャージで強化した《氷爪・霜断》を3体以上に当てる', x: 10, k: 'rep' },
+    { id: 'aw5', t: '覚醒《白夜氷精》の間に5体倒す', x: 50, k: 'once', aw: 5 },
+    { id: 'nodmg', t: '一度もダメージを受けずにダンジョンをクリア', x: 100, k: 'once' },
+  ],
+  fortuna: [
+    { id: 'jack', t: '《ルーレットショット》で 7-7-7（覚醒中は除く）', x: 30, k: 'rep' },
+    { id: 'raise', t: '《レイズ》の引き直しで 7-7-7 にする', x: 50, k: 'once' },
+    { id: 'faces', t: 'ルーレットの出目を全種類出す（7-7-7・♦・♣・♥・ペア・はずれ）', x: 50, k: 'once' },
+    { id: 'aw5', t: '覚醒《オールイン・ロイヤルフラッシュ》の間に5体倒す', x: 50, k: 'once', aw: 5 },
+  ],
+  karen: [
+    { id: 'clone', t: '《フェイク・フィナーレ》の分身を敵に壊させる', x: 2, k: 'rep' },
+    { id: 's3kill', t: '《トリック・アルペジオ》で敵を倒す', x: 3, k: 'rep' },
+    { id: 'aw5', t: '覚醒《カデンツァ・グランドショー》の間に5体倒す', x: 50, k: 'once', aw: 5 },
+    { id: 'nodmg', t: '一度もダメージを受けずにダンジョンをクリア', x: 100, k: 'once' },
+  ],
+  eila: [
+    { id: 'dash2', t: '《ファントム・ダッシュ》で2体以上まとめて斬る', x: 2, k: 'rep' },
+    { id: 's3kill', t: '《ZERO BREAK》で敵を倒す', x: 3, k: 'rep' },
+    { id: 's3boss', t: '《ZERO BREAK》でボスにとどめを刺す', x: 50, k: 'once' },
+    { id: 'aw5', t: '覚醒の間に5体倒す', x: 50, k: 'once', aw: 5 },
+  ],
+  lucian: [
+    { id: 'grav3', t: '《グラビティ・サーブ》で3体以上を同時に拘束する', x: 5, k: 'rep' },
+    { id: 's3kill', t: '《ルナ・ティータイム》でとどめを刺す', x: 3, k: 'rep' },
+    { id: 'snap5', t: '覚醒《イベント・ホライズン》の指パッチンで5体以上消し飛ばす', x: 50, k: 'once' },
+    { id: 'nodmg', t: '一度もダメージを受けずにダンジョンをクリア（執事たるもの、服は汚しません）', x: 100, k: 'once' },
+  ],
+  miko: [
+    { id: 'heal', t: '回復する（自分と仲間、合計 1,000 回復ごと）', x: 2, k: 'rep' },
+    { id: 'mark', t: '《お札》の月の印がついた敵を倒す', x: 1, k: 'rep', quiet: true },
+    { id: 'kekkai', t: '《月見結界》の中で攻撃を受け止める', x: 2, k: 'rep' },
+    { id: 'dance', t: '《狐面の舞》の「攻」と「癒」を両方使う', x: 5, k: 'daily' },
+    { id: 'fam', t: '使い魔の子狐がとどめを刺す', x: 2, k: 'rep' },
+    { id: 'revive', t: '覚醒《満月神楽》で倒れた仲間を起こす', x: 50, k: 'once' },
+    { id: 'nodown', t: 'だれも倒れずに《九尾・月詠》を鎮める（だれも、いなくならなかったね）', x: 100, k: 'once' },
+  ],
+  rikinii: [
+    { id: 'mode', t: '《モードチェンジ》から3秒以内に敵を倒す', x: 2, k: 'rep' },
+    { id: 'cancel', t: '通常攻撃の途中から《ブレイクストライク》を出して当てる', x: 1, k: 'rep' },
+    { id: 'ghost', t: '《ブルーファントム》の分身の爆発で敵を倒す', x: 2, k: 'rep' },
+    { id: 'cross3', t: '《クロスバースト》を3体以上まとめて当てる', x: 5, k: 'rep' },
+    { id: 'both', t: '赤モードと青モード、両方で敵を倒す', x: 5, k: 'daily' },
+    { id: 'aw10', t: "覚醒《IT'S SHOWTIME!!》の間に10体倒す", x: 50, k: 'once', aw: 10 },
+    { id: 'live', t: '配信の視聴者を 10,000人 にする', x: 50, k: 'once' },
+  ],
+};
+const MQ_NAME = { shino: '雪代しの', fortuna: 'フォルトゥナ', karen: 'カレン', eila: 'エイラ', lucian: 'ルシアン', miko: 'ミコ', rikinii: 'リキ兄' };
+// 報酬（kind: skin＝色替えスキン／mask＝ミコ柄の狐面／master＝MASTER の証）
+const MQ_REWARD = {
+  shino: [{ lv: 5, kind: 'skin', id: 'noir', t: 'スキン《白黒反転》' }],
+  fortuna: [{ lv: 5, kind: 'skin', id: 'gold', t: 'スキン《ゴールド》' }],
+  karen: [{ lv: 5, kind: 'skin', id: 'midnight', t: 'スキン《ミッドナイトショー》' }],
+  eila: [{ lv: 5, kind: 'skin', id: 'jade', t: 'スキン《翠》' }],
+  lucian: [{ lv: 5, kind: 'skin', id: 'mars', t: 'スキン《火星カラー》' }],
+  miko: [{ lv: 3, kind: 'mask', t: 'ミコ柄の狐面（全キャラで着けられる）' }, { lv: 5, kind: 'skin', id: 'byakko', t: 'スキン《白狐》' }],
+  rikinii: [{ lv: 5, kind: 'skin', id: 'swap', t: 'スキン《赤青反転》' }],
+};
+for (const ch in MQ_REWARD) MQ_REWARD[ch].push({ lv: MQ_MAX, kind: 'master', t: 'MASTER の証（キャラ選択に表示）' });
+
+const mqDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);      // 日本時間の日付
+function mqLoad() { try { const o = JSON.parse(localStorage.getItem(MQ_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function mqSaveAll(o) { try { localStorage.setItem(MQ_KEY, JSON.stringify(o)); } catch (e) {} }
+function mqOf(all, ch) {
+  const c = all[ch] && typeof all[ch] === 'object' ? all[ch] : (all[ch] = {});
+  c.x = Math.max(0, Number(c.x) || 0); c.once ||= {}; c.dly ||= {};
+  const d = mqDay(); if (c.day !== d) { c.day = d; c.rep = 0; c.dly = {}; }
+  return c;
+}
+// 経験値 → { lv, cur（今のレベルの中での経験値）, need（次まで）, max }
+function mqLevel(x) {
+  let lv = 1; while (lv < MQ_MAX && x >= MQ_LV[lv]) lv++;
+  if (lv >= MQ_MAX) return { lv: MQ_MAX, cur: 0, need: 0, max: true };
+  return { lv, cur: x - MQ_LV[lv - 1], need: MQ_LV[lv] - MQ_LV[lv - 1], max: false };
+}
+const mqLvOf = ch => mqLevel(mqOf(mqLoad(), ch).x).lv;
+const mqDefs = ch => [...MQ_COMMON, ...(MQ_CH[ch] || [])];
+const mqDef = (ch, id) => mqDefs(ch).find(q => q.id === id) || null;
+// 報酬を持っているか（スキン：キャラとスキンid／ミコ柄の狐面）
+function mqHasSkin(ch, id) { const r = (MQ_REWARD[ch] || []).find(q => q.kind === 'skin' && q.id === id); return !!r && mqLvOf(ch) >= r.lv; }
+function mqHasMikoMask() { return mqLvOf('miko') >= MQ_REWARD.miko.find(q => q.kind === 'mask').lv; }
+
+/* ---------- マスタリー（キャラ選択の「装備」カード）：レベル・次の報酬・条件の一覧 ---------- */
+const mqEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function eqSkinTip(ch, id) {
+  const r = (MQ_REWARD[ch] || []).find(q => q.kind === 'skin' && q.id === id);
+  return r ? `${MQ_NAME[ch]}のマスタリー Lv.${r.lv} の報酬` : 'マスタリーの報酬';
+}
+function mqRow(ch) {
+  if (!MQ_CH[ch]) return '';
+  const c = mqOf(mqLoad(), ch), L = mqLevel(c.x), next = (MQ_REWARD[ch] || []).find(r => r.lv > L.lv);
+  const pct = L.max ? 100 : Math.floor(L.cur / L.need * 100);
+  return `<div class="eqr mqr"><span class="eql">マスタリー</span><div class="mqb">`
+    + `<div class="mqt"><b class="mqlv${L.max ? ' mx' : ''}">${L.max ? 'MASTER' : 'Lv.' + L.lv}</b><i class="mqbar"><i style="width:${pct}%"></i></i>`
+    + `<span class="mqn">${L.max ? '最大' : `${L.cur} / ${L.need}`}</span><button type="button" class="mqq">条件 ▸</button></div>`
+    + `<small>${next ? `次の報酬：Lv.${next.lv} ${mqEsc(next.t)}` : 'すべての報酬を手に入れました'}</small></div></div>`;
+}
+// 条件の一覧（全画面のパネル）
+function mqOpenList(ch) {
+  let el = document.getElementById('mqList');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'mqList'; document.body.appendChild(el);
+    el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('.mqx')) { el.classList.remove('on'); try { SFX.ting?.(80); } catch (e) {} } });
+  }
+  const c = mqOf(mqLoad(), ch), L = mqLevel(c.x);
+  const kind = { rep: 'くり返し', once: '実績', daily: '1日1回' };
+  const row = q => {
+    const done = q.k === 'once' ? !!c.once[q.id] : q.k === 'daily' ? !!c.dly[q.id] : false;
+    return `<tr class="${done ? 'dn' : ''}"><td>${done ? '✓ ' : ''}${mqEsc(q.t)}</td><td class="x">+${q.x}</td><td class="k k-${q.k}">${kind[q.k]}${q.k === 'daily' && done ? '（今日はずみ）' : ''}</td></tr>`;
+  };
+  const rw = (MQ_REWARD[ch] || []).map(r => `<li class="${L.lv >= r.lv ? 'got' : ''}"><b>Lv.${r.lv}</b>${mqEsc(r.t)}${L.lv >= r.lv ? ' ✓' : ''}</li>`).join('');
+  el.innerHTML = `<div class="box"><button type="button" class="mqx">×</button>`
+    + `<h3>${mqEsc(MQ_NAME[ch])} のマスタリー <em>${L.max ? 'MASTER' : 'Lv.' + L.lv}</em></h3>`
+    + `<p class="sub">経験値 ${c.x.toLocaleString()}　／　今日のくり返し分 ${c.rep || 0} / ${MQ_CAP}</p>`
+    + `<ul class="rw">${rw}</ul>`
+    + `<h4>${mqEsc(MQ_NAME[ch])} だけの条件</h4><table>${(MQ_CH[ch] || []).map(row).join('')}</table>`
+    + `<h4>全キャラ共通</h4><table>${MQ_COMMON.map(row).join('')}</table>`
+    + `<p class="note">・訓練場の人形は数えません　・「くり返し」は1日 ${MQ_CAP} まで（実績と1日1回は別）　・オンラインのパーティでは、ホストの画面で倒した敵は数えられないことがあります</p></div>`;
+  el.classList.add('on'); try { SFX.ting?.(86); } catch (e) {}
+}
+
+/* =====================================================================
    装備（キャラ選択の右パネル）：スキン・狐面
    ・選んだ内容は localStorage 'equip' に { キャラ: { skin, mask, style } } で保存。街（walk.html）が読む
    ・スキン：色違いのモデル。マスタリーの報酬（マスタリーができるまでは、手元のテスト環境だけで選べる）
@@ -2972,12 +3147,16 @@ const EQ_SKINS = {
   shino: [{ id: 'noir', name: '白黒反転', url: './shino_black_lite.vrm' }],
   fortuna: [{ id: 'gold', name: 'ゴールド', url: './fortuna_gold_lite.vrm' }],
   lucian: [{ id: 'mars', name: '火星カラー', url: './lucian_mars_lite.vrm' }],
+  karen: [{ id: 'midnight', name: 'ミッドナイトショー', url: './karen_midnight_lite.vrm' }],
+  eila: [{ id: 'jade', name: '翠', url: './eila_jade_lite.vrm' }],
+  miko: [{ id: 'byakko', name: '白狐', url: './_miko/miko_byakko_lite.vrm' }],
+  rikinii: [{ id: 'swap', name: '赤青反転', url: './rikinii_swap_lite.vrm' }],
   // リキ兄は 2026-12-04 にスキンから新キャラになった（select_rikinii.js）。model: true / fx のしくみは残しておく
 };
 const EQ_DEV = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const eqLS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const eqSkinOwned = (ch, id) => !id || EQ_DEV || !!eqLS('skin_' + ch + '_' + id);
-const EQ_MASK = !!eqLS('acc_foxmask'), EQ_MASK_MIKO = !!eqLS('acc_foxmask_miko');
+const eqSkinOwned = (ch, id) => !id || EQ_DEV || !!eqLS('skin_' + ch + '_' + id) || mqHasSkin(ch, id);      // マスタリーの報酬（mastery_core.js）
+const EQ_MASK = !!eqLS('acc_foxmask'), EQ_MASK_MIKO = !!eqLS('acc_foxmask_miko') || mqHasMikoMask();
 let EQ = (() => { try { const o = JSON.parse(eqLS('equip') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
 function eqOf(ch) {
   const e = EQ[ch] || {}, oldMode = Number(eqLS('acc_foxmask_mode') ?? 2);
@@ -2990,7 +3169,7 @@ function eqSave(ch, patch) {
   EQ = { ...EQ, [ch]: { ...eqOf(ch), ...patch } };
   try { localStorage.setItem('equip', JSON.stringify(EQ)); } catch (e) {}
 }
-const eqVrm = ch => ({ shino: vrm, karen, fortuna, eila, lucian, miko })[ch] || null;
+const eqVrm = ch => ({ shino: vrm, karen, fortuna, eila, lucian, miko, rikinii: typeof rikinii !== 'undefined' ? rikinii : null })[ch] || null;
 const eqRoot = ch => ({ karen: kRoot, fortuna: fRoot, eila: eRoot, lucian: lRoot, miko: mRoot })[ch] || null;
 
 /* ---- スキン：素材の付け替え ---- */
@@ -3143,8 +3322,9 @@ function eqChip(label, on, lock, act, tip) { return `<button type="button" class
 function eqRender(ch) {
   eqCh = ch; const e = eqOf(ch), skins = EQ_SKINS[ch] || [];
   let h = '<div class="lab"><b>EQUIP</b>装備<button type="button" class="eqt" data-act="close">◀ 必殺技</button></div>';
+  h += mqRow(ch);
   h += '<div class="eqr"><span class="eql">スキン</span><div class="eqs">' + eqChip('いつもの', !e.skin, false, 'skin:');
-  if (skins.length) h += skins.map(s => eqChip(s.name, e.skin === s.id, !eqSkinOwned(ch, s.id), 'skin:' + s.id, s.gift ? 'ギフトコードで受け取る限定スキン' : 'マスタリーの報酬')).join('');
+  if (skins.length) h += skins.map(s => eqChip(s.name, e.skin === s.id, !eqSkinOwned(ch, s.id), 'skin:' + s.id, s.gift ? 'ギフトコードで受け取る限定スキン' : eqSkinTip(ch, s.id))).join('');
   else h += '<small>色違いは準備中</small>';
   h += '</div></div>';
   h += '<div class="eqr"><span class="eql">狐面</span><div class="eqs">';
@@ -3152,6 +3332,7 @@ function eqRender(ch) {
   else {
     h += [['なし', 2], ['顔', 0], ['頭の横', 1]].map(([l, m]) => eqChip(l, EQ_MASK ? e.mask === m : m === 2, !EQ_MASK && m !== 2, 'mask:' + m, '月詠の社の初回クリアで手に入る')).join('');
     if (EQ_MASK_MIKO) h += eqChip('ミコ柄', e.style === 'miko', false, 'style', 'ミコのマスタリーの報酬');
+    else if (EQ_MASK) h += eqChip('ミコ柄', false, true, 'style', 'ミコのマスタリー Lv.' + MQ_REWARD.miko.find(r => r.kind === 'mask').lv + ' の報酬');
   }
   h += '</div></div>';
   eqCard.innerHTML = h;
@@ -3166,9 +3347,10 @@ function eqRender(ch) {
 function eqOpen(on) { document.body.classList.toggle('eqopen', on); try { SFX.ting?.(on ? 88 : 80); } catch (e) {} }
 eqCard.addEventListener('click', ev => {
   if (ev.target.closest('.eqt')) { ev.stopPropagation(); eqOpen(false); return; }
+  if (ev.target.closest('.mqq')) { ev.stopPropagation(); mqOpenList(eqCh); return; }
   const b = ev.target.closest('.eqc'); if (!b || !eqCh) return; ev.stopPropagation();
   const ch = eqCh, e = eqOf(ch), [k, val] = b.dataset.act.split(':');
-  if (b.classList.contains('lk')) { toast(k === 'skin' ? (eqSkinDef(ch, val)?.gift ? 'ギフトコードで受け取れる限定スキンです' : 'マスタリーの報酬です（マスタリーは準備中）') : '月詠の社を初めてクリアすると手に入ります'); return; }
+  if (b.classList.contains('lk')) { toast(k === 'skin' ? (eqSkinDef(ch, val)?.gift ? 'ギフトコードで受け取れる限定スキンです' : eqSkinTip(ch, val) + 'です') : k === 'style' ? 'ミコのマスタリー Lv.' + MQ_REWARD.miko.find(r => r.kind === 'mask').lv + ' の報酬です' : '月詠の社を初めてクリアすると手に入ります'); return; }
   if (k === 'skin') { if (val === e.skin) return; eqSave(ch, { skin: val }); }
   else if (k === 'mask') { const m = Number(val); if (m === e.mask) return; eqSave(ch, { mask: m }); }
   else if (k === 'style') eqSave(ch, { style: e.style === 'miko' ? 'common' : 'miko', mask: e.mask === 2 ? 1 : e.mask });
@@ -3416,8 +3598,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261205175349');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261205175349');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261205234547');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261205234547');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================

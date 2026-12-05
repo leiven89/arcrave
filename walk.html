@@ -380,7 +380,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261205175349">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261205175349">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261205234547">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261205234547">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -668,10 +668,232 @@ const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino'
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
 const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm', miko: './_miko/miko_lite.vrm', rikinii: './rikinii_lite.vrm' };
-// スキン（色違い）：マスタリーの報酬。マスタリーができるまでは手元のテスト環境だけ
-const SKIN_URL = { shino: { noir: './shino_black_lite.vrm' }, fortuna: { gold: './fortuna_gold_lite.vrm' }, lucian: { mars: './lucian_mars_lite.vrm' } };
+/* =====================================================================
+   マスタリー（共通の定義）：キャラを使うほど上がるレベル。街（walk.html）とキャラ選択（select.html）の両方に入る
+   ・保存：localStorage 'walk_mastery' = { 'キャラ': { x: 経験値, once: {条件id:1}, day: '日付', rep: その日のくり返し分, dly: {条件id:1} } }
+     （'walk_' で始まるキーはタイトル画面のクラウド保存に乗る）
+   ・種類：rep くり返し（1日 MQ_CAP まで）／once 実績（1回だけ）／daily 1日1回
+   ・報酬：Lv で色替えスキン・ミコ柄の狐面・MASTER の証。スキンの持ち主かどうかは、ここのレベルで決まる
+   ・訓練場の人形は数えない（enemy の印がある敵だけ）
+   ===================================================================== */
+const MQ_KEY = 'walk_mastery', MQ_CAP = 300, MQ_MAX = 10;
+const MQ_LV = [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700];      // Lv.1〜10 になるのに必要な経験値（合計）
+const MQ_COMMON = [
+  { id: 'kill', t: '敵を倒す', x: 1, k: 'rep', quiet: true },
+  { id: 'golem', t: 'ゴーレムを倒す', x: 5, k: 'rep' },
+  { id: 'boss', t: 'ボスを倒す（グラキエス・九尾）', x: 30, k: 'rep' },
+  { id: 'dg', t: '《氷晶の地下迷宮》をクリア', x: 50, k: 'rep' },
+  { id: 'sh', t: '《月詠の社》をクリア', x: 50, k: 'rep' },
+  { id: 'arena', t: '闘技場で勝つ（CPU・プレイヤー）', x: 10, k: 'rep' },
+  { id: 'win1', t: 'その日はじめての勝利（クリアか闘技場）', x: 20, k: 'daily' },
+  { id: 'awaken', t: '覚醒を使う', x: 5, k: 'rep' },
+];
+const MQ_CH = {
+  shino: [
+    { id: 'frozen', t: '凍結している敵を倒す', x: 2, k: 'rep' },
+    { id: 'wall', t: '《白霜障壁》に守られて攻撃を受ける', x: 2, k: 'rep' },
+    { id: 'road', t: '霜道の上に立って敵を倒す', x: 2, k: 'rep' },
+    { id: 's1x3', t: 'チャージで強化した《氷爪・霜断》を3体以上に当てる', x: 10, k: 'rep' },
+    { id: 'aw5', t: '覚醒《白夜氷精》の間に5体倒す', x: 50, k: 'once', aw: 5 },
+    { id: 'nodmg', t: '一度もダメージを受けずにダンジョンをクリア', x: 100, k: 'once' },
+  ],
+  fortuna: [
+    { id: 'jack', t: '《ルーレットショット》で 7-7-7（覚醒中は除く）', x: 30, k: 'rep' },
+    { id: 'raise', t: '《レイズ》の引き直しで 7-7-7 にする', x: 50, k: 'once' },
+    { id: 'faces', t: 'ルーレットの出目を全種類出す（7-7-7・♦・♣・♥・ペア・はずれ）', x: 50, k: 'once' },
+    { id: 'aw5', t: '覚醒《オールイン・ロイヤルフラッシュ》の間に5体倒す', x: 50, k: 'once', aw: 5 },
+  ],
+  karen: [
+    { id: 'clone', t: '《フェイク・フィナーレ》の分身を敵に壊させる', x: 2, k: 'rep' },
+    { id: 's3kill', t: '《トリック・アルペジオ》で敵を倒す', x: 3, k: 'rep' },
+    { id: 'aw5', t: '覚醒《カデンツァ・グランドショー》の間に5体倒す', x: 50, k: 'once', aw: 5 },
+    { id: 'nodmg', t: '一度もダメージを受けずにダンジョンをクリア', x: 100, k: 'once' },
+  ],
+  eila: [
+    { id: 'dash2', t: '《ファントム・ダッシュ》で2体以上まとめて斬る', x: 2, k: 'rep' },
+    { id: 's3kill', t: '《ZERO BREAK》で敵を倒す', x: 3, k: 'rep' },
+    { id: 's3boss', t: '《ZERO BREAK》でボスにとどめを刺す', x: 50, k: 'once' },
+    { id: 'aw5', t: '覚醒の間に5体倒す', x: 50, k: 'once', aw: 5 },
+  ],
+  lucian: [
+    { id: 'grav3', t: '《グラビティ・サーブ》で3体以上を同時に拘束する', x: 5, k: 'rep' },
+    { id: 's3kill', t: '《ルナ・ティータイム》でとどめを刺す', x: 3, k: 'rep' },
+    { id: 'snap5', t: '覚醒《イベント・ホライズン》の指パッチンで5体以上消し飛ばす', x: 50, k: 'once' },
+    { id: 'nodmg', t: '一度もダメージを受けずにダンジョンをクリア（執事たるもの、服は汚しません）', x: 100, k: 'once' },
+  ],
+  miko: [
+    { id: 'heal', t: '回復する（自分と仲間、合計 1,000 回復ごと）', x: 2, k: 'rep' },
+    { id: 'mark', t: '《お札》の月の印がついた敵を倒す', x: 1, k: 'rep', quiet: true },
+    { id: 'kekkai', t: '《月見結界》の中で攻撃を受け止める', x: 2, k: 'rep' },
+    { id: 'dance', t: '《狐面の舞》の「攻」と「癒」を両方使う', x: 5, k: 'daily' },
+    { id: 'fam', t: '使い魔の子狐がとどめを刺す', x: 2, k: 'rep' },
+    { id: 'revive', t: '覚醒《満月神楽》で倒れた仲間を起こす', x: 50, k: 'once' },
+    { id: 'nodown', t: 'だれも倒れずに《九尾・月詠》を鎮める（だれも、いなくならなかったね）', x: 100, k: 'once' },
+  ],
+  rikinii: [
+    { id: 'mode', t: '《モードチェンジ》から3秒以内に敵を倒す', x: 2, k: 'rep' },
+    { id: 'cancel', t: '通常攻撃の途中から《ブレイクストライク》を出して当てる', x: 1, k: 'rep' },
+    { id: 'ghost', t: '《ブルーファントム》の分身の爆発で敵を倒す', x: 2, k: 'rep' },
+    { id: 'cross3', t: '《クロスバースト》を3体以上まとめて当てる', x: 5, k: 'rep' },
+    { id: 'both', t: '赤モードと青モード、両方で敵を倒す', x: 5, k: 'daily' },
+    { id: 'aw10', t: "覚醒《IT'S SHOWTIME!!》の間に10体倒す", x: 50, k: 'once', aw: 10 },
+    { id: 'live', t: '配信の視聴者を 10,000人 にする', x: 50, k: 'once' },
+  ],
+};
+const MQ_NAME = { shino: '雪代しの', fortuna: 'フォルトゥナ', karen: 'カレン', eila: 'エイラ', lucian: 'ルシアン', miko: 'ミコ', rikinii: 'リキ兄' };
+// 報酬（kind: skin＝色替えスキン／mask＝ミコ柄の狐面／master＝MASTER の証）
+const MQ_REWARD = {
+  shino: [{ lv: 5, kind: 'skin', id: 'noir', t: 'スキン《白黒反転》' }],
+  fortuna: [{ lv: 5, kind: 'skin', id: 'gold', t: 'スキン《ゴールド》' }],
+  karen: [{ lv: 5, kind: 'skin', id: 'midnight', t: 'スキン《ミッドナイトショー》' }],
+  eila: [{ lv: 5, kind: 'skin', id: 'jade', t: 'スキン《翠》' }],
+  lucian: [{ lv: 5, kind: 'skin', id: 'mars', t: 'スキン《火星カラー》' }],
+  miko: [{ lv: 3, kind: 'mask', t: 'ミコ柄の狐面（全キャラで着けられる）' }, { lv: 5, kind: 'skin', id: 'byakko', t: 'スキン《白狐》' }],
+  rikinii: [{ lv: 5, kind: 'skin', id: 'swap', t: 'スキン《赤青反転》' }],
+};
+for (const ch in MQ_REWARD) MQ_REWARD[ch].push({ lv: MQ_MAX, kind: 'master', t: 'MASTER の証（キャラ選択に表示）' });
+
+const mqDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);      // 日本時間の日付
+function mqLoad() { try { const o = JSON.parse(localStorage.getItem(MQ_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+function mqSaveAll(o) { try { localStorage.setItem(MQ_KEY, JSON.stringify(o)); } catch (e) {} }
+function mqOf(all, ch) {
+  const c = all[ch] && typeof all[ch] === 'object' ? all[ch] : (all[ch] = {});
+  c.x = Math.max(0, Number(c.x) || 0); c.once ||= {}; c.dly ||= {};
+  const d = mqDay(); if (c.day !== d) { c.day = d; c.rep = 0; c.dly = {}; }
+  return c;
+}
+// 経験値 → { lv, cur（今のレベルの中での経験値）, need（次まで）, max }
+function mqLevel(x) {
+  let lv = 1; while (lv < MQ_MAX && x >= MQ_LV[lv]) lv++;
+  if (lv >= MQ_MAX) return { lv: MQ_MAX, cur: 0, need: 0, max: true };
+  return { lv, cur: x - MQ_LV[lv - 1], need: MQ_LV[lv] - MQ_LV[lv - 1], max: false };
+}
+const mqLvOf = ch => mqLevel(mqOf(mqLoad(), ch).x).lv;
+const mqDefs = ch => [...MQ_COMMON, ...(MQ_CH[ch] || [])];
+const mqDef = (ch, id) => mqDefs(ch).find(q => q.id === id) || null;
+// 報酬を持っているか（スキン：キャラとスキンid／ミコ柄の狐面）
+function mqHasSkin(ch, id) { const r = (MQ_REWARD[ch] || []).find(q => q.kind === 'skin' && q.id === id); return !!r && mqLvOf(ch) >= r.lv; }
+function mqHasMikoMask() { return mqLvOf('miko') >= MQ_REWARD.miko.find(q => q.kind === 'mask').lv; }
+
+/* ---------- マスタリー（街・ダンジョン・闘技場）：条件を満たしたら経験値。定義は mastery_core.js ----------
+   mq(条件id)：今のキャラ（PARTNER）に経験値を入れる。くり返し分は1日 MQ_CAP まで
+   mqKill(d, opt)：自分が敵を倒した時（hit の中）／mqHit(d, opt)：自分の攻撃が敵に当たった時
+   画面：右上に小さく「MASTERY +2 …」。レベルが上がったら大きく出して、報酬を知らせる */
+const MQ = { all: mqLoad(), awK: 0, wasAw: false, modeT: -99, hurt: 0, down: false, healAcc: 0, dance: { on: false, off: false }, capSaid: false, faces: null };
+function mq(id, n = 1) {
+  const def = mqDef(PARTNER, id); if (!def) return 0;
+  MQ.all = mqLoad();      // ほかのタブ（ロビー）で変わっていてもいいように、毎回読み直す
+  const c = mqOf(MQ.all, PARTNER);
+  let gain = 0;
+  if (def.k === 'once') { if (c.once[id]) return 0; c.once[id] = 1; gain = def.x; }
+  else if (def.k === 'daily') { if (c.dly[id]) return 0; c.dly[id] = 1; gain = def.x; }
+  else {
+    gain = Math.min(def.x * n, Math.max(0, MQ_CAP - (c.rep || 0)));
+    c.rep = (c.rep || 0) + gain;
+    if (gain <= 0) { if (!MQ.capSaid) { MQ.capSaid = true; mqPop('今日のくり返し分は上限です（実績・1日1回は入ります）', 0, true); } return 0; }
+  }
+  const before = mqLevel(c.x); c.x += gain; const after = mqLevel(c.x);
+  mqSaveAll(MQ.all);
+  if (def.k === 'once') mqPop('実績：' + def.t, gain, true);
+  else if (!def.quiet) mqPop(def.t, gain);
+  else mqPop(null, gain);
+  if (after.lv > before.lv) mqLevelUp(before.lv, after.lv);
+  return gain;
+}
+// 右上の表示（静かな条件は数字だけをまとめて出す）
+let mqEl = null, mqSum = 0, mqSumT = 0;
+function mqPop(text, gain, big) {
+  if (!mqEl) {
+    mqEl = document.createElement('div'); mqEl.id = 'mqPop'; document.body.appendChild(mqEl);
+    const st = document.createElement('style');
+    st.textContent = '#mqPop{position:fixed;right:14px;top:178px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none;font-family:sans-serif}'
+      + '#mqPop div{background:rgba(10,14,34,.78);border:1px solid rgba(255,214,120,.55);color:#fff;padding:4px 10px;border-radius:8px;font-size:12px;animation:mqIn 2.6s forwards;max-width:62vw}'
+      + '#mqPop div b{color:#ffd678;margin-right:6px}#mqPop div.big{border-color:#ffd678;font-size:13px;box-shadow:0 0 14px rgba(255,214,120,.45)}'
+      + '#mqPop div.sum{opacity:.85;font-size:11px}'
+      + '@keyframes mqIn{0%{opacity:0;transform:translateX(16px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}';
+    document.head.appendChild(st);
+  }
+  if (!text) {      // 敵を倒した分は、まとめて1行
+    mqSum += gain; const now = performance.now();
+    let e = mqEl.querySelector('.sum');
+    if (!e || now - mqSumT > 2000) { if (e) e.classList.remove('sum'); e = document.createElement('div'); e.className = 'sum'; mqEl.appendChild(e); mqSum = gain; }
+    mqSumT = now; e.innerHTML = `<b>MASTERY +${mqSum}</b>`; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
+  } else {
+    const e = document.createElement('div'); if (big) e.className = 'big';
+    e.innerHTML = gain ? `<b>MASTERY +${gain}</b>` : ''; e.appendChild(document.createTextNode(text)); mqEl.appendChild(e);
+  }
+  while (mqEl.children.length > 5) mqEl.firstChild.remove();
+  setTimeout(() => { for (const e of [...mqEl.children]) if (getComputedStyle(e).opacity === '0') e.remove(); }, 2800);
+}
+function mqLevelUp(from, to) {
+  const got = (MQ_REWARD[PARTNER] || []).filter(r => r.lv > from && r.lv <= to);
+  SFX.play('ui_clear', .8);
+  showTitle(`MASTERY Lv.${to}`, MQ_NAME[PARTNER] || '', got.length ? '── ' + got.map(r => r.t).join('・') + ' を手に入れた！ ──' : '── レベルアップ ──');
+  if (got.length) netToast(got.map(r => r.t).join('・') + ' を手に入れた！（キャラ選択の「装備」から）');
+}
+// 自分が敵を倒した
+function mqKill(d, opt) {
+  if (!d.enemy) return;                    // 訓練場の人形は数えない
+  mq(d.boss ? 'boss' : d.golem ? 'golem' : 'kill');
+  const a = player.act, an = a ? a.name : '';
+  if (CB.awakenT > 0) { MQ.awK++; for (const q of MQ_CH[PARTNER] || []) if (q.aw && MQ.awK >= q.aw) mq(q.id); }
+  if (PARTNER === 'shino') {
+    if (d.freezeT > 0) mq('frozen');
+    if (onRoad(player.pos.x, player.pos.z)) mq('road');
+  } else if (PARTNER === 'karen') { if (an === 's3') mq('s3kill'); }
+  else if (PARTNER === 'eila') { if (an === 's3') { mq('s3kill'); if (d.boss) mq('s3boss'); } }
+  else if (PARTNER === 'lucian') { if (an === 's3') mq('s3kill'); if (opt.mqSnap) MQ.snapN = (MQ.snapN || 0) + 1; }
+  else if (PARTNER === 'miko') { if (d.moonT > 0) mq('mark'); if (opt.mqFam) mq('fam'); }
+  else if (PARTNER === 'rikinii') {
+    if (wallT - MQ.modeT < 3) mq('mode');
+    if (opt.mqGhost) mq('ghost');
+    const k = CB.awakenT > 0 ? 'dual' : RB.mode ? 'blue' : 'red';
+    MQ.rkKill = MQ.rkKill || {}; MQ.rkKill[k] = 1; if (MQ.rkKill.red && MQ.rkKill.blue) mq('both');
+  }
+}
+// 自分の攻撃が敵に当たった（技1回の中で何体に当たったか）
+function mqHit(d, opt) {
+  if (!d.enemy || opt.remote) return;
+  const a = player.act; if (!a) return;
+  (a.mqSet ||= new Set()).add(d); const n = a.mqSet.size;
+  if (PARTNER === 'shino' && a.name === 's1' && a.enh && n === 3) mq('s1x3');
+  else if (PARTNER === 'eila' && a.name === 's1' && n === 2) mq('dash2');
+  else if (PARTNER === 'rikinii' && (a.name === 's1' || a.name === 's1w') && a.mqCancel && !a.mqDone) { a.mqDone = true; mq('cancel'); }
+}
+// 毎フレーム：覚醒の始まり
+function mqFrame() {
+  const aw = CB.awakenT > 0;
+  if (aw && !MQ.wasAw) { MQ.awK = 0; mq('awaken'); }
+  MQ.wasAw = aw;
+}
+// 勝った（ダンジョンのクリア・闘技場）
+function mqWin(kind) { mq(kind); mq('win1'); }
+// ダンジョンのクリア：ダメージなし／だれも倒れなかった
+function mqClear(shrine) {
+  mqWin(shrine ? 'sh' : 'dg');
+  if (MQ.hurt === 0) mq('nodmg');
+  if (shrine && !MQ.down && PV.koN === 0) mq('nodown');
+}
+// 被弾した（hurtMe の最後）
+function mqHurt() {
+  MQ.hurt++;
+  if (PV.hp > 0) { if (PARTNER === 'shino' && CB.guard) mq('wall'); if (PARTNER === 'miko' && MB.guardT > 0) mq('kekkai'); }
+}
+// ミコ：回復した量（1,000 ごとに）
+function mqHeal(n) { if (PARTNER !== 'miko' || !(n > 0)) return; MQ.healAcc += n; while (MQ.healAcc >= 1000) { MQ.healAcc -= 1000; mq('heal'); } }
+// ミコ：近くの仲間（ほかのプレイヤー）の数。回復の技を自分が使った時に、仲間の分も数える
+function mqAllies(r) { if (mPvpZone()) return 0; let n = 0; for (const [, x] of remotes) if (!x.bot && x.pos && Math.hypot(x.pos.x - player.pos.x, x.pos.z - player.pos.z) < r) n++; return n; }
+// フォルトゥナ：出目
+function mqFace(k) {
+  MQ.all = mqLoad(); const c = mqOf(MQ.all, 'fortuna'); const f = c.faces = { ...(c.faces || {}), [k]: 1 }; mqSaveAll(MQ.all);
+  if (['jack', 'dia', 'club', 'heart', 'pair', 'none'].every(x => f[x])) mq('faces');
+}
+
+// スキン（色違い）：マスタリーの報酬（mastery_core.js の MQ_REWARD）。手元のテスト環境では全部選べる
+const SKIN_URL = { shino: { noir: './shino_black_lite.vrm' }, fortuna: { gold: './fortuna_gold_lite.vrm' }, lucian: { mars: './lucian_mars_lite.vrm' },
+  karen: { midnight: './karen_midnight_lite.vrm' }, eila: { jade: './eila_jade_lite.vrm' }, miko: { byakko: './_miko/miko_byakko_lite.vrm' }, rikinii: { swap: './rikinii_swap_lite.vrm' } };
 const EQUIP = (() => { try { const o = JSON.parse(localStorage.getItem('equip') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
-const skinOwned = (ch, id) => /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || (() => { try { return !!localStorage.getItem('skin_' + ch + '_' + id); } catch (e) { return false; } })();
+const skinOwned = (ch, id) => /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || (() => { try { return !!localStorage.getItem('skin_' + ch + '_' + id) || mqHasSkin(ch, id); } catch (e) { return false; } })();
 const MY_SKIN = (() => { const id = EQUIP[PARTNER]?.skin; return id && SKIN_URL[PARTNER]?.[id] && skinOwned(PARTNER, id) ? id : ''; })();
 const skinKey = (ch, sk) => typeof sk === 'string' && SKIN_URL[ch]?.[sk] ? ch + '@' + sk : ch;      // モデルの読み込みキー（キャラ@スキン）
 function fetchModel(id, onProgress) {
@@ -2961,7 +3183,7 @@ if (!STN2) {
       netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
     { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
     { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
-    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261205175349', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261205234547', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
   ];
   function stPhoto() {
     const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
@@ -4239,7 +4461,7 @@ if (STN2) {
       if (e.k === 'open' && v > .5) SFX.play('station_door_open', .7);
       if (e.k === 'melody' && v > 0) SFX.play(melodyOf(), .75 * v);
       if (e.k === 'close' && v > 0) { if (v > .5) SFX.play('station_door_close', .7); announce('1番線、ドアが閉まります。ご注意ください', 3500); }
-      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261205175349', 'ノエルベルク中央駅', 'セクター07駅'); } }
+      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261205234547', 'ノエルベルク中央駅', 'セクター07駅'); } }
     }
     prevNow = now;
     // 乗車中
@@ -4271,7 +4493,7 @@ if (STN2) {
   // 手元（localhost）でサーバーが使えないときだけ、この端末の中だけのテスト用パスになる。
   const PASS = { until: 0, base: 0, perf: 0, price: 500, hours: 24, sale: true, mode: '', busy: false, open: false, ask: false, msg: '', el: null, loadT: 0 };
   const PASS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261205175349', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
+  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261205234547', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
   const passNow = () => PASS.base ? PASS.base + (performance.now() - PASS.perf) : Date.now();
   const passLeft = () => Math.max(0, PASS.until - passNow());
   const passHms = ms => { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}`; };
@@ -4473,7 +4695,7 @@ loadPartner(loader, gltf => {
   if (vrm.lookAt) vrm.lookAt.target = lookTarget;
   // 揺れ物（髪・コート）をキャラ基準で計算する：街を移動しても置いていかれない
   vrm.springBoneManager?.joints?.forEach(j => { j.center = vrm.scene; });
-  if (PARTNER === 'miko') { maskSet(maskInit(player, vrm, 'miko', 'miko'), 1, 'miko'); mSkillLabel(false); } else accMaskSetup();      // ミコの狐面／報酬の狐面
+  if (PARTNER === 'miko') { const ms = MY_SKIN === 'byakko' ? 'byakko' : 'miko'; maskSet(maskInit(player, vrm, 'miko', ms), 1, ms); mSkillLabel(false); } else accMaskSetup();      // ミコの狐面／報酬の狐面
   if (PARTNER === 'eila') eLoadSword();   // 刀は後から読み込む（重いので、キャラの表示を待たせない）
   vrm.springBoneManager?.setInitState?.();
   syncRemotes();
@@ -4695,7 +4917,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261205175349');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261205234547');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -5044,7 +5266,7 @@ function makeRemote(p) {
     v.springBoneManager?.joints?.forEach(j => { j.center = v.scene; });
     v.scene.position.set(r.pos.x, r.footY, r.pos.z); v.scene.rotation.y = r.yaw;
     scene.add(v.scene); r.vrm = v;
-    if (r.ch === 'miko') maskSet(maskInit(r, v, 'miko', 'miko'), 1, 'miko');
+    if (r.ch === 'miko') { const ms = r.sk === 'byakko' ? 'byakko' : 'miko'; maskSet(maskInit(r, v, 'miko', ms), 1, ms); }
   }, err => console.warn('remote vrm', err))).catch(err => console.warn('remote vrm', err));
   return r;
 }
@@ -5563,6 +5785,7 @@ function hit(d, dmg, opt = {}) {
   const toHost = DPARTY && !dIsHost() && !opt.net && d.idx !== undefined;
   if (toHost) dQueueHit(d, dmg, opt); else d.hp -= dmg;
   d.hitT = .25;
+  if (!opt.remote) mqHit(d, opt);
   if (opt.def) d.defT = Math.max(d.defT || 0, opt.defT || 3);
   if (opt.conf) d.confT = Math.max(d.confT || 0, opt.conf);
   if (!opt.remote) CB.gauge = Math.min(CB.GAUGE_MAX, CB.gauge + dmg * (CB.awakenT > 0 ? 0 : 1));
@@ -5576,7 +5799,7 @@ function hit(d, dmg, opt = {}) {
   if (opt.slow && !opt.freeze) dmgText(p.clone().add(new THREE.Vector3(0, .35, 0)), '鈍足', 'tag');
   if (opt.freeze) dmgText(p.clone().add(new THREE.Vector3(0, .35, 0)), '凍結', 'tag');
   burst(p, opt.big ? 18 : 8, opt.big ? 3.5 : 2.2, 2.4, 1, opt.kc ? KBURST : PARTNER === 'eila' && !opt.remote ? ECOL.violet : PARTNER === 'lucian' && !opt.remote ? LCOL.star : ICE_COL);      // エイラの攻撃は紫、ルシアンは星色の破片
-  if (!toHost && d.hp <= 0) { if (!opt.remote) { addExp(d.boss ? 300 : d.golem ? 40 : 5); liveKill(d); } d.hp = 0; d.deadT = 3; burst(p, 26, 4, 3.5, 1.4, PARTNER === 'eila' && !opt.remote ? ECOL.violet : ICE_COL); d.block.visible = false; }
+  if (!toHost && d.hp <= 0) { if (!opt.remote) { addExp(d.boss ? 300 : d.golem ? 40 : 5); liveKill(d); mqKill(d, opt); } d.hp = 0; d.deadT = 3; burst(p, 26, 4, 3.5, 1.4, PARTNER === 'eila' && !opt.remote ? ECOL.violet : ICE_COL); d.block.visible = false; }
   drawHp(d);
 }
 // プレイヤー経験値（ロビーの左上のレベル。人形 5・ゴーレム 40・ボス 300・ダンジョンクリア 150）
@@ -5962,6 +6185,7 @@ function hurtMe(A, n, opt) {
   if (opt.slow) PV.slowT = Math.max(PV.slowT, opt.slow * .6);
   if (opt.freeze) PV.freezeT = Math.max(PV.freezeT, Math.min(1.2, opt.freeze));
   if (PV.freezeT > 0 && player.act && player.act.name !== 'down') player.act = null;
+  mqHurt();
   if (PV.hp <= 0) knockOut(A);
 }
 function knockOut(A) {
@@ -5982,6 +6206,7 @@ function applyPv(r, pv) {
     else netToast(`${r.name} さんが倒れました`);
   }
   r.pvK = k; r.pvH = h; r.pvF = f || 0;
+  if (DUNGEON && h <= 0) MQ.down = true;      // マスタリー（ミコ）：パーティのだれかが倒れた
   if (h <= 0 && r.vrm && (!r.act || r.act.name !== 'down')) { r.act = { name: 'down', t: 0 }; r.lastAct = 'down'; r.awakenT = 0; r.charged = false; }
   if (h > 0 && r.act && r.act.name === 'down') r.act = null;
 }
@@ -6266,6 +6491,7 @@ function kSpawnClone(A, pos, yaw) {
 }
 function kCloneHurt(c, by) {
   if (c.dead) return;
+  if (c.A === player && by && by.enemy) mq('clone');
   kExplode(c, c.A === player && by !== player);
 }
 function kExplode(c, trick) {
@@ -6565,12 +6791,12 @@ const fTurrets = [];
 function fSpawnTurret(A, a, aw) {
   const rng = fRng(a.seed * 31 + 7);
   let k = aw ? 'jack' : fRoll(rng);
-  if (a.enh && !aw) { const k2 = fRoll(rng); if (F_RANK[k2] > F_RANK[k]) k = k2; }       // レイズ：引き直して良いほう
+  if (a.enh && !aw) { const k2 = fRoll(rng); if (F_RANK[k2] > F_RANK[k]) { k = k2; if (A === player && k === 'jack') mq('raise'); } }       // レイズ：引き直して良いほう
   if (A === player) { if (k === 'none' && (CB.fMiss || 0) >= 3) k = 'pair'; CB.fMiss = k === 'none' ? (CB.fMiss || 0) + 1 : 0; }   // 外れが3回続いたら、次はそろう
   const T = fMakeTurret(), P = A.pos;
   T.g.position.set(P.x + Math.sin(A.yaw) * 1.4, 0, P.z + Math.cos(A.yaw) * 1.4); T.g.rotation.y = A.yaw; T.g.scale.setScalar(.01); scene.add(T.g);
   groundRing(T.g.position, 1.4, .5, FCOL.gold);
-  fTurrets.push(Object.assign(T, { A, t: 0, k, o: F_OUT[k], res: fReels(k, rng), mul: a.enh ? FORT.enh : 1, fired: 0, next: 0, shown: false, stopped: [0, 0, 0], tick: 0 }));
+  fTurrets.push(Object.assign(T, { A, aw, t: 0, k, o: F_OUT[k], res: fReels(k, rng), mul: a.enh ? FORT.enh : 1, fired: 0, next: 0, shown: false, stopped: [0, 0, 0], tick: 0 }));
   sfxAt('ui_coin', P, A === player ? .7 : .4);
 }
 function fTurretTick(dt) {
@@ -6594,6 +6820,7 @@ function fTurretTick(dt) {
       if (T.k === 'jack') { burst(top, 40, 4, 4, 1.4, FCOL.gold); confettiBurst(top, 40, 3, 3); sfxAt('ui_clear', top, 1); }
       else if (T.k !== 'none') burst(top, 16, 2.5, 2.5, 1, T.o.col);
       if (A === player) {
+        mqFace(T.k); if (T.k === 'jack' && !T.aw) mq('jack');
         showSkillName(T.o.label, T.k !== 'none' && T.k !== 'pair', T.k === 'jack' ? '大当たり' : '出目');
         if (CB.awakenT <= 0) CB.gauge = Math.min(CB.GAUGE_MAX, CB.gauge + CB.GAUGE_MAX * T.o.luck);
         if (T.k === 'jack') { fVoice('jackpot'); say('あら、引いちゃった♪', { happy_eye: .5, brow_happy: .5, happy_mouth: .6 }); }
@@ -7171,7 +7398,7 @@ function lGTick(dt) {
       const dd = Math.hypot(d.g.position.x - F.c.x, d.g.position.z - F.c.z);
       if (dd > F.R * 1.5) continue;
       if (dd > .5) eKnock(d, F.c, -Math.min(dd - .45, dt * (dd < F.R ? 6 : 3.5)));
-      if (dd < F.R + .3) { d.confT = Math.max(d.confT || 0, .2); if (!F.held.has(d)) { F.held.add(d); dmgText(new THREE.Vector3(d.g.position.x, 2, d.g.position.z), '拘束', 'ktag'); } }
+      if (dd < F.R + .3) { d.confT = Math.max(d.confT || 0, .2); if (!F.held.has(d)) { F.held.add(d); if (F.A === player && d.enemy && (F.mqN = (F.mqN || 0) + 1) === 3) mq('grav3'); dmgText(new THREE.Vector3(d.g.position.x, 2, d.g.position.z), '拘束', 'ktag'); } }
     }
     if (F.t >= F.next && F.t < F.life - .2) {
       F.next += .25;
@@ -7329,7 +7556,7 @@ function lHoleTick(dt) {
       }
       if (H.t > 2.28) {                      // 指を鳴らす：消し飛ぶ
         H.snapped = true; H.snapT = H.t;
-        lArea(H.A, H.c.x, H.c.z, 5, LUC.horizon, { big: true, crit: true });
+        MQ.snapN = 0; lArea(H.A, H.c.x, H.c.z, 5, LUC.horizon, { big: true, crit: true, mqSnap: true }); if (H.local && MQ.snapN >= 5) mq('snap5');
         groundRing(new THREE.Vector3(H.c.x, 0, H.c.z), 7.5, 1, LCOL.gold); groundRing(new THREE.Vector3(H.c.x, 0, H.c.z), 4.5, .8, LCOL.violet);
         burst(H.c, 60, 7, 5, 1.6, LCOL.gold); burst(H.c, 30, 4, 4, 1.2, LCOL.violet);
         sfxAt('lucian_snap', H.A.pos, H.local ? 1 : .6); sfxAt('lucian_collapse', H.c, H.local ? 1 : .7);
@@ -7438,7 +7665,7 @@ const mAtkMul = () => MB.atkT > 0 ? MB.atkMul : 1;
 function mHeal(n, from) {
   if (PV.hp <= 0 || PV.downT > 0) return;
   const before = PV.hp; PV.hp = Math.min(PV.MAX, PV.hp + n); const got = Math.round(PV.hp - before);
-  if (got > 0) dmgText(new THREE.Vector3(player.pos.x, 1.9, player.pos.z), '+' + got, 'heal');
+  if (got > 0) { dmgText(new THREE.Vector3(player.pos.x, 1.9, player.pos.z), '+' + got, 'heal'); mqHeal(got); }
 }
 // 対戦の場（闘技場・訓練場）では、ほかのミコの回復・強化は受けない（相手を回復させないため）。街とダンジョンでは仲間にも届く
 const mPvpZone = () => (typeof ARENA !== 'undefined' && ARENA) || (!DUNGEON && inArena(player.pos.x, player.pos.z));
@@ -7588,6 +7815,7 @@ function mDanceEnd(A, on, enh, local) {
   groundRing(P, D.r, 1, on ? MCOL.red : MCOL.heal); burst(new THREE.Vector3(P.x, 1.2, P.z), 30, 3, 3, 1.2, on ? MCOL.red : MCOL.heal);
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; kSpark(new THREE.Vector3(P.x + Math.cos(a) * 1.4, 1 + rand(0, 1), P.z + Math.sin(a) * 1.4), on ? MCOL.pink : MCOL.heal, .5, .8); }
   mTone('bell', P, local ? .8 : .5);
+  if (local) { MQ.dance[on ? 'on' : 'off'] = true; if (MQ.dance.on && MQ.dance.off) mq('dance'); if (!on) mqHeal((enh ? D.healEnh : D.heal) * mqAllies(D.r)); }      // マスタリー
   if (!mNear(A, D.r) || PV.hp <= 0 || PV.downT > 0) return;
   if (on) { MB.atkT = enh ? D.atkTEnh : D.atkT; MB.atkMul = enh ? D.atkEnh : D.atk; dmgText(new THREE.Vector3(player.pos.x, 2.1, player.pos.z), '攻撃アップ', 'ktag'); }
   else { mHeal(enh ? D.healEnh : D.heal); MB.regenT = D.regenT; }
@@ -7597,6 +7825,7 @@ function mBell(A, enh, local) {
   const B = MIKO.bell, P = A.pos;
   mTone('bell', P, local ? 1 : .6); groundRing(P, B.r, .8, MCOL.gold); groundRing(P, B.knockR, .5, MCOL.moon); burst(new THREE.Vector3(P.x, 1.3, P.z), 20, 2.5, 2.5, 1, MCOL.gold);
   if (mNear(A, B.r)) mHeal(B.heal);
+  if (local) mqHeal(B.heal * mqAllies(B.r));      // マスタリー：仲間を回復した分
   for (const d of aliveDummies()) { const dd = Math.hypot(d.g.position.x - P.x, d.g.position.z - P.z); if (dd < B.knockR + (d.col?.r || 0)) { hit(d, B.dmg, { remote: A !== player, mul: awMul(A) }); if (!d.boss && !d.lantern) eKnock(d, P, 1.8); } }
   pvp(A, q => Math.hypot(q.x - P.x, q.z - P.z) < B.knockR, B.dmg, {});
 }
@@ -7627,6 +7856,7 @@ function mMoonTick(dt, t) {
     M.moonS.material.opacity = fade; M.halo.material.opacity = .55 * fade; M.shaft.material.opacity = (M.t < 2 ? Math.sin(Math.min(1, M.t / 2) * Math.PI) * .3 : 0) + .04 * fade;
     if (!M.hitDone && M.t > 1.0) {
       M.hitDone = true; const P = A.pos, W = MIKO.awaken;
+      if (A === player) for (const [, x] of remotes) if (!x.bot && x.pos && (x.pvH <= 0 || x.act?.name === 'down') && Math.hypot(x.pos.x - P.x, x.pos.z - P.z) < W.r && !mPvpZone()) mq('revive');      // マスタリー：倒れた仲間を起こした
       groundRing(P, W.dmgR, 1.1, MCOL.moon); groundRing(P, W.r * .5, 1.4, MCOL.gold); burst(new THREE.Vector3(P.x, 2, P.z), 50, 5, 5, 1.6, MCOL.moon);
       for (const d of aliveDummies()) if (Math.hypot(d.g.position.x - P.x, d.g.position.z - P.z) < W.dmgR + (d.col?.r || 0)) { hit(d, W.dmg, { big: true, crit: true, remote: A !== player }); mMark(d); }
       pvp(A, q => Math.hypot(q.x - P.x, q.z - P.z) < W.dmgR, W.dmg, { big: true });
@@ -7662,7 +7892,7 @@ function mFamTick(A, dt, t) {
   let goal, spd = 0;
   if (f.act === 'bite') {
     f.at += dt; const k = f.at / .9 * 1.6;
-    if (!f.hitDone && k >= .56 && f.target) { f.hitDone = true; hit(f.target, aw ? MIKO.fam.dmgAw : MIKO.fam.dmg, { remote: A !== player, mul: awMul(A) }); mMark(f.target); kSpark(new THREE.Vector3(f.target.g.position.x, .8, f.target.g.position.z), MCOL.fire, .5, .4); }
+    if (!f.hitDone && k >= .56 && f.target) { f.hitDone = true; hit(f.target, aw ? MIKO.fam.dmgAw : MIKO.fam.dmg, { remote: A !== player, mul: awMul(A), mqFam: true }); mMark(f.target); kSpark(new THREE.Vector3(f.target.g.position.x, .8, f.target.g.position.z), MCOL.fire, .5, .4); }
     if (f.at >= .9) { f.act = 'run'; f.cd = MIKO.fam.cd * (aw ? .6 : 1); }
   }
   if (f.act !== 'bite') {
@@ -7686,13 +7916,13 @@ function mFamTick(A, dt, t) {
 function mFamFire(A, f, d) {
   const from = f.F.root.position.clone(); from.y = 1;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(...MCOL.fire), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.scale.setScalar(.6); s.position.copy(from); scene.add(s);
-  addFx(s, .35, (o, k) => { o.position.lerpVectors(from, new THREE.Vector3(d.g.position.x, 1, d.g.position.z), k); if (k >= .99 && !o.userData.hit) { o.userData.hit = true; if (d.deadT <= 0) hit(d, MIKO.fam.fire, { remote: A !== player, mul: awMul(A) }); burst(o.position.clone(), 8, 1.6, 1.6, 1, MCOL.fire); } });
+  addFx(s, .35, (o, k) => { o.position.lerpVectors(from, new THREE.Vector3(d.g.position.x, 1, d.g.position.z), k); if (k >= .99 && !o.userData.hit) { o.userData.hit = true; if (d.deadT <= 0) hit(d, MIKO.fam.fire, { remote: A !== player, mul: awMul(A), mqFam: true }); burst(o.position.clone(), 8, 1.6, 1.6, 1, MCOL.fire); } });
   mTone('fire', from, A === player ? .5 : .3);
 }
 function mFamRemove(A) { mFamOwners.delete(A); if (!A.mFam) return; scene.remove(A.mFam.F.root); A.mFam = null; }
 
 /* ---- 狐面（ミコは技3で着け外し。ほかのキャラは月詠の社の報酬「狐面」で着けられる） ---- */
-const MASK_SRC = { miko: '_miko/fox_mask_miko.glb', common: '_miko/fox_mask_common.glb' };
+const MASK_SRC = { miko: '_miko/fox_mask_miko.glb', common: '_miko/fox_mask_common.glb', byakko: '_miko/fox_mask_miko_byakko.glb' };
 const maskSrcP = {};
 const maskLoad = k => maskSrcP[k] ||= new GLTFLoader().loadAsync(MASK_SRC[k]).then(g => { g.scene.traverse(o => { if (o.isMesh && o.material.map) { o.material.emissive.set(0xffffff); o.material.emissiveMap = o.material.map; o.material.emissiveIntensity = .22; } }); return g.scene; });
 const MASK_EYE_Y = .0102, MASK_EYE_BACK = .0355;
@@ -7730,7 +7960,7 @@ function maskSet(st, mode, style = st.style) {
 }
 // 自分のアクセサリーの狐面（ミコ以外）：0 顔・1 横・2 外す
 const ACC_MASK = (() => { try { return !!localStorage.getItem('acc_foxmask'); } catch (e) { return false; } })();
-const ACC_MIKO = (() => { try { return !!localStorage.getItem('acc_foxmask_miko'); } catch (e) { return false; } })();     // ミコのマスタリー報酬（ミコ柄）
+const ACC_MIKO = (() => { try { return !!localStorage.getItem('acc_foxmask_miko') || mqHasMikoMask(); } catch (e) { return false; } })();     // ミコのマスタリー報酬（ミコ柄）
 let accMode = (() => { const m = EQUIP[PARTNER]?.mask; if ([0, 1, 2].includes(m)) return m; try { return Number(localStorage.getItem('acc_foxmask_mode') ?? 2) || 0; } catch (e) { return 2; } })();
 let accStyle = (() => { const st = EQUIP[PARTNER]?.style; if (st) return st === 'miko' && ACC_MIKO ? 'miko' : 'common'; try { return localStorage.getItem('acc_foxmask_style') === 'miko' && ACC_MIKO ? 'miko' : 'common'; } catch (e) { return 'common'; } })();
 function accMaskSetup() {
@@ -7815,7 +8045,7 @@ function mAct(dt, A, a, def, k0, k, local) {
   else if (a.name === 's2') { if (crossed(def.hit)) mKekkaiStart(A, a.enh, local); }
   else if (a.name === 's3' || a.name === 's3b') {
     const on = a.name === 's3';
-    if (crossed(.2)) { maskSet(A.mask, on ? 0 : 1, 'miko'); burst(new THREE.Vector3(P.x, 1.6, P.z), 10, 1.2, 1.2, .8, on ? MCOL.red : MCOL.heal); }
+    if (crossed(.2)) { maskSet(A.mask, on ? 0 : 1); burst(new THREE.Vector3(P.x, 1.6, P.z), 10, 1.2, 1.2, .8, on ? MCOL.red : MCOL.heal); }
     if (k > .3 && k < .9 && Math.random() < dt * 30) { const ang = rand(0, 6.28); kSpark(new THREE.Vector3(P.x + Math.cos(ang) * 1.2, rand(.3, 1.8), P.z + Math.sin(ang) * 1.2), on ? MCOL.pink : MCOL.heal, .35, .6); }
     if (crossed(def.hit)) mDanceEnd(A, on, a.enh, local);
   } else if (a.name === 'charge') {
@@ -8026,7 +8256,7 @@ function rGhostsTick(dt) {
     if (!G.done && G.t >= G.delay) {
       G.done = true; const S = RIKI.s2;
       rShock(G.c, S.r, [RCOL.blue, RCOL.white], true); rTone('boom', G.c, G.A === player ? 1 : .6);
-      rHitRound(G.A, G.c, S.r, rDmg(G.A, S.mul), { big: true, knock: 1.2 });
+      rHitRound(G.A, G.c, S.r, rDmg(G.A, S.mul), { big: true, knock: 1.2, mqGhost: G.A === player });
     }
     if (G.t > G.delay + .3) { scene.remove(G.g); G.mat.dispose(); rGhosts.splice(i, 1); }
   }
@@ -8065,6 +8295,7 @@ function rOrbsTick(dt, t) {
       }
       const flash = lGlow(new THREE.Vector3(c.x, 1.2, c.z), RCOL.violet, r * 1.4); scene.add(flash);
       addFx(flash, .45, (o, kk) => { o.material.opacity = 1 - kk; o.scale.setScalar(r * (1.4 + kk)); });
+      if (O.local && aliveDummies().filter(d => d.enemy && Math.hypot(d.g.position.x - c.x, d.g.position.z - c.z) < r + (d.col?.r || 0)).length >= 3) mq('cross3');      // マスタリー（人形は数えない）
       rHitRound(O.A, c, r, rDmg(O.A, S.mul) * (O.aw ? S.awMul : 1), { big: true, crit: true, knock: 1.6 });
       if (O.local) liveViewers(30 + Math.floor(Math.random() * 40));
       rOrbs.splice(i, 1);
@@ -8191,7 +8422,7 @@ function rAct(dt, A, a, def, k0, k, local) {
     if (crossed(.48)) rCrossStart(A, local);
   } else if (a.name === 'charge') {
     if (crossed(def.hit)) {
-      if (local) { RB.mode ^= 1; try { localStorage.setItem('rikinii_mode', String(RB.mode)); } catch (e) {} rModeUI(); }
+      if (local) { RB.mode ^= 1; try { localStorage.setItem('rikinii_mode', String(RB.mode)); } catch (e) {} rModeUI(); MQ.modeT = wallT; }
       else A.rMode = (A.rMode || 0) ^ 1;
       const col = rModeOf(A) ? RCOL.blue : RCOL.red;
       groundRing(P, 1.8, .5, col); burst(new THREE.Vector3(P.x, 1.6, P.z), 16, 2, 2, 1, col); rTone('mode', P, local ? 1 : .5);
@@ -8226,6 +8457,7 @@ function rUseSkill(id) {
     const mv = moveDir(); if (mv) player.yaw = mv;
   }
   startAct(name, { enh: CB.awakenT > 0 });
+  if (id === 's1' && cur && cur.name.startsWith('atk') && player.act) player.act.mqCancel = true;      // マスタリー：通常攻撃の途中から
   if (id !== 'charge') showSkillName(SK[id].name, CB.awakenT > 0, 'DUAL');
 }
 // いま押している移動の向き（カメラ基準）。押していなければ null
@@ -8310,7 +8542,7 @@ function liveSetup() {
 }
 function liveViewers(add) {
   if (!LIVE_ME) return;
-  liveN += add;
+  liveN += add; if (liveN >= 10000) mq('live');
   const s = liveEl?.querySelector('span'); if (!s || add < 10) return;
   s.classList.remove('up'); void s.offsetWidth; s.classList.add('up');
 }
@@ -9085,7 +9317,7 @@ function kFrame(dt, t) {
     CB.kqT -= dt / cdMul();
     if (CB.kqT <= 0) { CB.kq++; CB.kqT = CB.kq < KAREN.step.max ? KAREN.step.cd : 0; }
   }
-  kShotsTick(dt); kClonesTick(dt); kTrailsTick(dt); fFrame(dt); eFrame(dt); lFrame(dt); mFrame(dt, t); rFrame(dt, t);
+  kShotsTick(dt); kClonesTick(dt); kTrailsTick(dt); fFrame(dt); eFrame(dt); lFrame(dt); mFrame(dt, t); rFrame(dt, t); mqFrame();
   if (CASINO) cFrame(dt, t);
   if (CYBER) yFrame(dt, t);
   if (STUDIO) zFrame(dt, t);
@@ -9893,7 +10125,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205175349', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205234547', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -10147,6 +10379,7 @@ function dSummon() {
 function dClear() {
   if (SHRINE) return sClear();
   addExp(150);              // プレイヤー経験値（ダンジョンクリア）
+  mqClear(false);
   SFX.play('ui_clear', .9);
   DG.cleared = true;
   const sec = wallT - DG.startT, best = store.get('dungeon_best', 0), nb = !best || sec < best;
@@ -10158,7 +10391,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205175349', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205234547', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -10239,7 +10472,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261205175349';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261205234547';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -10433,7 +10666,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205175349', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205234547', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -10827,6 +11060,7 @@ function sSummon() {
 }
 function sClear() {
   addExp(150);
+  mqClear(true);
   SFX.play('ui_clear', .9);
   DG.cleared = true;
   const sec = wallT - DG.startT, best = store.get('shrine_best', 0), nb = !best || sec < best;
@@ -10844,7 +11078,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205175349', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205234547', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -11184,7 +11418,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205175349', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205234547', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -12551,7 +12785,7 @@ function zCyberDoor() {
     g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = '700 34px "Zen Kaku Gothic New", sans-serif'; g.fillText('リキ兄の配信スタジオ ── ON AIR', w / 2, 206); });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: sg, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false })); sm.position.set(FX - .1, 4.35, DZ); sm.rotation.y = -Math.PI / 2; root.add(sm);
   const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(3, .4, .4), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); lamp.scale.setScalar(.9); lamp.position.set(FX - .2, 3.35, DZ); root.add(lamp);
-  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261205175349', 'セクター07', 'RIKINII STUDIO'), 1500); } });
+  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261205234547', 'セクター07', 'RIKINII STUDIO'), 1500); } });
   if (new URLSearchParams(location.search).get('from') === 'studio') { player.pos.set(YX + 4.2, 0, DZ); player.yaw = -Math.PI / 2; camYaw = Math.PI / 2; }   // 扉を背にして、通りのほうを向く
 }
 if (CYBER) zCyberDoor();
@@ -12741,9 +12975,9 @@ function aEndMatch() {
   const won = AD.lastOpp >= A_WIN && AD.lastMy < A_WIN, draw = AD.lastOpp >= A_WIN && AD.lastMy >= A_WIN;
   AD.phase = 'result'; AD.t = 0;
   if (draw) { aBig('DRAW', '引き分け', '', 0); }
-  else if (won && AD.bot) { aCpuRecOf(AD.bot.lv).w++; aBig('WIN!', `${AD.lastOpp} - ${AD.lastMy}`, 'win', 0); SFX.play('ui_clear', .9); setTimeout(() => say(arL('win'), { happy_eye: .5, brow_happy: .5, happy_mouth: .6 }), 600); }
+  else if (won && AD.bot) { aCpuRecOf(AD.bot.lv).w++; mqWin('arena'); aBig('WIN!', `${AD.lastOpp} - ${AD.lastMy}`, 'win', 0); SFX.play('ui_clear', .9); setTimeout(() => say(arL('win'), { happy_eye: .5, brow_happy: .5, happy_mouth: .6 }), 600); }
   else if (AD.bot) { aCpuRecOf(AD.bot.lv).l++; aBig('LOSE', `${AD.lastOpp} - ${AD.lastMy}`, 'lose', 0); SFX.play('hurt_player', .6); setTimeout(() => say(arL('lose'), { relaxed_eye: .4, brow_relaxed: .5 }), 600); }
-  else if (won) { aRec.w++; aRec.st = Math.max(0, aRec.st) + 1; aBig('WIN!', `${AD.lastOpp} - ${AD.lastMy}`, 'win', 0); SFX.play('ui_clear', .9); setTimeout(() => say(arL('win'), { happy_eye: .5, brow_happy: .5, happy_mouth: .6 }), 600); }
+  else if (won) { aRec.w++; mqWin('arena'); aRec.st = Math.max(0, aRec.st) + 1; aBig('WIN!', `${AD.lastOpp} - ${AD.lastMy}`, 'win', 0); SFX.play('ui_clear', .9); setTimeout(() => say(arL('win'), { happy_eye: .5, brow_happy: .5, happy_mouth: .6 }), 600); }
   else { aRec.l++; aRec.st = 0; aBig('LOSE', `${AD.lastOpp} - ${AD.lastMy}`, 'lose', 0); SFX.play('hurt_player', .6); setTimeout(() => say(arL('lose'), { relaxed_eye: .4, brow_relaxed: .5 }), 600); }
   aSaveRec(); aSaveCpuRec();
   PV.downT = 0; PV.hp = PV.MAX; player.act = null;
@@ -12930,7 +13164,7 @@ function aWaitInit() {
     fr.innerHTML = `<b>友達と対戦（合言葉の部屋）</b><div class="row"><span class="code">${A_CODE}</span><button class="sub" id="aWCopy">コピー</button></div>
       <small>この合言葉を相手に伝えてね。同じ合言葉を入れた人とだけ戦えます</small><div class="row"><button class="sub" id="aWPub">合言葉の部屋を出る</button></div>`;
     $('aWCopy').addEventListener('click', () => { SFX.play('ui_tap', .7); navigator.clipboard?.writeText(A_CODE).then(() => netToast('合言葉をコピーしました', 1600), () => netToast(A_CODE, 2000)); });
-    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261205175349', '合言葉の部屋', 'ARCRAVE ARENA'); });
+    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261205234547', '合言葉の部屋', 'ARCRAVE ARENA'); });
   } else {
     fr.innerHTML = `<b>友達と対戦（合言葉）</b><div class="row"><button id="aWMake">合言葉を作る</button><input id="aWCode" placeholder="合言葉を入れる" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sub" id="aWJoin">入る</button></div>
       <small>同じ合言葉の人とだけ戦えます。ロビーの「フレンド」からも決闘を申し込めます</small>`;
@@ -13257,7 +13491,7 @@ function aTownGate() {
   const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(2.4, 1.3, .5), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); f.scale.setScalar(1.6); f.position.set(0, 4.6, -.4); root.add(f);
   interactables.push({ x: GX, z: TRAIN.z1 - .9, r: 1.8, label: '闘技場へ行く', act() {
     faceTo(GX, GZ + 1, 1.8); talking = 3; say(arL('gate'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 });
-    setTimeout(() => aDoor('walk.html?area=arena&v=20261205175349', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
+    setTimeout(() => aDoor('walk.html?area=arena&v=20261205234547', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
   } });
   if (new URLSearchParams(location.search).get('from') === 'arena') { player.pos.set(GX, 0, TRAIN.z1 - 2.2); player.yaw = Math.PI; camYaw = 0; }
 }
@@ -13325,7 +13559,7 @@ function tick(dt) {
 window.__step = (n, w, h) => { if (w) { camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); composer.setSize(w, h); } for (let i = 0; i < n; i++) tick(1 / 60); return renderer.domElement.toDataURL('image/jpeg', .8); };
 
 loop();
-window.__walk = { s2: () => ({ ...S2, y: player.pos.y, on: STN2 }), stc: { clock: stClock, cfg: STATION_CFG, line: () => stLineState(STATION_CFG.lines[0]) }, hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
+window.__walk = { mq: () => MQ, mqDo: (id, n) => mq(id, n), s2: () => ({ ...S2, y: player.pos.y, on: STN2 }), stc: { clock: stClock, cfg: STATION_CFG, line: () => stLineState(STATION_CFG.lines[0]) }, hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); sizeBulbs(); });
 </script>
 </body>
