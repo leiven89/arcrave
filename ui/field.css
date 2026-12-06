@@ -1,0 +1,256 @@
+/* Field HUD. The world, combat effects and character-specific abilities keep their own palette. */
+:root {
+  --field-ink: #111b2a;
+  --field-paper: #f5f1e6;
+  --field-ice: #9acbc9;
+  --field-brass: #d2ad73;
+  --field-surface: rgba(15, 25, 39, .91);
+  --field-line: rgba(195, 211, 208, .38);
+  --field-edge: clamp(12px, 1.8vw, 26px);
+  --field-top: max(var(--field-edge), env(safe-area-inset-top));
+  --field-left: max(var(--field-edge), env(safe-area-inset-left));
+  --field-right: max(var(--field-edge), env(safe-area-inset-right));
+  --field-map: clamp(104px, 11vw, 150px);
+  --field-serif: "Shippori Mincho B1", "Yu Mincho", "Hiragino Mincho ProN", serif;
+  --field-skill: var(--field-ice);
+}
+
+html.karen { --field-skill: #deb596; }
+html.fortuna { --field-skill: #d9bf88; }
+html.lucian { --field-skill: #b2c8e1; }
+html.eila { --field-skill: #c4afd9; }
+html.miko { --field-skill: #deb8c3; }
+html.rikinii { --field-skill: var(--rk, #d7a6aa); }
+
+/* Frame the view with a readable left navigation rail and a map/wallet pair. */
+#fx { background: radial-gradient(ellipse at center, transparent 60%, rgba(11, 17, 27, .28)); }
+#top { left: var(--field-left); top: var(--field-top); gap: 6px; }
+#top .panel, #help, #wallet .w, #net, #prompt {
+  clip-path: none;
+  border: 1px solid var(--field-line);
+  border-radius: 3px;
+  background: var(--field-surface);
+  color: var(--field-paper);
+  box-shadow: 0 2px 8px rgba(5, 10, 17, .15);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#back, #tutBtn, #ecoBtn { height: 40px; }
+#back { padding-inline: 13px; letter-spacing: .1em; }
+#ecoBtn { opacity: 1; font-weight: 700; }
+#top #ecoBtn.on { color: var(--field-ice); box-shadow: inset 0 -2px var(--field-ice); }
+#area { margin-left: 7px; text-shadow: 0 1px 4px #101823, 0 2px 12px #101823; }
+#area b { color: var(--field-paper); font: 700 clamp(17px, 1.65vw, 24px)/1.45 var(--field-serif); letter-spacing: .06em; }
+#area small { color: #e0ecea; font-size: 10px; line-height: 1.15; letter-spacing: .13em; }
+#map {
+  inset: var(--field-top) var(--field-right) auto auto;
+  width: var(--field-map);
+  height: var(--field-map);
+  border: 2px solid var(--field-surface);
+  box-shadow: 0 0 0 1px rgba(226, 235, 227, .68), 0 2px 8px rgba(0, 0, 0, .2);
+  background: var(--field-surface);
+}
+#mapLabel { display: none; }
+#wallet {
+  top: calc(var(--field-top) + var(--field-map) + 8px);
+  right: var(--field-right);
+  flex-direction: row; align-items: center; gap: 0;
+}
+#wallet .w { height: 28px; padding-inline: 7px; gap: 5px; border-radius: 3px 0 0 3px; font-size: 15px; font-variant-numeric: tabular-nums; }
+#wallet .w + .w { border-left: 0; border-radius: 0 3px 3px 0; }
+#wallet .ic, #wallet .pt .ic {
+  width: 16px; height: 16px; border: 1px solid currentColor;
+  background: transparent; color: var(--field-brass); box-shadow: none; font-size: 10px;
+}
+#wallet .pt .ic { color: var(--field-ice); }
+#net { left: var(--field-left); top: calc(var(--field-top) + 47px); height: 30px; padding-inline: 10px; font-size: 11px; }
+#net i, #net.live i { width: 6px; height: 6px; box-shadow: none; }
+#net.live i { background: #93caa7; }
+#netToast { max-width: 90vw; background: var(--field-surface); border-radius: 3px; box-shadow: inset 0 0 0 1px var(--field-line); }
+body #maskBtn { right: var(--field-right); top: calc(var(--field-top) + var(--field-map) + 43px); }
+body #mqPop { right: var(--field-right); top: calc(var(--field-top) + var(--field-map) + 44px); font-family: var(--jp); }
+body:has(#maskBtn) #mqPop { top: calc(var(--field-top) + var(--field-map) + 81px); }
+body #mqPop div, body #mqPop div.big {
+  max-width: min(280px, 61vw); padding: 6px 10px; line-height: 1.5;
+  border-radius: 2px; border: 0; border-left: 2px solid var(--field-brass);
+  box-shadow: none; background: var(--field-surface); color: var(--field-paper);
+}
+body #mqPop div b { color: #ecd19a; }
+
+/* Context and spoken lines. The game still controls all visibility transitions. */
+#help { bottom: max(16px, env(safe-area-inset-bottom)); left: var(--field-left); padding: 6px 10px; font-size: 11px; line-height: 1.8; }
+#help b {
+  min-width: 17px; padding: 0 3px; margin-right: 2px; line-height: 1.25;
+  border-color: var(--field-line); border-radius: 2px; color: var(--field-paper);
+}
+body.combat #help .tr { display: block; }
+#sub {
+  padding: 9px 18px; max-width: min(650px, 84vw); white-space: normal;
+  background: var(--field-surface); border: 0; border-left: 2px solid var(--field-ice);
+  font: 700 clamp(15px, 1.55vw, 20px)/1.55 var(--field-serif); letter-spacing: .035em; color: var(--field-paper);
+}
+#sub::before { color: var(--field-ice); font-size: 10px; letter-spacing: .12em; }
+#prompt { border-color: var(--field-brass); font-size: 14px; }
+#prompt kbd { background: var(--field-paper); color: var(--field-ink); border-radius: 2px; }
+#title small, #title span { color: var(--field-paper); text-shadow: 0 1px 5px #101925; letter-spacing: .15em; }
+#title b { color: var(--field-paper); font-family: var(--field-serif); letter-spacing: .1em; text-shadow: 0 2px 8px #121a27, 0 4px 20px #121a27; }
+#gain b { color: #f0d59f; text-shadow: 0 2px 5px #2b211b; }
+#skillName b { font-family: var(--field-serif); font-size: clamp(18px, 2.1vw, 29px); letter-spacing: .04em; text-shadow: 0 2px 6px #0d1620; }
+#skillName span { background: var(--field-brass); border-radius: 2px; }
+
+/* Skill controls share the same visual grammar on keyboard and touch. */
+#skills .sk {
+  background: var(--field-surface);
+  color: var(--field-paper);
+  border: 1px solid var(--field-line);
+  box-shadow: 0 2px 6px rgba(3, 8, 14, .25);
+}
+#skills .sk i { font-family: var(--field-serif); text-shadow: none; }
+#skills .sk small { color: var(--field-paper); letter-spacing: .025em; text-shadow: 0 1px 3px #0c1520, 0 0 5px #0c1520; }
+#skills .sk kbd { border-radius: 3px; color: var(--field-paper); background: var(--field-ink); box-shadow: inset 0 0 0 1px var(--field-line); }
+#skills .sk .q { background: var(--field-brass); box-shadow: none; border-radius: 3px; }
+#skills .sk.ready { border-color: var(--field-skill); box-shadow: inset 0 -2px var(--field-skill); }
+#skills .sk.enh, #skills #sk_awaken.full, #skills #sk_awaken.active {
+  border-color: #e5c18a; box-shadow: inset 0 0 0 2px var(--field-brass); color: #f9e3ba;
+}
+#skills #sk_awaken.full { animation: none; background: #42392c; }
+#skills #sk_awaken::before {
+  background: conic-gradient(var(--field-brass) var(--g, 0deg), rgba(230, 224, 207, .15) 0);
+}
+#skills .sk:not(#sk_awaken):has(.n:not(:empty)) i { visibility: hidden; }
+#skills .sk .n { font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #0a121d; }
+#skills .sk:focus-visible, #top button:focus-visible, #tut button:focus-visible, #prompt:focus-visible {
+  outline: 2px solid var(--field-paper); outline-offset: 3px;
+}
+#skills #sk_atk { border-color: var(--field-paper); }
+#pvhud { border-radius: 3px; background: var(--field-surface); box-shadow: inset 0 0 0 1px var(--field-line); color: var(--field-paper); }
+#pvhud b { color: var(--field-paper); }
+#pvhud i { height: 6px; border-radius: 0; }
+#pvhud i u { background: #a9cfc5; }
+#pvhud.low i u { background: #e47d74; }
+#pvhud span { font-variant-numeric: tabular-nums; }
+#buffs span { border-radius: 2px; background: var(--field-surface); box-shadow: inset 0 0 0 1px var(--field-line); font-size: 11px; padding: 4px 8px; }
+#bossHud b { font-family: var(--field-serif); text-shadow: 0 2px 5px #141a25; }
+#bossHud .bb { height: 7px; border-radius: 1px; }
+#bossHud .bb i { background: #cc887d; }
+#stick, #runBtn { background: rgba(16, 27, 41, .64); box-shadow: inset 0 0 0 1px rgba(223, 231, 222, .54); }
+#knob { background: rgba(207, 225, 216, .65); box-shadow: none; }
+#runBtn.on { color: var(--field-ink); background: var(--field-ice); }
+
+/* Dock keys in one row on a desktop; the original thumb layout remains on touch. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  body:not(.touch).combat #skills {
+    right: var(--field-right); bottom: max(16px, env(safe-area-inset-bottom));
+    width: auto; height: auto; display: flex; align-items: stretch; gap: 4px; transform: none;
+  }
+  body:not(.touch) #skills .sk {
+    position: relative; inset: auto; width: clamp(60px, 5.2vw, 77px); height: 62px;
+    border-radius: 3px; align-content: start; padding-top: 9px;
+  }
+  body:not(.touch) #skills #sk_atk { width: clamp(80px, 6vw, 96px); margin-right: 3px; }
+  body:not(.touch) #skills #sk_atk i { font-size: 23px; }
+  body:not(.touch) #skills .sk i { font-size: 21px; }
+  body:not(.touch) #skills .sk::before { border-radius: inherit; }
+  body:not(.touch) #skills .sk small { bottom: 6px; font-size: 10px; text-shadow: none; letter-spacing: 0; }
+  body:not(.touch) #skills .sk kbd { top: -8px; right: 4px; height: 16px; min-width: 16px; line-height: 16px; }
+  body:not(.touch) #skills .sk .n { bottom: 16px; font-size: 23px; }
+  body:not(.touch) #skills #sk_awaken { margin-left: 3px; }
+  body:not(.touch) #skills #sk_awaken i { margin-right: 13px; font-size: 18px; }
+  body:not(.touch) #skills #sk_awaken .n { inset: 10px 4px auto auto; font-size: 11px; }
+  body:not(.touch) #skills #sk_awaken::before {
+    inset: 4px auto auto calc(50% - 22px); width: 31px; height: 31px; border-radius: 50%;
+    mask: radial-gradient(circle, transparent 58%, #000 61%); -webkit-mask: radial-gradient(circle, transparent 58%, #000 61%);
+  }
+  body:not(.touch).combat #help { max-width: calc(100vw - 485px); }
+  body:not(.touch):not(.shopping) #sub { bottom: 100px; }
+}
+
+/* The game injects tutorial styles after load. Explicit scope keeps the skip button
+   separate from the similarly named skill buttons, including during CLEAR. */
+body #tut {
+  left: var(--field-left); top: calc(var(--field-top) + 88px); transform: none;
+  width: clamp(266px, 23vw, 330px); padding: 12px 15px;
+  color: var(--field-paper); background: var(--field-surface);
+  border: 1px solid var(--field-line); border-left: 2px solid var(--field-ice);
+  box-shadow: 0 3px 12px rgba(4, 10, 17, .2); border-radius: 3px;
+}
+body #tut.on { animation: fieldGuideIn .2s ease-out; }
+@keyframes fieldGuideIn { from { opacity: 0; } to { opacity: 1; } }
+body #tut .tg, body #tut .ct { color: var(--field-ice); letter-spacing: .12em; }
+body #tut h4 { color: var(--field-paper); font: 700 17px/1.4 var(--field-serif); }
+body #tut p { font-size: 13px; line-height: 1.6; color: #e0e6e2; }
+body #tut p b { color: #ebd4aa; }
+body #tut .pg { height: 2px; background: rgba(163, 192, 186, .25); }
+body #tut .pg i { background: var(--field-ice); }
+body #tut .ft { margin-top: 8px; }
+body #tut .ft .ok { color: var(--field-ice); }
+body #tut .ft .sk {
+  position: static; display: inline-flex; align-items: center; margin-left: auto;
+  border: 1px solid var(--field-line); border-radius: 2px; background: transparent;
+  padding: 5px 12px; color: var(--field-paper); box-shadow: none;
+}
+body #tut .ft .sk::before { content: none; }
+body #tut .ft .nx { margin-left: 0; background: var(--field-paper); color: var(--field-ink); border-radius: 2px; }
+body .tutHole { border: 2px solid var(--field-ice); border-radius: 3px; animation: none; }
+
+#loading { background: #101926; gap: 11px; }
+#loading .t { font-size: 12px; color: var(--field-ice); letter-spacing: .26em; text-shadow: none; padding-left: .26em; }
+#loading .s { font: 700 clamp(24px, 3vw, 36px)/1.5 var(--field-serif); color: var(--field-paper); letter-spacing: .1em; }
+#loading .bar { margin-block: 5px; width: min(220px, 58vw); height: 2px; }
+#loading .bar i { background: var(--field-brass); }
+#loading .m { color: #bacac8; letter-spacing: .14em; }
+#dres .box { background: var(--field-surface); box-shadow: 0 3px 20px rgba(5, 10, 17, .28); border: 1px solid var(--field-line); border-top: 2px solid var(--field-brass); }
+#dres small, #dres dt { color: var(--field-ice); }
+#dres .btns a { background: var(--field-paper); color: var(--field-ink); }
+#dres .btns button { background: transparent; color: var(--field-paper); border: 1px solid var(--field-line); }
+
+@media (max-width: 1050px) and (min-aspect-ratio: 1/1) {
+  #area { position: absolute; left: 0; top: 47px; margin: 0; white-space: nowrap; }
+  #net { top: calc(var(--field-top) + 91px); }
+  body #tut { top: calc(var(--field-top) + 128px); }
+}
+@media (max-aspect-ratio: 1/1) {
+  :root { --field-map: clamp(87px, 22vw, 114px); }
+  #top { width: calc(100% - var(--field-map) - var(--field-left) - var(--field-right) - 12px); flex-wrap: wrap; }
+  #top button { height: 39px; }
+  #area { order: -1; width: 100%; margin: 0 0 1px; }
+  #net { top: calc(var(--field-top) + 90px); }
+  #pvhud { left: var(--field-left); top: calc(var(--field-top) + 127px); transform: none; }
+  #pvhud i { width: min(24vw, 110px); }
+  body.pvp #buffs, #buffs { left: var(--field-left); top: calc(var(--field-top) + 157px); transform: none; max-width: 70vw; justify-content: flex-start; }
+  html.dungeon #bossHud { top: calc(var(--field-top) + 195px); }
+  body #tut { top: calc(var(--field-top) + 126px); width: min(310px, calc(100vw - var(--field-left) - var(--field-right))); }
+  body.pvp #tut { top: calc(var(--field-top) + 210px); }
+  #sub { max-width: calc(100% - 28px); text-align: left; width: max-content; }
+  body.touch #tut .ft button { min-height: 44px; }
+}
+@media (max-width: 480px) and (orientation: portrait) {
+  #top { gap: 4px; }
+  #top #back, #top #ecoBtn { padding-inline: 8px; }
+  #top #tutBtn { width: 36px; }
+  body.touch.combat #runBtn { left: var(--field-left); right: auto; bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
+  body.pvp #tut { top: calc(var(--field-top) + 194px); }
+  body #tut { max-height: calc(100dvh - 416px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  body.touch.combat #stick { left: 12px; width: 90px; height: 90px; }
+  body.touch.combat #runBtn { bottom: calc(124px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  :root { --field-top: max(8px, env(safe-area-inset-top)); --field-map: 80px; }
+  #top { gap: 4px; }
+  #top button { height: 34px; }
+  #area { position: static; margin-left: 5px; }
+  #area small { display: none; }
+  #area b { font-size: 15px; }
+  #net { top: calc(var(--field-top) + 39px); height: 24px; }
+  body #tut { top: calc(var(--field-top) + 69px); width: min(265px, 39vw); max-height: calc(100dvh - 205px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 9px 12px; }
+  body #tut h4 { font-size: 15px; margin-bottom: 3px; }
+  body #tut p { font-size: 12px; line-height: 1.5; }
+  body.touch #stick { width: 104px; height: 104px; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); }
+  #pvhud { left: auto; right: calc(var(--field-right) + var(--field-map) + 12px); transform: none; top: var(--field-top); }
+  #pvhud i { width: 65px; }
+  body.pvp #buffs { left: auto; right: calc(var(--field-right) + var(--field-map) + 12px); top: calc(var(--field-top) + 30px); max-width: 40vw; transform: none; justify-content: flex-end; }
+  body.touch #sub { width: max-content; max-width: 40vw; font-size: 14px; }
+  #skills .sk small { font-size: 12px; }
+}

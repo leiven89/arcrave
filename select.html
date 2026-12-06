@@ -278,6 +278,10 @@
   #mqList .note{font-size:11px;color:rgba(230,250,255,.55);margin:12px 0 0;line-height:1.6}
   #mqList .mqx{position:absolute;right:10px;top:8px;font-size:20px;background:none;border:0;color:#fff;cursor:pointer}
   @media (max-aspect-ratio:1/1){ .equip .mqb small{display:none} .equip .mqlv{font-size:12px;min-width:36px} }
+  #towerEntry{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;padding:3px 14px;color:var(--cy);font-weight:700;font-size:13px;text-decoration:none}
+  #towerEntry[hidden]{display:none}
+  #towerEntry:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+  #towerEntry .tower-action{color:#fff}
 </style>
 <script type="importmap">
 { "imports": {
@@ -341,6 +345,7 @@
       <h3>氷華・零式<small>HYOKA ZERO</small></h3>
       <p>足元から氷晶の華を咲かせ、周囲の敵すべてに氷属性の大ダメージ。3ターンのあいだ敵の行動速度を下げる。</p>
     </div>
+    <a id="towerEntry" class="panel tap" hidden><span class="tower-best"></span><span class="tower-action"></span></a>
     <button id="decide" class="tap"><b>決定</b><small>CONFIRM</small></button>
     <button id="toLobby" class="panel tap">▶ ロビーへ戻る</button>
   </div>
@@ -2996,6 +3001,7 @@ window.__miko = () => ({ mShow, mFin, active, miko: !!miko, decide: mikoDecide }
    ・種類：rep くり返し（1日 MQ_CAP まで）／once 実績（1回だけ）／daily 1日1回
    ・報酬：Lv で色替えスキン・ミコ柄の狐面・MASTER の証。スキンの持ち主かどうかは、ここのレベルで決まる
    ・訓練場の人形は数えない（enemy の印がある敵だけ）
+   ・list: true の条件は一覧に出すだけ（経験値は mqBonus で別に入る。試練の塔）
    ===================================================================== */
 const MQ_KEY = 'walk_mastery', MQ_CAP = 300, MQ_MAX = 10;
 const MQ_LV = [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700];      // Lv.1〜10 になるのに必要な経験値（合計）
@@ -3017,6 +3023,7 @@ const MQ_CH = {
     { id: 's1x3', t: 'チャージで強化した《氷爪・霜断》を3体以上に当てる', x: 10, k: 'rep' },
     { id: 'aw5', t: '覚醒《白夜氷精》の間に5体倒す', x: 50, k: 'once', aw: 5 },
     { id: 'nodmg', t: '一度もダメージを受けずにダンジョンをクリア', x: 100, k: 'once' },
+    { id: 'tower', t: '《試練の塔》の各階をはじめてクリア（1〜5階で合計 280）', x: '30〜100', k: 'once', list: true },
   ],
   fortuna: [
     { id: 'jack', t: '《ルーレットショット》で 7-7-7（覚醒中は除く）', x: 30, k: 'rep' },
@@ -3035,6 +3042,7 @@ const MQ_CH = {
     { id: 's3kill', t: '《ZERO BREAK》で敵を倒す', x: 3, k: 'rep' },
     { id: 's3boss', t: '《ZERO BREAK》でボスにとどめを刺す', x: 50, k: 'once' },
     { id: 'aw5', t: '覚醒の間に5体倒す', x: 50, k: 'once', aw: 5 },
+    { id: 'tower', t: '《試練の塔》の各階をはじめてクリア（1〜5階で合計 280）', x: '30〜100', k: 'once', list: true },
   ],
   lucian: [
     { id: 'grav3', t: '《グラビティ・サーブ》で3体以上を同時に拘束する', x: 5, k: 'rep' },
@@ -3561,6 +3569,32 @@ function rikiniiTick(dt, rdt, t) {
   rikinii.update(rdt);
 }
 
+// キャラ選択で使う塔の入口。出撃キャラは URL で渡し、通常のパートナー選択は保持する。
+const towerEntry = document.getElementById('towerEntry');
+function renderTowerEntry(id) {
+  const owned = ROSTER.some(c => c.id === id && c.own);
+  if (!owned || (id !== 'shino' && id !== 'eila')) {
+    towerEntry.hidden = true;
+    towerEntry.removeAttribute('href');
+    return;
+  }
+  let best = 0;
+  try {
+    const saved = Number(localStorage.getItem('walk_tower_char_' + id));
+    if (Number.isInteger(saved) && saved >= 0 && saved <= 5) best = saved;
+  } catch {}
+  towerEntry.querySelector('.tower-best').textContent = `試練の塔 ${best}/5階`;
+  towerEntry.querySelector('.tower-action').textContent = best === 5 ? '踏破済み・塔に入る ›' : `${best + 1}階に挑戦 ›`;
+  towerEntry.href = 'walk.html?area=tower&ch=' + id;
+  towerEntry.hidden = false;
+}
+window.addEventListener('pageshow', event => {
+  if (event.persisted) renderTowerEntry(active);
+});
+window.addEventListener('storage', event => {
+  if (event.key === null || event.key === 'walk_tower_char_' + active) renderTowerEntry(active);
+});
+
 /* ---------- 右パネルの中身 ---------- */
 const CHARS = {
   shino: { rar: 'UR', stars: 5, el: '❄', role: '氷属性 ／ アタッカー', name: '雪代 <span>しの</span>', ep: '凍晶のオペレーター ── SHINO YUKISHIRO',
@@ -3591,6 +3625,7 @@ function setInfo(id) {
     + c.stats.map(([l, w, v]) => `<div class="stat"><span class="l">${l}</span><span class="b"><i data-w="${w}"></i></span><span class="v">${v}</span></div>`).join('');
   info.querySelector('.card.skill').innerHTML = `<div class="lab"><b>SKILL</b>必殺技</div><h3>${c.skill}<small>${c.skillEn}</small></h3><p>${c.skillTxt}</p>`;
   eqRender(id);
+  renderTowerEntry(id);
 }
 
 /* =====================================================================
@@ -3598,8 +3633,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261205234547');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261205234547');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261206161003');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261206161003');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================

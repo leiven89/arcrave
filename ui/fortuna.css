@@ -1,0 +1,51 @@
+/* Brass and dark lacquer carry the casino's identity into its controls. */
+:root {
+  --ivory: #f5f1e6;
+  --brass: #d2ad73;
+  --lacquer: #211a21;
+  --hairline: rgba(210, 173, 115, .42);
+}
+#gate {
+  background: radial-gradient(ellipse at 50% 60%, #37222b, #17151e 70%);
+}
+.gbox { width: min(52rem, 94vw); box-sizing: border-box; }
+.gbox::before {
+  content: "♠";
+  display: block;
+  width: 2.4rem;
+  margin: 0 auto 1.4rem;
+  padding-bottom: .7rem;
+  color: var(--brass);
+  border-bottom: 1px solid var(--hairline);
+  font: 26px/1 Georgia, serif;
+}
+.gbox h1 {
+  color: var(--ivory);
+  background: none;
+  font-size: clamp(22px, 7vw, 60px);
+  letter-spacing: .04em;
+  text-wrap: balance;
+}
+.gbox small { color: var(--brass); letter-spacing: .2em; }
+.gbox p { color: #d0c4be; line-height: 1.7; }
+#bar { height: 2px; background: #47383d; }
+#bar i { background: var(--brass); box-shadow: none; }
+.btn { color: var(--lacquer); background: var(--ivory); border-radius: 2px; clip-path: none; }
+#endmenu .btn.sub, #hud :is(button, a, select) {
+  color: var(--ivory);
+  background: rgba(30, 25, 33, .94);
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+}
+#hud :is(button, a, select) { min-height: 36px; box-sizing: border-box; }
+#hud :focus-visible, .btn:focus-visible { outline: 2px solid var(--ivory); outline-offset: 2px; }
+#skills .sk { border-color: var(--hairline); background: rgba(29, 25, 33, .87); color: var(--ivory); }
+#skills .sk.aw.ready { border-color: var(--brass); box-shadow: 0 0 0 2px var(--brass); }
+#skills .sk.on { background: var(--brass); color: var(--lacquer); }
+#cap { color: var(--ivory); text-shadow: 0 2px 6px #100d12; }
+@media (max-width: 520px) {
+  #hud { left: 10px; gap: 4px; }
+  #hud :is(button, a, select) { padding: 6px 8px; }
+  #endmenu { width: 90vw; justify-content: center; }
+  #endmenu .btn { padding: 12px 15px; }
+}

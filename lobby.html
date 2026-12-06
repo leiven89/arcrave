@@ -159,12 +159,24 @@
   @media (max-aspect-ratio:1/1){
     .tiltL,.tiltR{transform:none}
     #crumb{display:none}
-    #lv{left:12px;top:12px;padding:6px 12px 6px 6px}
+    #lv{left:12px;top:12px;padding:6px 12px 6px 6px;max-width:calc(100% - 220px)}
+    #lv .who{min-width:0}
+    #lv .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #lv .bar{max-width:100%}
     .hex{width:42px;height:48px;font-size:18px}
     .bar{width:90px}
-    #res{right:12px;top:80px;left:12px;justify-content:flex-end}
-    .chip{font-size:13px;height:30px}
-    .sq{display:none}
+    #res{right:12px;top:92px;left:12px;justify-content:safe flex-end;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;pointer-events:auto}
+    .chip{flex:none;font-size:13px;height:30px}
+    .sq{position:fixed;top:49px;display:grid;width:40px;height:40px}
+    #mailBtn{right:56px}
+    #tutLobbyBtn{right:12px}
+    @media (max-width:375px){
+      #lv{max-width:calc(100% - 181px);gap:6px}
+      #tools{gap:4px}
+      #tools .tb{padding-inline:5px;letter-spacing:.05em}
+      #res{gap:4px}
+      #res .chip{gap:4px;padding:0 4px 0 7px}
+    }
     #left{left:12px;top:126px}
     .lm{width:46px;padding:0 6px}
     .lm b,.lm small{display:none}
@@ -304,7 +316,7 @@
     <div class="chip panel"><span class="ic" style="color:#7dffb0">⚡</span><span id="stamina">126/150</span><div class="plus tap">+</div></div>
     <div class="chip panel"><span class="ic" style="color:var(--yl)">円</span><span id="yenV">0</span><div class="plus tap">+</div></div>
     <div class="chip panel"><span class="ic" style="color:var(--mg)">✦</span><span id="crysV">0</span><div class="plus tap">+</div></div>
-    <button class="sq panel tap" id="mailBtn">✉<span class="dot" id="mailDot"></span></button>
+    <button class="sq panel tap" id="mailBtn" aria-label="メールボックス" title="メールボックス">✉<span class="dot" id="mailDot"></span></button>
     <button class="sq panel tap" id="tutLobbyBtn" aria-label="チュートリアル" title="チュートリアル">？</button>
   </div>
 
@@ -333,7 +345,7 @@
       <h2>ルーチェ・ドーロ開幕祭</h2>
       <span class="tm" id="evTimer">残り 6D 12:04:33</span>
     </button>
-    <button id="sortie" class="tap" data-href="walk.html?v=20261205234547">
+    <button id="sortie" class="tap" data-href="walk.html?v=20261206161003">
       <span class="play">▶</span>
       <span class="t"><b>出撃</b><small>SORTIE</small></span>
       <span class="cost">ノエルベルク ／ ⚡12</span>
@@ -342,11 +354,11 @@
       <span class="ic">◆</span><span class="t"><b>ダンジョン</b><small>DUNGEON</small></span><span class="nm">地下迷宮 ／ 月詠の社</span>
     </button>
     <div class="grid">
-      <button class="gb panel tap" data-href="select.html?v=20261205234547">⬡<b>編成</b><small>UNIT</small></button>
-      <button class="gb panel tap" data-href="gacha.html?v=20261205234547">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
+      <button class="gb panel tap" data-href="select.html?v=20261206161003">⬡<b>編成</b><small>UNIT</small></button>
+      <button class="gb panel tap" data-href="gacha.html?v=20261206161003">✦<b>ガチャ</b><small>GACHA</small><span class="dot"></span></button>
       <button class="gb panel tap soon" id="storyBtn">❖<b>ストーリー</b><small>STORY</small></button>
       <button class="gb panel tap" id="shopBtn">◈<b>ショップ</b><small>SHOP</small></button>
-      <button class="gb panel tap" data-href="select.html?v=20261205234547">♟<b>キャラ</b><small>CHARA</small></button>
+      <button class="gb panel tap" data-href="select.html?v=20261206161003">♟<b>キャラ</b><small>CHARA</small></button>
     </div>
   </aside>
 
@@ -542,8 +554,8 @@ function tLobbyStart(force) {
     { t: 'アークレイヴへようこそ', b: 'ここはロビー。あなたの<b>パートナー</b>が待っている屋上です。<br>キャラを<b>タップ</b>すると反応してくれるよ。<br>ボタンの使いかたを、かんたんに案内します。', dim: true },
     { t: '出撃', b: '3Dの街<b>「ノエルベルク」</b>へ。歩いたり、お店に入ったり、技で戦ったりできます。はじめての人はここから！', hi: '#sortie', dim: true },
     { t: 'ダンジョン', b: '<b>パーティ</b>を組んで、仲間と一緒に地下迷宮へ挑みます。ボスを倒すと報酬がもらえます。', hi: '#dungeon', dim: true },
-    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261205234547"]', dim: true },
-    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261205234547"]', dim: true },
+    { t: 'キャラ・編成', b: '<b>パートナー</b>を選びます。選んだキャラで街を歩き、戦います。', hi: '[data-href="select.html?v=20261206161003"]', dim: true },
+    { t: 'ガチャ', b: 'クリスタルを使って、キャラやアイテムを<b>召喚</b>します。', hi: '[data-href="gacha.html?v=20261206161003"]', dim: true },
     { t: 'イベント', b: 'いまは<b>「ルーチェ・ドーロ開幕祭」</b>。カジノのミニゲームでコインを集めると、新キャラ<b>フォルトゥナ</b>が仲間になります。', hi: ['#evBtn', '#evBanner'], dim: true },
     { t: 'フレンド・パーティ', b: '同じ時間に遊んでいる人と<b>フレンド</b>になったり、<b>パーティ</b>を組んだりできます。', hi: '#friendBtn', dim: true },
     { t: 'さあ、出撃しよう！', b: 'まずは<b>出撃</b>して、街で操作を覚えよう。街でもチュートリアルが始まります。<br><small>右上の「？」で、この案内をまた見られます。</small>', hi: ['#sortie', '#tutLobbyBtn'], dim: true },
@@ -564,7 +576,7 @@ function evOpen() { evRender(); document.getElementById('evp').classList.add('on
 document.getElementById('evBtn').addEventListener('click', evOpen);
 document.getElementById('evBanner').addEventListener('click', evOpen);
 document.getElementById('evX').addEventListener('click', () => document.getElementById('evp').classList.remove('on'));
-document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261205234547'; });
+document.getElementById('evGo').addEventListener('click', () => { location.href = 'walk.html?area=casino&v=20261206161003'; });
 /* ---------- パートナー：キャラ選択画面で選んだキャラ（shino / karen）を使う ---------- */
 // フォルトゥナは招待コードで解放した人だけ（キャラ選択画面・タイトル画面で入力）
 const FORTUNA_OK = (() => { try { return !!localStorage.getItem('unlock_fortuna'); } catch (e) { return false; } })();

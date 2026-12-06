@@ -194,6 +194,7 @@
   #loading .m{font-family:var(--en);font-size:12px;letter-spacing:.3em;color:rgba(200,250,255,.6)}
 
   @media (max-aspect-ratio:1/1){
+    #banner{display:grid;grid-template-rows:minmax(0,1fr) auto auto;padding:0 12px max(12px,env(safe-area-inset-bottom))}
     #top{left:12px;right:12px;top:12px}
     #back{height:34px;padding:0 12px;font-size:12px}
     #top .ttl b{font-size:18px}
@@ -204,7 +205,7 @@
     #kv .copy{font-size:3.3vw;margin-top:10px}
     #kv .copy::before{display:none}
     #shade{background:linear-gradient(180deg,rgba(8,20,56,.7) 0%,rgba(8,20,56,0) 32%),linear-gradient(0deg,rgba(8,20,56,.85) 0%,rgba(8,20,56,0) 38%)}
-    #side{left:12px;right:12px;width:auto;top:auto;bottom:12px;gap:8px;display:grid;grid-template-columns:1fr 1fr}
+    #side{position:relative;inset:auto;width:auto;grid-row:3;gap:8px;display:grid;grid-template-columns:1fr 1fr}
     #side .pity,#side .links,#side #test,#side #freeNote{grid-column:1 / -1}
     .prof{display:none}
     .pity{padding:8px 14px} .pity p{display:none} .pity .row b{font-size:18px}
@@ -212,9 +213,9 @@
     .pull .l b,#pull10 .l b{font-size:18px}
     .pull .l small{font-size:10px}
     .pull .c{font-size:16px}
-    .links button{height:32px}
+    .links button{height:44px}
     #pu{display:none}
-    #period{display:none}
+    #period{position:relative;inset:auto;grid-row:2;margin:0 2px 6px;color:#e6f5ff;font-size:11px;line-height:1.45;text-shadow:0 1px 3px #081438,0 0 6px #081438}
     #card{right:4%;left:4%;width:auto;top:auto;bottom:16%;transform:none}
     #card h2{font-size:9vw}
     #card dl{display:none}
@@ -1504,7 +1505,7 @@ $('ratesBtn').addEventListener('click', () => $('rates').classList.remove('hide'
 $('detailBtn').addEventListener('click', () => $('detail').classList.remove('hide'));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal').classList.add('hide')));
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.add('hide'); }));
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261205234547');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261206161003');
 $('skip').addEventListener('click', e => { e.stopPropagation(); skipSummon(); });
 $('summon').addEventListener('click', () => { if (S?.done) finishSummon(); });
 $('rClose').addEventListener('click', backToBanner);

@@ -1,0 +1,331 @@
+/* ARCRAVE title. The illustration is cropped from Shino's original game wallpaper. */
+:root {
+  --night: #111b2a;
+  --ink: #f5f1e6;
+  --mute: #b3bbc1;
+  --ice: #9acbc9;
+  --gold: #d2ad73;
+  --cyan: var(--ice);
+  --title-line: #57616b;
+  --title-inset: max(clamp(30px, 7vw, 144px), env(safe-area-inset-left));
+  --title-column: clamp(308px, 36vw, 460px);
+}
+
+body { background: var(--night); }
+#sky { opacity: .2; filter: saturate(.3); }
+.lg-vig { display: none; }
+
+body:not(.playing) .wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(22px, 3.6vh, 38px);
+  min-height: 100svh;
+  padding: max(56px, env(safe-area-inset-top)) 0 max(32px, env(safe-area-inset-bottom)) var(--title-inset);
+  isolation: isolate;
+}
+.wrap::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: min(67%, 1300px);
+  pointer-events: none;
+  background: #131d2b url("../title/shino-portrait.webp") 54% 33% / cover no-repeat;
+  filter: saturate(.76);
+  mask-image: linear-gradient(90deg, transparent, #000 28%);
+}
+.logo, .bottom { box-sizing: border-box; width: var(--title-column); }
+.logo {
+  align-self: flex-start;
+  text-align: left;
+}
+.lg-stage {
+  display: block;
+  width: 100%;
+  margin: 0;
+  aspect-ratio: auto;
+  animation: none;
+}
+.lg-stage .lg-plasma, .lg-stage .lg-flash, .lg-stage .lg-g, .lg-stage .lg-shine { display: none; }
+.lg-mark { width: min(100%, 398px); transform: none; }
+.lg-logo {
+  opacity: 1;
+  filter: grayscale(.86) brightness(1.65);
+  animation: none;
+}
+.logo .sub {
+  display: flex;
+  align-items: center;
+  gap: .18em;
+  margin: 12px 0 0;
+  color: var(--ink);
+  font-size: clamp(17px, 1.75vw, 27px);
+  letter-spacing: .12em;
+  line-height: 1.7;
+  opacity: 1;
+  animation: none;
+  text-shadow: none;
+}
+.logo .sub::before {
+  content: "";
+  width: 24px;
+  height: 1px;
+  margin-right: 7px;
+  background: var(--gold);
+}
+.logo .sub b { color: var(--ink); }
+.logo .beta {
+  padding: 0;
+  margin: 8px 0 0 34px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: .17em;
+}
+
+.bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  padding: 0;
+  opacity: 1;
+  animation: none;
+}
+.bottom .name, .bottom #start, .bottom nav, .bottom .note,
+.bottom #online, .bottom #save, .bottom #fb { grid-column: 1 / -1; }
+.name {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.name input {
+  width: 100%;
+  height: 43px;
+  box-sizing: border-box;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid var(--title-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+}
+#start {
+  position: relative;
+  width: 100%;
+  margin-top: 15px;
+  min-height: 54px;
+  padding: 14px 44px 14px 22px;
+  clip-path: none;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--night);
+  font-family: var(--latin);
+  font-size: 20px;
+  letter-spacing: .14em;
+  text-align: left;
+  box-shadow: none;
+  text-shadow: none;
+  animation: none;
+  transition: background-color .18s, border-color .18s;
+}
+#start::after {
+  content: "→";
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-51%);
+  font: 22px/1 sans-serif;
+  letter-spacing: 0;
+}
+#start:hover { background: #e7cea4; border-color: #e7cea4; }
+
+.bottom nav {
+  justify-content: flex-start;
+  gap: 0 17px;
+  padding-block: 9px 10px;
+  margin-bottom: 13px;
+  border-bottom: 1px solid var(--title-line);
+}
+.bottom nav a, .bottom #xfer, .bottom #fb, .bottom .pp {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font: 700 13px/1.6 var(--body);
+  text-align: left;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+.bottom .note {
+  margin-bottom: 12px;
+  max-width: none;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.75;
+}
+#online, #save {
+  font-size: 12px;
+  line-height: 1.7;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#online.live, #save.ok { color: var(--ice); }
+.bottom #xfer, .bottom .pp, .bottom #fb {
+  justify-self: start;
+  min-height: 40px;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 500;
+}
+.bottom .pp { justify-self: end; }
+.bottom #fb { color: var(--gold); }
+.bottom :is(a, #xfer, #fb):hover { color: var(--ink); text-decoration: underline; }
+.bottom :is(a, button, input):focus-visible, #snd:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+#snd {
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  padding: 0 13px;
+  min-height: 40px;
+  border: 1px solid #70818c;
+  border-radius: 2px;
+  background: #111b2aec;
+  color: var(--ink);
+  letter-spacing: .09em;
+}
+/* The sound gesture shares the title composition and keeps the logo in view. */
+body.lg-wait .bottom { visibility: hidden; }
+#lgGate {
+  justify-content: start;
+  align-content: center;
+  padding: 120px 0 0 var(--title-inset);
+  gap: 9px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+#lgGate b {
+  display: block;
+  width: fit-content;
+  border-bottom: 1px solid var(--gold);
+  padding: 0 0 5px;
+  font-size: clamp(23px, 2.3vw, 30px);
+  letter-spacing: .13em;
+  animation: none;
+  text-shadow: none;
+}
+#lgGate small { font: 500 12px/1.6 var(--body); color: var(--mute); opacity: 1; letter-spacing: .02em; }
+#lgGate:focus-visible b { outline-offset: 5px; }
+
+#xferDlg, #confDlg, #betaDlg {
+  color: var(--ink);
+  background: #162232;
+  border: 1px solid #606c77;
+  border-top: 2px solid var(--gold);
+  border-radius: 2px;
+  padding: clamp(19px, 4vw, 30px);
+  max-height: calc(100dvh - 40px);
+  overscroll-behavior: contain;
+  overflow-y: auto;
+}
+:is(#xferDlg, #confDlg, #betaDlg)::backdrop { background: #070d17c9; }
+:is(#xferDlg, #confDlg, #betaDlg) h2 {
+  margin-bottom: 12px;
+  font: 700 21px/1.5 var(--display);
+  color: var(--ink);
+}
+#xferDlg h3, #acct { color: var(--ice); }
+:is(#xferDlg, #confDlg, #betaDlg) :is(input, button, .opt), #xferDlg .sub {
+  border-radius: 2px;
+  border-color: var(--title-line);
+  color: var(--ink);
+  background: #1f3041;
+}
+#xferDlg #delAcct { color: #f1b3ac; border-color: #876967; }
+#betaDlg #betaGo { background: var(--ink); color: var(--night); }
+#confDlg .opt small { color: var(--mute); }
+#toast { color: var(--ink); background: #203341; border-color: var(--ice); }
+
+@media (min-width: 761px) and (max-height: 590px) {
+  body:not(.playing) .wrap { gap: 16px; padding-block: 24px; }
+  .lg-mark { max-width: 260px; }
+  .logo .sub { margin-top: 3px; }
+}
+@media (max-width: 760px) {
+  :root { --title-inset: max(22px, env(safe-area-inset-left)); }
+  body:not(.playing) .wrap {
+    justify-content: start;
+    gap: 20px;
+    padding: 0;
+  }
+  .wrap::before {
+    inset: 0 0 auto;
+    width: 100%;
+    height: clamp(260px, 45svh, 420px);
+    background-position: 57% 29%;
+    mask-image: linear-gradient(180deg, #000 50%, transparent 100%);
+  }
+  .logo, .bottom {
+    width: min(100%, 530px);
+    margin-inline: auto;
+    padding-inline: var(--title-inset) max(22px, env(safe-area-inset-right));
+  }
+  .logo { margin-top: clamp(194px, 34svh, 328px); }
+  .lg-mark { width: min(74%, 300px); }
+  .logo .sub { font-size: 18px; margin-top: 4px; }
+  .bottom { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .bottom nav { gap: 0 16px; }
+  body.lg-wait .bottom { display: none; }
+  #lgGate {
+    justify-content: center;
+    align-content: end;
+    justify-items: center;
+    text-align: center;
+    padding: 0 12px max(9svh, 32px);
+  }
+}
+@media (max-width: 359px) {
+  .bottom { grid-template-columns: minmax(0, 1fr); }
+  .bottom .pp { justify-self: start; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  :root { --title-column: min(47vw, 340px); --title-inset: max(22px, env(safe-area-inset-left)); }
+  body:not(.playing) .wrap {
+    justify-content: start;
+    gap: 14px;
+    padding: 20px 0 max(12px, env(safe-area-inset-bottom)) var(--title-inset);
+  }
+  .wrap::before {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: 52%;
+    height: 100%;
+    background-position: center 28%;
+    mask-image: linear-gradient(90deg, transparent, #000 24%);
+  }
+  .logo, .bottom { width: var(--title-column); margin: 0; padding: 0; }
+  .lg-mark { width: min(76%, 240px); }
+  .logo .sub { margin-top: 3px; font-size: 16px; }
+  body.lg-wait .bottom { display: none; }
+  body.lg-wait .wrap { justify-content: center; padding-bottom: 88px; }
+  #lgGate { align-content: center; justify-content: start; justify-items: start; padding: 120px 0 0 var(--title-inset); text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #start { transition: none; }
+}

@@ -318,6 +318,12 @@
   #ecoBtn{height:40px;padding:0 11px;display:grid;place-items:center;font:800 12px var(--jp);letter-spacing:.05em;color:#bff3ff;cursor:pointer;opacity:.7}
   #ecoBtn.on{color:#a6ffbe;opacity:1;box-shadow:inset 0 0 0 1px rgba(120,240,160,.55),0 0 12px rgba(120,240,160,.25)}
   #tutBtn{width:40px;height:40px;display:grid;place-items:center;font:800 17px var(--jp);color:#bff3ff;cursor:pointer}
+  #tut .ft .sk{position:relative;order:-1}
+  #skills .sk:not(#sk_awaken):has(.n:not(:empty)) > i{transform:translateY(-5px)}
+  #skills .sk:not(#sk_awaken) .n:not(:empty){
+    inset:auto auto 3px 50%;transform:translateX(-50%);
+    min-width:21px;height:16px;padding:0 4px;border-radius:8px;background:rgba(4,11,26,.9);
+    font-size:14px;line-height:16px;font-variant-numeric:tabular-nums}
   @media (max-aspect-ratio:1/1){ body #tut{top:236px} }
   @media (max-height:520px) and (min-aspect-ratio:1/1){ body #tut{width:min(400px,calc(100vw - 320px))} }
 </style>
@@ -380,7 +386,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261205234547">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261205234547">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261206161003">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261206161003">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -428,7 +434,7 @@ const LUCIAN_OK = (() => { try { return !!localStorage.getItem('unlock_lucian');
 // ミコは月詠の社のクリアで仲間になる（確率＋天井）
 const MIKO_OK = (() => { try { return !!localStorage.getItem('unlock_miko'); } catch (e) { return false; } })();
 const RIKI_OK = (() => { try { return !!(localStorage.getItem('unlock_rikinii') || localStorage.getItem('skin_lucian_rikinii')); } catch (e) { return false; } })();      // リキ兄（ギフトコード）
-const PARTNER =(() => { try { const p = localStorage.getItem('partner'); return p === 'rikinii' && RIKI_OK ? 'rikinii' : p === 'miko' && MIKO_OK ? 'miko' : p === 'karen' ? 'karen' : p === 'fortuna' && FORTUNA_OK ? 'fortuna' : p === 'eila' && EILA_OK ? 'eila' : p === 'lucian' && LUCIAN_OK ? 'lucian' : 'shino'; } catch (e) { return 'shino'; } })();
+const PARTNER =(() => { try { const q0 = new URLSearchParams(location.search), p = q0.get('area') === 'tower' && (q0.get('ch') === 'shino' || q0.get('ch') === 'eila') ? q0.get('ch') : localStorage.getItem('partner'); return p === 'rikinii' && RIKI_OK ? 'rikinii' : p === 'miko' && MIKO_OK ? 'miko' : p === 'karen' ? 'karen' : p === 'fortuna' && FORTUNA_OK ? 'fortuna' : p === 'eila' && EILA_OK ? 'eila' : p === 'lucian' && LUCIAN_OK ? 'lucian' : 'shino'; } catch (e) { return 'shino'; } })();
 const chOf = c => c === 'karen' || c === 'fortuna' || c === 'eila' || c === 'lucian' || c === 'miko' || c === 'rikinii' ? c : 'shino';
 const presCh = pr => chOf(pr?.x?.c === 'rikinii' ? 'rikinii' : pr?.ch);      // サーバーは知らないキャラを 'shino' にするので、x.c も見る      // 送られてきたキャラ名を確かめる
 document.documentElement.classList.toggle('karen', PARTNER === 'karen');
@@ -440,7 +446,8 @@ document.documentElement.classList.toggle('rikinii', PARTNER === 'rikinii');
 // ダンジョン：walk.html?area=dungeon で開くと、街の代わりに地下迷宮になる
 // 月詠の社：walk.html?area=shrine（しくみは地下迷宮と同じ。見た目と敵がちがう）
 const SHRINE = new URLSearchParams(location.search).get('area') === 'shrine';
-const DUNGEON = SHRINE || new URLSearchParams(location.search).get('area') === 'dungeon';
+const TOWER = new URLSearchParams(location.search).get('area') === 'tower';      // 試練の塔（ひとりで挑む）
+const DUNGEON = SHRINE || TOWER || new URLSearchParams(location.search).get('area') === 'dungeon';
 // カジノ：walk.html?area=casino で開くと、街の代わりにイベント会場のカジノになる（ほかのプレイヤーとも一緒に歩ける）
 const CASINO = !DUNGEON && new URLSearchParams(location.search).get('area') === 'casino';
 const CYBER = !DUNGEON && new URLSearchParams(location.search).get('area') === 'cyber';
@@ -506,7 +513,7 @@ function socDupCheck() {
 }
 const areaLabel = a => a === 'lobby' ? 'ロビー' : a === 'noelberg' ? '出撃中' : a === 'casino' ? 'カジノ' : /^dg:/.test(a) ? 'ダンジョン' : '';
 // パーティで来たダンジョン（ロビーから walk.html?area=dungeon&party=..&lead=..&m=.. で来る）
-const DPARTY = DUNGEON ? (() => { const q = new URLSearchParams(location.search), id = q.get('party') || ''; if (!/^[a-z0-9]{4,12}$/.test(id)) return null;
+const DPARTY = DUNGEON && !TOWER ? (() => { const q = new URLSearchParams(location.search), id = q.get('party') || ''; if (!/^[a-z0-9]{4,12}$/.test(id)) return null;
   return { id, lead: PID_RE.test(q.get('lead') || '') ? q.get('lead') : SOC.pid, m: (q.get('m') || '').split(',').filter(v => PID_RE.test(v)).slice(0, 4) }; })() : null;
 
 /* ---------- 効果音（ElevenLabs で作った sfx/*.mp3 を WebAudio で鳴らす） ----------
@@ -675,6 +682,7 @@ const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: '.
    ・種類：rep くり返し（1日 MQ_CAP まで）／once 実績（1回だけ）／daily 1日1回
    ・報酬：Lv で色替えスキン・ミコ柄の狐面・MASTER の証。スキンの持ち主かどうかは、ここのレベルで決まる
    ・訓練場の人形は数えない（enemy の印がある敵だけ）
+   ・list: true の条件は一覧に出すだけ（経験値は mqBonus で別に入る。試練の塔）
    ===================================================================== */
 const MQ_KEY = 'walk_mastery', MQ_CAP = 300, MQ_MAX = 10;
 const MQ_LV = [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700];      // Lv.1〜10 になるのに必要な経験値（合計）
@@ -696,6 +704,7 @@ const MQ_CH = {
     { id: 's1x3', t: 'チャージで強化した《氷爪・霜断》を3体以上に当てる', x: 10, k: 'rep' },
     { id: 'aw5', t: '覚醒《白夜氷精》の間に5体倒す', x: 50, k: 'once', aw: 5 },
     { id: 'nodmg', t: '一度もダメージを受けずにダンジョンをクリア', x: 100, k: 'once' },
+    { id: 'tower', t: '《試練の塔》の各階をはじめてクリア（1〜5階で合計 280）', x: '30〜100', k: 'once', list: true },
   ],
   fortuna: [
     { id: 'jack', t: '《ルーレットショット》で 7-7-7（覚醒中は除く）', x: 30, k: 'rep' },
@@ -714,6 +723,7 @@ const MQ_CH = {
     { id: 's3kill', t: '《ZERO BREAK》で敵を倒す', x: 3, k: 'rep' },
     { id: 's3boss', t: '《ZERO BREAK》でボスにとどめを刺す', x: 50, k: 'once' },
     { id: 'aw5', t: '覚醒の間に5体倒す', x: 50, k: 'once', aw: 5 },
+    { id: 'tower', t: '《試練の塔》の各階をはじめてクリア（1〜5階で合計 280）', x: '30〜100', k: 'once', list: true },
   ],
   lucian: [
     { id: 'grav3', t: '《グラビティ・サーブ》で3体以上を同時に拘束する', x: 5, k: 'rep' },
@@ -781,7 +791,7 @@ function mqHasMikoMask() { return mqLvOf('miko') >= MQ_REWARD.miko.find(q => q.k
    画面：右上に小さく「MASTERY +2 …」。レベルが上がったら大きく出して、報酬を知らせる */
 const MQ = { all: mqLoad(), awK: 0, wasAw: false, modeT: -99, hurt: 0, down: false, healAcc: 0, dance: { on: false, off: false }, capSaid: false, faces: null };
 function mq(id, n = 1) {
-  const def = mqDef(PARTNER, id); if (!def) return 0;
+  const def = mqDef(PARTNER, id); if (!def || def.list) return 0;
   MQ.all = mqLoad();      // ほかのタブ（ロビー）で変わっていてもいいように、毎回読み直す
   const c = mqOf(MQ.all, PARTNER);
   let gain = 0;
@@ -887,6 +897,16 @@ function mqAllies(r) { if (mPvpZone()) return 0; let n = 0; for (const [, x] of 
 function mqFace(k) {
   MQ.all = mqLoad(); const c = mqOf(MQ.all, 'fortuna'); const f = c.faces = { ...(c.faces || {}), [k]: 1 }; mqSaveAll(MQ.all);
   if (['jack', 'dia', 'club', 'heart', 'pair', 'none'].every(x => f[x])) mq('faces');
+}
+// まとまった経験値（試練の塔の初回クリアなど）：くり返しの上限の外。onceId があれば実績の印もつける
+function mqBonus(text, gain, onceId) {
+  if (!(gain > 0)) return 0;
+  MQ.all = mqLoad(); const c = mqOf(MQ.all, PARTNER);
+  if (onceId) c.once[onceId] = 1;
+  const before = mqLevel(c.x); c.x += gain; const after = mqLevel(c.x);
+  mqSaveAll(MQ.all); mqPop(text, gain, true);
+  if (after.lv > before.lv) mqLevelUp(before.lv, after.lv);
+  return gain;
 }
 
 // スキン（色違い）：マスタリーの報酬（mastery_core.js の MQ_REWARD）。手元のテスト環境では全部選べる
@@ -3183,7 +3203,7 @@ if (!STN2) {
       netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
     { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
     { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
-    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261205234547', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261206161003', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
   ];
   function stPhoto() {
     const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
@@ -4461,7 +4481,7 @@ if (STN2) {
       if (e.k === 'open' && v > .5) SFX.play('station_door_open', .7);
       if (e.k === 'melody' && v > 0) SFX.play(melodyOf(), .75 * v);
       if (e.k === 'close' && v > 0) { if (v > .5) SFX.play('station_door_close', .7); announce('1番線、ドアが閉まります。ご注意ください', 3500); }
-      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261205234547', 'ノエルベルク中央駅', 'セクター07駅'); } }
+      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261206161003', 'ノエルベルク中央駅', 'セクター07駅'); } }
     }
     prevNow = now;
     // 乗車中
@@ -4493,7 +4513,7 @@ if (STN2) {
   // 手元（localhost）でサーバーが使えないときだけ、この端末の中だけのテスト用パスになる。
   const PASS = { until: 0, base: 0, perf: 0, price: 500, hours: 24, sale: true, mode: '', busy: false, open: false, ask: false, msg: '', el: null, loadT: 0 };
   const PASS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261205234547', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
+  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261206161003', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
   const passNow = () => PASS.base ? PASS.base + (performance.now() - PASS.perf) : Date.now();
   const passLeft = () => Math.max(0, PASS.until - passNow());
   const passHms = ms => { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}`; };
@@ -4917,7 +4937,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261205234547');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261206161003');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -9803,6 +9823,7 @@ function dInit() {
   for (const d of [...dummies]) { d.g.visible = false; }
   dummies.length = 0; colliders.length = 0; boxes.length = 0; interactables.length = 0;
   if (SHRINE) { player.pos.set(DX, 0, -3); player.yaw = Math.PI; camYaw = 0; return sInit(); }
+  if (TOWER) { player.pos.set(DX, 0, -3); player.yaw = Math.PI; camYaw = 0; return twInit(); }
   scene.fog = new THREE.Fog(0x070b1a, 9, 40); scene.background = new THREE.Color(0x04060e);
   document.querySelector('#area small').textContent = 'AREA 02 // UNDERGROUND'; $('areaName').textContent = '氷晶の地下迷宮';
   document.querySelector('#loading .s').textContent = '氷晶の地下迷宮'; document.title = '氷晶の地下迷宮';
@@ -10125,7 +10146,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205234547', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261206161003', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -10301,6 +10322,7 @@ Object.assign(FORTUNA_LINES, {
 });
 function dIntro() {
   if (SHRINE) return sIntro();
+  if (TOWER) return twIntro();
   showTitle('AREA 02 // UNDERGROUND', '氷晶の地下迷宮', '── 凍てつく聖堂の奥へ ──');
   setTimeout(() => say('ここが地下迷宮……。ひんやりしとるね。気をつけて進も。', { relaxed_eye: .3, brow_relaxed: .4 }), 3400);
   setTimeout(() => { if (!speech) say('奥の扉、閉まっとる……。部屋の敵を倒せば開くみたい。', { relaxed_eye: .2, brow_relaxed: .3 }); }, 9000);
@@ -10309,6 +10331,7 @@ function dIntro() {
 let dBossDoorSaid = false;
 function dTick(dt, t) {
   if (SHRINE) sTick(dt, t);
+  if (TOWER) twTick(dt, t);
   const P = player.pos, lx = P.x - DX;
   // 灯り
   DG.lightP.position.set(P.x + Math.sin(camYaw) * 2.5, 4.5, P.z + Math.cos(camYaw) * 2.5);   // カメラ側の上から照らす
@@ -10365,6 +10388,7 @@ function dStartRoom(R, net) {
   if (!R.safe && !(lx > x0 + .5 && lx < x1 - .5 && P.z > z0 + .5 && P.z < z1 - .5)) { P.set(R.at.x + rand(-1.5, 1.5), 0, R.at.z - rand(0, 1)); player.yaw = R.at.yaw; camInit = false; if (net) netToast('仲間が部屋に入りました'); }
 }
 function dClearRoom(R) {
+  if (TOWER && twWaveEnd(R)) return;
   R.cleared = true; BGM.play(SHRINE ? 'shrine_explore' : 'explore');
   for (const g of [...(R.entry || []), ...(R.exit || [])]) dSetGate(g, false);
   if (R.boss) dClear();
@@ -10391,12 +10415,203 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205234547', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261206161003', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
     $('dres').classList.add('on');
   }, 3400);
+}
+
+/* =====================================================================
+   試練の塔（共通の定義）：キャラ別の塔。DOM を使わないので node でもテストできる
+   ・保存：localStorage 'walk_tower_char_<キャラ>' = 最高クリア階（整数 0〜TOWER_FLOORS の文字列）
+     （'walk_' で始まるキーはタイトル画面のクラウド保存に乗る）
+   ・挑戦できるのは「最高クリア階 + 1」まで。負けても記録は減らず、次も同じ階から
+   ・報酬：各階の初回クリアでマスタリー経験値（TOWER_XP）。最上階の踏破で称号（踏破済み＝称号あり。別の保存はしない）
+   ・store 引数を省くと localStorage を使う。テストでは getItem / setItem を持つ物を渡す
+   ===================================================================== */
+const TOWER_FLOORS = 5;
+const TOWER_CHARS = ['shino', 'eila'];                       // 試作の対象（遠距離寄り＋近接）
+const TOWER_XP = [0, 30, 40, 50, 60, 100];                   // [階] 初回クリアのマスタリー経験値（合計 280）
+const TOWER_TITLE = { shino: '霜塔の踏破者', eila: '零閃の踏破者' };
+// 階の敵（種類：wisp＝迷宮のウィスプ／onibi＝鬼火／kit＝子狐／golem＝ゴーレム）。waves は順番に出す
+const TOWER_FLOOR = [
+  null,
+  { waves: [{ wisp: 4 }] },
+  { waves: [{ wisp: 4 }, { wisp: 3, onibi: 2 }] },
+  { waves: [{ kit: 4, onibi: 2 }, { wisp: 5 }] },
+  { waves: [{ wisp: 4, onibi: 2 }, { golem: 1 }] },
+  { waves: [{ kit: 5, onibi: 2 }, { wisp: 4, onibi: 2 }, { golem: 2 }] },
+];
+
+const towerKey = ch => 'walk_tower_char_' + ch;
+const towerSupported = ch => TOWER_CHARS.includes(ch);
+function towerStore(store) { if (store) return store; try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } }
+// 最高クリア階（壊れた値・範囲外は 0）
+function towerBest(ch, store) {
+  const s = towerStore(store); if (!s || !towerSupported(ch)) return 0;
+  let v; try { v = s.getItem(towerKey(ch)); } catch (e) { return 0; }
+  if (v === null || v === undefined || String(v).trim() === '') return 0;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 && n <= TOWER_FLOORS ? n : 0;
+}
+// 次に挑む階（踏破済みなら null）
+const towerNext = best => (best >= TOWER_FLOORS ? null : Math.max(0, best | 0) + 1);
+// その階に入ってよいか（クリア済みの階の再挑戦も可。飛ばし登りは不可）
+const towerCanEnter = (ch, n, store) => towerSupported(ch) && Number.isInteger(n) && n >= 1 && n <= Math.min(TOWER_FLOORS, towerBest(ch, store) + 1);
+const towerFloor = n => (Number.isInteger(n) && n >= 1 && n <= TOWER_FLOORS ? TOWER_FLOOR[n] : null);
+// 選択画面などの表示用まとめ
+function towerStatus(ch, store) {
+  const best = towerBest(ch, store), done = best >= TOWER_FLOORS;
+  return { ch, supported: towerSupported(ch), best, floors: TOWER_FLOORS, next: towerNext(best), done, title: done ? TOWER_TITLE[ch] || null : null };
+}
+// 階をクリアした：初回なら記録を進めて報酬を返す。2回目以降・入れない階は報酬なし
+//   → { ok, first, best, xp, title（この勝利で踏破したときだけ）, next }
+function towerClear(ch, n, store) {
+  const s = towerStore(store), before = towerBest(ch, s);
+  if (!towerCanEnter(ch, n, s)) return { ok: false, first: false, best: before, xp: 0, title: null, next: towerNext(before) };
+  const first = n === before + 1;
+  if (first && s) { try { s.setItem(towerKey(ch), String(n)); } catch (e) {} }
+  const best = first ? n : before;
+  return { ok: true, first, best, xp: first ? TOWER_XP[n] : 0, title: first && n === TOWER_FLOORS ? TOWER_TITLE[ch] || null : null, next: towerNext(best) };
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {
+  TOWER_FLOORS, TOWER_CHARS, TOWER_XP, TOWER_TITLE, TOWER_FLOOR,
+  towerKey, towerSupported, towerBest, towerNext, towerCanEnter, towerFloor, towerStatus, towerClear,
+};
+
+/* ---------- 試練の塔（walk.html?area=tower&ch=キャラ&f=階）：ひとりで挑む。決まりごとは tower_core.js ----------
+   ・しくみは地下迷宮と同じ（DUNGEON）。入口の広間 → 通路 → 戦いの間。戦いの間に入ると扉が閉まり、敵が波ごとに出る
+   ・全部の波を倒したらクリア（towerClear で記録・初回だけマスタリー経験値）。倒れたら失敗（記録は減らない）
+   ・ほかのプレイヤーは出さない（パーティの指定は無視） */
+const TW = { ch: PARTNER, n: 1, R: null, failed: false, done: false };
+const TW_ROOM = [-11, 11, -42, -18];
+function twInit() {
+  scene.fog = new THREE.Fog(0x0b0a1c, 10, 46); scene.background = new THREE.Color(0x05040e);
+  const q = new URLSearchParams(location.search), best = towerBest(TW.ch), want = parseInt(q.get('f') || '', 10);
+  TW.n = towerCanEnter(TW.ch, want) ? want : (towerNext(best) || TOWER_FLOORS);
+  const name = `試練の塔 ${TW.n}階`;
+  document.querySelector('#area small').textContent = `AREA T // TRIAL TOWER ${TW.n}F`; $('areaName').textContent = name;
+  document.querySelector('#loading .s').textContent = name; document.title = name;
+  DG.regions = [[-5, 5, -10, 0], [-1.8, 1.8, -19, -9], TW_ROOM];
+  SFX.loop('dungeon_amb', .2);
+  foxLoad();
+  // 入口の広間・通路・戦いの間
+  dRoom(-5, 5, -10, 0, { s: true, n: true }); dCrystals(-3.5, -5, 4, 1.3); dCrystals(3.5, -5, 4, 1.3);
+  dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);
+  const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, .9, 2.4), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
+  portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'select.html?v=20261206161003', 350); } });
+  DG.spring = { material: { opacity: 0 } };          // 泉はない（dTick が触るので形だけ）
+  dCorridor(-18, -10);
+  const [x0, x1, z0, z1] = TW_ROOM;
+  dRoom(x0, x1, z0, z1, { s: true });
+  for (const [x, z] of [[-6.5, -24], [6.5, -24], [-6.5, -36], [6.5, -36]]) dPillar(x, z);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(4.6, 5.1, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, .7, 2.2), transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(DX, .03, -30); scene.add(ring); TW.ring = ring;
+  // 階の数字（床に大きく）
+  const num = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), new THREE.MeshBasicMaterial({ map: canvasTex(256, 128, (c, w, h) => { c.fillStyle = 'rgba(200,170,255,.9)'; c.font = '900 92px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(TW.n + 'F', w / 2, h / 2 + 4); }), transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  num.rotation.x = -Math.PI / 2; num.position.set(DX, .04, -30); scene.add(num);
+  // 飾り（地下迷宮の dDecorate は部屋の配置がちがうので、ここで必要な分だけ）
+  for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(3.4, .35 * (i + 1), .7), dStoneMat); st.position.set(DX, .175 * (i + 1), .35 + i * .7); scene.add(st); }
+  dArch(-.1); dShaft(0, 2.5, [.7, .55, 1.1]); dBanner(-4.55, -3, Math.PI / 2); dBanner(4.55, -3, -Math.PI / 2);
+  dBrazier(-3, -8.4, [1.2, .7, 2.2]); dBrazier(3, -8.4, [1.2, .7, 2.2]);
+  dShaft(0, -30, [.6, .45, 1]); for (const [x, z] of [[-10, -21], [10, -21], [-10, -39], [10, -39]]) dBrazier(x, z, [1.2, .7, 2.2]);
+  const gate = dGate(-18, false);
+  DG.lightP = new THREE.PointLight(0xc8b8ff, 3, 14, 1.4); scene.add(DG.lightP);
+  DG.lightR = new THREE.PointLight(0x9a7aff, 0, 30, 1.2); DG.lightR.position.set(DX, 5, -30); scene.add(DG.lightR);
+  const N = MOBILE ? 140 : 280, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { pos[i * 3] = DX + rand(-12, 12); pos[i * 3 + 1] = rand(0, 5); pos[i * 3 + 2] = rand(-12, 0); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  DG.motes = new THREE.Points(geo, new THREE.PointsMaterial({ map: softTex, color: new THREE.Color(1.1, .9, 1.9), size: .12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  scene.add(DG.motes);
+  const F = towerFloor(TW.n);
+  TW.R = { name: name, sm: `FLOOR ${TW.n}`, rect: TW_ROOM, entry: [gate], exit: [], at: { x: DX, z: -20, yaw: Math.PI }, light: 0x9a7aff, base: 100,
+    sub: `── 敵をすべて倒せ（${F.waves.length}波） ──`, wave: 0, twWait: 0,
+    spawn() { return twSpawn(0); },
+    lock: TW.n === TOWER_FLOORS ? '最上階……！ ここを越えたら、踏破たい。' : '扉が閉まった……。全部倒すまで出られんね。' };
+  DG.rooms = [TW.R];
+  // 結果の画面：ボタンを塔用に
+  document.querySelector('#dres small').textContent = 'FLOOR CLEAR';
+}
+function twIntro() {
+  const st = towerStatus(TW.ch);
+  showTitle('TRIAL TOWER', `試練の塔 ${TW.n}階`, `── ${MQ_NAME[TW.ch] || ''}　最高 ${st.best} / ${TOWER_FLOORS}階 ──`);
+  if (!towerSupported(TW.ch)) setTimeout(() => say('この塔には、今はまだ入れんみたい……。', { brow_relaxed: .4 }), 2600);
+  else setTimeout(() => say(TW.n === 1 ? '試練の塔……。奥の広間に入ったら、始まるみたい。' : `${TW.n}階……。気を引き締めていこ。`, { relaxed_eye: .3, brow_relaxed: .4 }), 3200);
+  DG.startT = wallT;
+}
+// 波の敵を出す（プレイヤーから離れたところ。階が上がると少し固くなる）
+function twSpawn(wi) {
+  const F = towerFloor(TW.n), W = F.waves[wi], [x0, x1, z0, z1] = TW_ROOM, b = { x0: DX + x0 + 1, x1: DX + x1 - 1, z0: z0 + 1, z1: z1 - 1 };
+  const P = player.pos, out = [], mul = 1 + (TW.n - 1) * .15;
+  const spot = () => { for (let i = 0; i < 30; i++) { const x = rand(x0 + 2, x1 - 2), z = rand(z0 + 2, z1 - 4); if (Math.hypot(DX + x - P.x, z - P.z) > 5.5 && dInside(DX + x, z)) return [x, z]; } return [rand(-4, 4), -34]; };
+  for (const [kind, cnt] of Object.entries(W)) for (let i = 0; i < cnt; i++) {
+    const [x, z] = spot(); let d;
+    if (kind === 'wisp') d = makeWisp(x, z, b);
+    else if (kind === 'onibi') d = makeOnibi(x, z, b);
+    else if (kind === 'kit') d = makeFox('kit', x, z, b);
+    else if (kind === 'golem') d = makeGolem({ home: { x: DX + x, z }, scale: 1.45, hp: 2600, name: '塔の番人', pow: .7, spd: 1.2, aggro: 30, respawn: false, quiet: true, tint: [.9, .78, 1.25], emi: [.3, .16, .5], bounds: b, rise: true });
+    if (!d) continue;
+    d.hp = d.max = Math.round(d.max * mul); drawHp(d); out.push(d);
+  }
+  if (F.waves.length > 1) showSkillName(`WAVE ${wi + 1} / ${F.waves.length}`);
+  return out;
+}
+// 波を倒しきった（dClearRoom の入口で呼ぶ。塔ではいつも true を返して、ふつうの処理はしない）
+function twWaveEnd(R) {
+  R.cleared = true;
+  const F = towerFloor(TW.n);
+  if (R.wave < F.waves.length - 1) { R.wave++; R.twWait = 1.8; SFX.play('ui_notify', .7); showSkillName('WAVE CLEAR'); return true; }
+  twClear(); return true;
+}
+function twClear() {
+  if (TW.done || TW.failed) return; TW.done = true;
+  const R = TW.R; for (const g of R.entry) dSetGate(g, false);
+  BGM.play('explore'); SFX.play('ui_clear', .9); DG.cleared = true;
+  const r = towerClear(TW.ch, TW.n), sec = wallT - DG.startT;
+  addExp(30 * TW.n); mq('win1');
+  if (r.xp) mqBonus(`試練の塔 ${TW.n}階 はじめてのクリア`, r.xp, TW.n === TOWER_FLOORS ? 'tower' : null);
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  showTitle('FLOOR CLEAR', `試練の塔 ${TW.n}階`, r.title ? `── 称号《${r.title}》を手に入れた ──` : `── タイム ${fmt(sec)} ──`);
+  setTimeout(() => say(r.title ? '登りきった……！ てっぺんの景色、いっしょに見れたね。' : 'ふう……突破！ 次の階、行けそう？', { happy_eye: .6, brow_happy: .6, happy_mouth: .6 }), 1400);
+  // 次の階へのポータル（最上階のあとは出口）
+  const nx = TW.n < TOWER_FLOORS ? TW.n + 1 : null;
+  const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.1, 2.4), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
+  p.rotation.x = -Math.PI / 2; p.position.set(DX, .05, -30); scene.add(p); DG.portalB = p;
+  interactables.push({ x: DX, z: -30, r: 1.8, label: nx ? `${nx}階へ登る` : '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = nx ? twUrl(nx) : 'select.html?v=20261206161003', 350); } });
+  setTimeout(() => twResult(true, r, fmt(sec)), 3000);
+}
+const twUrl = n => `walk.html?area=tower&ch=${TW.ch}&f=${n}`;
+// 倒れた：その階は失敗（起き上がらない）
+function twFail() {
+  if (TW.done || TW.failed) return; TW.failed = true;
+  PV.downT = 1e6;
+  BGM.play('explore');
+  showTitle('FAILED', `試練の塔 ${TW.n}階`, '── 記録はそのまま。もう一度挑めます ──');
+  setTimeout(() => twResult(false), 2600);
+}
+function twResult(win, r, time) {
+  const box = $('dres'); if (!box) return;
+  box.querySelector('small').textContent = win ? 'FLOOR CLEAR' : 'FAILED';
+  box.querySelector('b').textContent = win ? (r.title ? '試練の塔 踏破！' : `試練の塔 ${TW.n}階 突破！`) : `試練の塔 ${TW.n}階 失敗……`;
+  const best = towerBest(TW.ch);
+  box.querySelector('dl').innerHTML = `<dt>タイム</dt><dd>${win ? time : '──'}</dd><dt>最高記録</dt><dd>${best} / ${TOWER_FLOORS}階</dd>`
+    + `<dt>報酬</dt><dd>${win && r.xp ? `マスタリー +${r.xp}` : win ? 'なし（クリアずみの階）' : 'なし'}</dd>${r && r.title ? `<dt>称号</dt><dd>${r.title}</dd>` : ''}`;
+  const nx = win && TW.n < TOWER_FLOORS ? TW.n + 1 : null;
+  box.querySelector('.btns').innerHTML = `<a href="select.html?v=20261206161003">キャラ選択へ</a>`
+    + (nx ? `<a href="${twUrl(nx)}">${nx}階へ</a>` : '') + `<a href="${twUrl(TW.n)}">${win ? 'この階をもう一度' : 'もう一度'}</a>`
+    + (win ? '<button type="button" id="dresClose">ここに残る</button>' : '');
+  const c = $('dresClose'); if (c) c.onclick = () => box.classList.remove('on');
+  box.classList.add('on');
+}
+function twTick(dt, t) {
+  const R = TW.R; if (!R) return;
+  if (TW.ring) TW.ring.material.opacity = .35 + Math.sin(t * 1.6) * .12;
+  if (R.twWait > 0) { R.twWait -= dt; if (R.twWait <= 0) { R.twWait = 0; R.enemies = twSpawn(R.wave); R.cleared = false; } }
+  if (PV.downT > 0 && R.started && !TW.done) twFail();
 }
 
 // ダンジョンのミニマップ
@@ -10472,7 +10687,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261205234547';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261206161003';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -10666,7 +10881,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205234547', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261206161003', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -11078,7 +11293,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205234547', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261206161003', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -11418,7 +11633,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261205234547', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261206161003', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -12785,7 +13000,7 @@ function zCyberDoor() {
     g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = '700 34px "Zen Kaku Gothic New", sans-serif'; g.fillText('リキ兄の配信スタジオ ── ON AIR', w / 2, 206); });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: sg, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false })); sm.position.set(FX - .1, 4.35, DZ); sm.rotation.y = -Math.PI / 2; root.add(sm);
   const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(3, .4, .4), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); lamp.scale.setScalar(.9); lamp.position.set(FX - .2, 3.35, DZ); root.add(lamp);
-  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261205234547', 'セクター07', 'RIKINII STUDIO'), 1500); } });
+  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261206161003', 'セクター07', 'RIKINII STUDIO'), 1500); } });
   if (new URLSearchParams(location.search).get('from') === 'studio') { player.pos.set(YX + 4.2, 0, DZ); player.yaw = -Math.PI / 2; camYaw = Math.PI / 2; }   // 扉を背にして、通りのほうを向く
 }
 if (CYBER) zCyberDoor();
@@ -13164,7 +13379,7 @@ function aWaitInit() {
     fr.innerHTML = `<b>友達と対戦（合言葉の部屋）</b><div class="row"><span class="code">${A_CODE}</span><button class="sub" id="aWCopy">コピー</button></div>
       <small>この合言葉を相手に伝えてね。同じ合言葉を入れた人とだけ戦えます</small><div class="row"><button class="sub" id="aWPub">合言葉の部屋を出る</button></div>`;
     $('aWCopy').addEventListener('click', () => { SFX.play('ui_tap', .7); navigator.clipboard?.writeText(A_CODE).then(() => netToast('合言葉をコピーしました', 1600), () => netToast(A_CODE, 2000)); });
-    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261205234547', '合言葉の部屋', 'ARCRAVE ARENA'); });
+    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261206161003', '合言葉の部屋', 'ARCRAVE ARENA'); });
   } else {
     fr.innerHTML = `<b>友達と対戦（合言葉）</b><div class="row"><button id="aWMake">合言葉を作る</button><input id="aWCode" placeholder="合言葉を入れる" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sub" id="aWJoin">入る</button></div>
       <small>同じ合言葉の人とだけ戦えます。ロビーの「フレンド」からも決闘を申し込めます</small>`;
@@ -13491,7 +13706,7 @@ function aTownGate() {
   const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(2.4, 1.3, .5), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); f.scale.setScalar(1.6); f.position.set(0, 4.6, -.4); root.add(f);
   interactables.push({ x: GX, z: TRAIN.z1 - .9, r: 1.8, label: '闘技場へ行く', act() {
     faceTo(GX, GZ + 1, 1.8); talking = 3; say(arL('gate'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 });
-    setTimeout(() => aDoor('walk.html?area=arena&v=20261205234547', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
+    setTimeout(() => aDoor('walk.html?area=arena&v=20261206161003', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
   } });
   if (new URLSearchParams(location.search).get('from') === 'arena') { player.pos.set(GX, 0, TRAIN.z1 - 2.2); player.yaw = Math.PI; camYaw = 0; }
 }
@@ -13559,7 +13774,7 @@ function tick(dt) {
 window.__step = (n, w, h) => { if (w) { camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); composer.setSize(w, h); } for (let i = 0; i < n; i++) tick(1 / 60); return renderer.domElement.toDataURL('image/jpeg', .8); };
 
 loop();
-window.__walk = { mq: () => MQ, mqDo: (id, n) => mq(id, n), s2: () => ({ ...S2, y: player.pos.y, on: STN2 }), stc: { clock: stClock, cfg: STATION_CFG, line: () => stLineState(STATION_CFG.lines[0]) }, hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
+window.__walk = { tw: () => TW, mq: () => MQ, mqDo: (id, n) => mq(id, n), s2: () => ({ ...S2, y: player.pos.y, on: STN2 }), stc: { clock: stClock, cfg: STATION_CFG, line: () => stLineState(STATION_CFG.lines[0]) }, hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); sizeBulbs(); });
 </script>
 </body>

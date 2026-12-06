@@ -1,0 +1,141 @@
+/* Character dossiers and summon notices share the same paper, ink and rules. */
+:root {
+  --ink: #111b2a;
+  --paper: #f5f1e6;
+  --silver: #c0cfce;
+  --metal: #d2ad73;
+  --rule: rgba(202, 214, 208, .28);
+  --panel-fill: rgba(17, 27, 42, .93);
+  --display: "Shippori Mincho B1", "Yu Mincho", "Hiragino Mincho ProN", serif;
+}
+body { color: var(--paper); }
+button:focus-visible, input:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+.panel, #banner .panel, #invite.panel {
+  background: var(--panel-fill);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  clip-path: none;
+  box-shadow: none;
+}
+#title b, #top .ttl b, .prof h2, #pu .n, .modal h3, #info h1, #info h3 {
+  font-family: var(--display);
+  letter-spacing: .065em;
+  text-shadow: none;
+}
+#title small, #top .ttl small, #roster .cap, #loading .m {
+  color: var(--silver);
+  letter-spacing: .16em;
+}
+#back, #mute, #invBtn { color: var(--paper); letter-spacing: .07em; }
+#fx { background: radial-gradient(ellipse at 42% 42%, transparent 54%, rgba(9, 15, 26, .42)); }
+#loading { background: var(--ink); }
+#loading .t { color: var(--paper); text-shadow: none; letter-spacing: .22em; }
+#loading .bar { width: min(15rem, 64vw); height: 2px; }
+#loading .bar i { background: var(--metal); box-shadow: none; }
+
+/* Character selection */
+#info { transform: none; gap: 6px; }
+#info.hidden { transform: translateY(8px); visibility: hidden; }
+#info .card { border-left: 2px solid var(--metal); }
+body #info h1 { color: var(--paper); text-shadow: none; }
+#info h1 span { color: inherit; }
+#info .ep, #info .el, .skill h3 small, #info .stat .l { color: var(--silver); }
+#info .rar b, .skill .lab b, .equip .lab b {
+  background: transparent;
+  color: var(--metal);
+  clip-path: none;
+  padding: 0 6px 0 0;
+  border-right: 1px solid var(--rule);
+}
+#info .rar span, .ic .st { color: var(--metal); text-shadow: none; }
+#info .stat .b { height: 3px; }
+#info .stat .b i { background: #9acbc9; box-shadow: none; }
+#info #decide {
+  background: var(--paper);
+  color: var(--ink);
+  clip-path: none;
+  border-radius: 2px;
+  min-height: 44px;
+}
+#decide::before, #decide::after, .pull::after { content: none; }
+#decide b { font: 700 clamp(21px, 2.2vw, 30px)/1.15 var(--display); letter-spacing: .12em; }
+#decide small { letter-spacing: .13em; }
+#info .eqc, #info .eqt { clip-path: none; border-color: var(--rule); }
+#info .eqc.on { color: var(--ink); background: #aecac7; }
+#roster { border-top: 1px solid var(--metal); }
+#roster .ic {
+  clip-path: none;
+  background: #273344;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+#roster .ic.sel { transform: translateY(-3px); }
+#roster .ic.sel::after { box-shadow: inset 0 0 0 2px var(--metal); }
+#roster .ic.sel .nm { color: var(--paper); background: #354047; }
+#prompt b { color: var(--paper); text-shadow: 0 2px 6px #151f2b; font-size: 23px; letter-spacing: .2em; }
+#prompt span { color: var(--paper); text-shadow: 0 1px 5px #111b2a; letter-spacing: .05em; }
+#mqList .box { background: var(--ink); border-color: var(--rule); }
+@media (min-aspect-ratio: 1/1) and (min-height: 521px) {
+  #info {
+    width: clamp(290px, 29vw, 370px);
+    max-height: calc(100% - 240px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  #info > * { flex-shrink: 0; }
+  #info #decide { height: 52px; }
+}
+@media (max-aspect-ratio: 1/1) {
+  #head { gap: 7px; flex-wrap: wrap; right: 12px; }
+  #head #invBtn { margin-left: auto; }
+  #roster { padding: 9px; touch-action: pan-x; }
+  #roster .ic { width: 66px; height: 80px; }
+  #info { bottom: 118px; }
+  #info #decide { height: 48px; }
+}
+
+/* The summon banner keeps its own key visual and character palette. */
+#banner #shade {
+  background: linear-gradient(90deg, rgba(12, 21, 34, .84), transparent 52%),
+              linear-gradient(0deg, rgba(12, 21, 34, .7), transparent 34%);
+}
+#kv .tags b { padding: 0 9px 0 0; border-right: 1px solid var(--rule); clip-path: none; }
+#kv .lim, #kv .new, #pu .r b, .prof .h b {
+  background: transparent;
+  color: var(--metal);
+  letter-spacing: .1em;
+}
+#kv h1 { background: none; color: var(--paper); filter: none; text-shadow: 0 2px 10px rgba(5, 11, 21, .6); }
+#kv .sub { color: var(--silver); letter-spacing: .18em; text-shadow: none; }
+#kv .copy::before { width: 34px; height: 1px; background: var(--metal); box-shadow: none; }
+#pu img { clip-path: none; border-radius: 1px; }
+.prof dt, .prof h2 small, .prof .h, .chip .ic, #pu .t { color: var(--silver); text-shadow: none; }
+.pity .row b, #pu .r span { color: var(--metal); }
+.pity .bar { height: 3px; }
+.pity .bar i { background: var(--metal); }
+#pull1, #pull10, .modal .ok, #results .ok {
+  clip-path: none;
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+}
+#pull1 { background: var(--panel-fill); color: var(--paper); border: 1px solid var(--rule); }
+#pull10 { border-left: 3px solid var(--metal); }
+.pull .l b, #pull10 .l b { font-family: var(--display); letter-spacing: .06em; }
+.pull .c { font-variant-numeric: tabular-nums; }
+.modal .box { background: #152131; }
+.modal h3::before { width: 2px; background: var(--metal); box-shadow: none; }
+.modal .btns button { min-width: min(128px, 38%); }
+#freeNote, #test { text-shadow: 0 1px 4px #080e15; }
+@media (max-aspect-ratio: 1/1) {
+  #banner #shade {
+    background: linear-gradient(180deg, rgba(12, 21, 34, .8), transparent 37%),
+                linear-gradient(0deg, rgba(12, 21, 34, .94), transparent 49%);
+  }
+  #banner .links button { min-height: 38px; }
+}
