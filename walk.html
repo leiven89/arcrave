@@ -386,7 +386,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261206164214">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261206164214">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261208173005">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261208173005">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -453,6 +453,8 @@ const CASINO = !DUNGEON && new URLSearchParams(location.search).get('area') === 
 const CYBER = !DUNGEON && new URLSearchParams(location.search).get('area') === 'cyber';
 const STUDIO = !DUNGEON && new URLSearchParams(location.search).get('area') === 'studio';
 const ARENA = !DUNGEON && new URLSearchParams(location.search).get('area') === 'arena';
+const SQ_MODE = (() => { const a = new URLSearchParams(location.search).get('area'); return a === 'rounds' || a === 'royale' ? a : null; })();      // 【試作】チーム戦（squad.js）
+const SQ = !!SQ_MODE && !DUNGEON;
 const A_CODE = ARENA && /^[a-z0-9]{4,8}$/.test(new URLSearchParams(location.search).get('duel') || '') ? new URLSearchParams(location.search).get('duel') : null;   // 友達との決闘：合言葉の部屋（中継では arena:合言葉）     // 闘技場（arena.js）   // リキ兄の配信スタジオ（studio.js）   // 電脳都市セクター07（cyber.js）
 document.documentElement.classList.toggle('dungeon', DUNGEON);
 
@@ -610,7 +612,7 @@ const BGM = (() => {
   };
 })();
 window.__bgm = BGM;
-BGM.play(SHRINE ? 'shrine_explore' : DUNGEON ? 'explore' : CASINO ? 'casino' : CYBER ? 'lobby' : STUDIO ? 'studio' : ARENA ? 'battle' : 'city');
+BGM.play(SHRINE ? 'shrine_explore' : DUNGEON ? 'explore' : CASINO ? 'casino' : CYBER ? 'lobby' : STUDIO ? 'studio' : ARENA || SQ ? 'battle' : 'city');
 SFX.preload(['ui_tap', 'ui_open', 'ui_notify', 'ui_coin', 'ui_clear', 'step_snow', 'step_stone', 'shino_slash', 'shino_skill1', 'shino_wall', 'shino_step', 'shino_charge', 'shino_awaken', 'karen_snap', 'karen_note', 'karen_star', 'karen_step', 'karen_clone', 'karen_boom', 'karen_arpeggio', 'karen_awaken', 'karen_finale', 'hit_enemy', 'hurt_player', 'golem_step', 'golem_punch', 'golem_slam', 'golem_die', 'boss_roar', 'ice_spikes', 'wisp_cast', 'wisp_bolt', 'wisp_die', 'gate', 'chest', 'heal', 'portal']);
 // しののボイス（技名の掛け声）。音量はファイルごとにそろえ、頭の無音を少し飛ばす
 const VOICE = {
@@ -671,7 +673,7 @@ function sfxAct(A, name) {
   const k = isK(A), n = { s1: k ? 'karen_step' : null, s3: k ? 'karen_arpeggio' : 'shino_step', charge: k ? null : 'shino_charge' }[name];
   if (n) sfxAt(n, A.pos, A === player ? .9 : .6);
 }
-const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino' : CYBER ? 'cyber' : STUDIO ? 'studio' : ARENA ? (A_CODE ? 'arena:' + A_CODE : 'arena') : 'noelberg';      // 同じ場所の人だけ表示する
+const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino' : CYBER ? 'cyber' : STUDIO ? 'studio' : ARENA ? (A_CODE ? 'arena:' + A_CODE : 'arena') : SQ ? null : 'noelberg';      // 同じ場所の人だけ表示する
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
 const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm', miko: './_miko/miko_lite.vrm', rikinii: './rikinii_lite.vrm' };
@@ -3203,7 +3205,7 @@ if (!STN2) {
       netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
     { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
     { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
-    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261206164214', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261208173005', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
   ];
   function stPhoto() {
     const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
@@ -4481,7 +4483,7 @@ if (STN2) {
       if (e.k === 'open' && v > .5) SFX.play('station_door_open', .7);
       if (e.k === 'melody' && v > 0) SFX.play(melodyOf(), .75 * v);
       if (e.k === 'close' && v > 0) { if (v > .5) SFX.play('station_door_close', .7); announce('1番線、ドアが閉まります。ご注意ください', 3500); }
-      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261206164214', 'ノエルベルク中央駅', 'セクター07駅'); } }
+      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261208173005', 'ノエルベルク中央駅', 'セクター07駅'); } }
     }
     prevNow = now;
     // 乗車中
@@ -4513,7 +4515,7 @@ if (STN2) {
   // 手元（localhost）でサーバーが使えないときだけ、この端末の中だけのテスト用パスになる。
   const PASS = { until: 0, base: 0, perf: 0, price: 500, hours: 24, sale: true, mode: '', busy: false, open: false, ask: false, msg: '', el: null, loadT: 0 };
   const PASS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261206164214', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
+  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261208173005', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
   const passNow = () => PASS.base ? PASS.base + (performance.now() - PASS.perf) : Date.now();
   const passLeft = () => Math.max(0, PASS.until - passNow());
   const passHms = ms => { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}`; };
@@ -4725,6 +4727,7 @@ loadPartner(loader, gltf => {
   else if (CYBER) setTimeout(() => { $('loading').classList.add('hide'); yIntro(); }, 400);
   else if (STUDIO) setTimeout(() => { $('loading').classList.add('hide'); zIntro(); }, 400);
   else if (ARENA) setTimeout(() => { $('loading').classList.add('hide'); aIntro(); }, 400);
+  else if (SQ) setTimeout(() => { $('loading').classList.add('hide'); sqIntro(); }, 400);
   else setTimeout(() => { $('loading').classList.add('hide'); $('title').classList.add('on'); setTimeout(() => $('title').classList.remove('on'), 3200); setTimeout(() => say('ここがノエルベルク……。雪、きれいやね。ちょっと歩こっか。'), 3800); setTimeout(() => tTownStart(false), 4600); setTimeout(() => { if (!tutS && !speech && talking <= 0 && !shopOpen) say('うしろに訓練場があるけん、技の練習も、ほかの人との手合わせもできるよ。'); }, 9500); }, 400);
 }, e => { if (e.total) { const p = Math.round(e.loaded / e.total * 100); $('pbar').style.width = p + '%'; $('lmsg').textContent = `LOADING … ${p}%`; } },
 err => { console.error(err); $('lmsg').textContent = 'LOAD ERROR: ' + err.message; });
@@ -4906,7 +4909,7 @@ addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 let camYaw = 0, camPitch = .28, camDist = 4.2;
 // セクター07から聖夜号で帰ってきた時は、ノエルベルク中央駅の 1番線から
-if (!DUNGEON && !CASINO && !CYBER && !STUDIO && !ARENA && new URLSearchParams(location.search).get('from') === 'cyber') { if (STN2) { player.pos.set(-3.5, s2y(1), S2C.plat.z0 - .9); S2.fl = 1; player.yaw = 0; camYaw = Math.PI; } else { player.pos.set(0, 0, -94.6); player.yaw = 0; camYaw = Math.PI; } }
+if (!DUNGEON && !CASINO && !CYBER && !STUDIO && !ARENA && !SQ && new URLSearchParams(location.search).get('from') === 'cyber') { if (STN2) { player.pos.set(-3.5, s2y(1), S2C.plat.z0 - .9); S2.fl = 1; player.yaw = 0; camYaw = Math.PI; } else { player.pos.set(0, 0, -94.6); player.yaw = 0; camYaw = Math.PI; } }
 let drag = null;
 const stage = $('stage');
 stage.addEventListener('pointerdown', e => {
@@ -4937,7 +4940,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261206164214');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261208173005');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -4950,6 +4953,7 @@ function inside(x, z, skip) {
   if (CYBER) return yInside(x, z, skip);
   if (STUDIO) return zInside(x, z, skip);
   if (ARENA) return aInside(x, z, skip);
+  if (SQ) return sqInside(x, z, skip);
   if (STN2) { const r2 = s2Inside(x, z, skip); if (r2 !== null) return r2; }
   if (z > TRAIN.z1 || z < STN.pz) return false;
   if (z > Z_START) { if (Math.abs(x) > (z < TRAIN.z0 ? STREET_HALF - .35 : TRAIN.x)) return false; }   // 訓練場
@@ -4999,7 +5003,7 @@ function updatePlayer(dt) {
   const c = Math.cos(player.phase);
   if (player.walkW > .4 && Math.sign(c) !== Math.sign(lastC)) {
     const foot = vrm.humanoid.getRawBoneNode(c > 0 ? 'rightFoot' : 'leftFoot').getWorldPosition(new THREE.Vector3());
-    stepFX(foot, player.yaw, player.runW > .5); SFX.play(DUNGEON || CASINO || CYBER || STUDIO || ARENA ? 'step_stone' : 'step_snow', player.runW > .5 ? .42 : .3, rand(.9, 1.1));
+    stepFX(foot, player.yaw, player.runW > .5); SFX.play(DUNGEON || CASINO || CYBER || STUDIO || ARENA || SQ ? 'step_stone' : 'step_snow', player.runW > .5 ? .42 : .3, rand(.9, 1.1));
   }
   lastC = c;
   vrm.scene.position.set(player.pos.x, player.pos.y + footY + (player.hopY || 0), player.pos.z);
@@ -5074,6 +5078,7 @@ function drawMap() {
   if (CYBER) return drawCyberMap();
   if (STUDIO) return drawStudioMap();
   if (ARENA) return drawArenaMap();
+  if (SQ) return sqDrawMap();
   const W = mapc.width, S = 6.5;    // 1m = 6.5px
   mg.clearRect(0, 0, W, W);
   mg.save(); mg.translate(W / 2, W / 2); mg.rotate(camYaw); mg.translate(-player.pos.x * S, -player.pos.z * S);
@@ -5183,7 +5188,7 @@ function showTitle(sm, b, sp) {
   $('title').classList.add('on'); clearTimeout(titleT); titleT = setTimeout(() => $('title').classList.remove('on'), 3200);
 }
 function updateArea() {
-  if (DUNGEON || CASINO || CYBER || STUDIO || ARENA) return;
+  if (DUNGEON || CASINO || CYBER || STUDIO || ARENA || SQ) return;
   const inS = player.pos.z < -61.5 && Math.abs(player.pos.x) < (STN2 ? 20 : 14);
   if (inS !== inStationNow) {
     inStationNow = inS; inPlazaNow = false; $('areaName').textContent = inS ? 'ノエルベルク中央駅' : 'ノエルベルク';
@@ -5247,6 +5252,7 @@ const peerName = p => (typeof p.name === 'string' && p.name.trim()) ? p.name.tri
 const presSk = pr => typeof pr.sk === 'string' ? pr.sk : typeof pr.x?.sk === 'string' ? pr.x.sk : '';      // 他人のスキン
 function getVrmBuf(ch, sk) { return getModelBuf(skinKey(chOf(ch), sk)); }
 function syncRemotes() {
+  if (SQ) return;            // チーム戦（試作）：ほかの人は出さない（CPU だけ）
   if (DUNGEON && !DPARTY) return;            // ひとりのダンジョンでは、ほかの人を出さない
   if (!vrm) return;            // 自分のモデルを読み終えてから
   const seen = new Set();
@@ -5292,12 +5298,12 @@ function makeRemote(p) {
 }
 function applyPresence(r, p) {
   const [x, z, yaw, sp] = p.presence.st;
-  const X = num(x, -660, 460), Z = num(z, -130, 30), Y = num(yaw, -100, 100), S = num(sp, 0, 8);
+  const X = num(x, -900, 460), Z = num(z, -130, 30), Y = num(yaw, -100, 100), S = num(sp, 0, 8);
   if (X === null || Z === null) return;
   const first = !r.tgt;
   if (first || r.tgt.x !== X || r.tgt.z !== Z || r.tgt.speed !== (S ?? 0)) r.tgtAt = performance.now();
   r.tgt = { x: X, z: Z, yaw: Y ?? 0, speed: S ?? 0 };
-  if (first || (ARENA && Math.hypot(r.pos.x - X, r.pos.z - Z) > 6)) { r.pos.set(X, 0, Z); r.yaw = r.tgt.yaw; }
+  if (first || ((ARENA || SQ) && Math.hypot(r.pos.x - X, r.pos.z - Z) > 6)) { r.pos.set(X, 0, Z); r.yaw = r.tgt.yaw; }
   r.ty = STN2 && typeof p.presence.x?.y === 'number' && isFinite(p.presence.x.y) ? THREE.MathUtils.clamp(p.presence.x.y, -5, 8) : 0;
   r.name = peerName(p); r.nameEl.textContent = r.name;
   applyPv(r, p.presence.pv);
@@ -5367,7 +5373,7 @@ function netTick(dt, t) {
     r.lastC = c;
     if (r.act) actTick(dt, r);
     r.awakenT = Math.max(0, r.awakenT - dt);
-    r.claws ||= makeClaws(); updateClaws((ARENA || r.pos.z > TRAIN.z0 - .4 || !!r.act) && r.ch === 'shino', r.claws, r.vrm);
+    r.claws ||= makeClaws(); updateClaws((ARENA || SQ || r.pos.z > TRAIN.z0 - .4 || !!r.act) && r.ch === 'shino', r.claws, r.vrm);
     if (!r.aura) { r.aura = new THREE.Sprite(aura.material.clone()); r.aura.material.color.setRGB(...(r.ch === 'karen' ? [2.6, 1.3, .6] : r.ch === 'fortuna' ? [2.2, 1.5, 2.4] : r.ch === 'lucian' ? [2.4, 1.8, .8] : r.ch === 'rikinii' ? [2.3, .6, 2.6] : [1.2, 2, 2.6])); r.aura.scale.copy(aura.scale); scene.add(r.aura); }
     r.aura.material.opacity = damp(r.aura.material.opacity, r.awakenT > 0 ? .3 + Math.sin(t * 6) * .06 : r.charged ? .16 : 0, 5, dt);
     r.aura.position.set(r.pos.x, r.pos.y + 1.1, r.pos.z); r.aura.visible = r.aura.material.opacity > .01;
@@ -5581,7 +5587,7 @@ function makeGolem(o = {}) {
   }).catch(e => console.warn('golem', e));
   return d;
 }
-const golem = DUNGEON || CASINO || CYBER || STUDIO || ARENA ? null : makeGolem();
+const golem = DUNGEON || CASINO || CYBER || STUDIO || ARENA || SQ ? null : makeGolem();
 // 骨を「モデルの向き」を基準に回す：x=前後に倒す（＋で前／下を向いた手足は後ろへ）、y=ひねり、z=左右
 function golemPose(d, R) {
   for (const n in d.bones) {
@@ -5971,7 +5977,7 @@ function showSkillName(text, enh, tag = '強化') {
   if (enh) { const s = document.createElement('span'); s.textContent = tag; e.appendChild(s); }
   e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(skillNameT); skillNameT = setTimeout(() => e.classList.remove('on'), 1600);
 }
-const canAct = () => !(STN2 && s2NoFight()) && CB.on && vrm && !shopOpen && talking <= 0 && PV.hp > 0 && PV.freezeT <= 0 && !(ARENA && aLock());
+const canAct = () => !(STN2 && s2NoFight()) && CB.on && vrm && !shopOpen && talking <= 0 && PV.hp > 0 && PV.freezeT <= 0 && !(ARENA && aLock()) && !(SQ && sqLock());
 function startAct(name, extra = {}) {
   player.act = { name, t: 0, hitDone: false, ...extra }; player.lastAct = name;
   myAct = { k: name, n: (myAct.n || 0) + 1, y: Math.round(Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw)) * 100) / 100, e: extra.enh ? 1 : 0 };
@@ -6152,7 +6158,7 @@ function foeAhead(A) {
   if (A === player) { for (const r of remotes.values()) if (r.vrm && r.pvH > 0 && near(r.pos)) return true; return false; }
   return PV.hp > 0 && near(player.pos);
 }
-const inArena = (x, z) => DUNGEON || (ARENA ? aFight() : false) || (!ARENA && z > TRAIN.z0 + .1 && z < TRAIN.z1 && Math.abs(x) < TRAIN.x);   // ダンジョンの中はどこでも戦える
+const inArena = (x, z) => DUNGEON || (ARENA ? aFight() : SQ ? sqFight() : false) || (!ARENA && !SQ && z > TRAIN.z0 + .1 && z < TRAIN.z1 && Math.abs(x) < TRAIN.x);   // ダンジョンの中はどこでも戦える
 const guardedBy = (who, q) => walls.some(w => w.owner === who && w.t < w.life && w.panels.some(p => Math.hypot(p.position.x - q.x, p.position.z - q.z) < 3.2));
 const pvDmg = (base, aw, guarded) => Math.round(base * (aw === true ? 1.3 : aw || 1) * (guarded ? .6 : 1));
 function pvp(A, test, base, opt = {}) {
@@ -6167,13 +6173,15 @@ function pvp(A, test, base, opt = {}) {
     if (opt.set) { if (opt.set.has(c)) continue; opt.set.add(c); }
     kCloneHurt(c, A); hitN++;
   }
+  if (SQ && A !== player) return sqPvp(A, test, base, opt, aw, hitN);
   if (A === player) {
     for (const r of remotes.values()) {
+      if (SQ && r.sqTeam === 0) continue;
       if (!r.vrm || !(r.pvH > 0) || (r.pvF & 2) || !inArena(r.pos.x, r.pos.z) || !test(r.pos)) continue;
       if (opt.set) { if (opt.set.has(r)) continue; opt.set.add(r); }
-      const n = Math.round(pvDmg(base, aw, guardedBy(r, r.pos)) * pvpMul(PARTNER) * ((r.defT || 0) > performance.now() ? 1.1 : 1));
+      const n = Math.round(pvDmg(base, aw, guardedBy(r, r.pos)) * pvpMul(PARTNER) * (SQ ? SQS.atk : 1) * ((r.defT || 0) > performance.now() ? 1.1 : 1));
       if (opt.def) r.defT = performance.now() + (opt.defT || 3) * 1000;
-      hurtFx(r.pos, n, opt, opt.crit ? 'crit' : opt.kc ? 'kc' : 'ice'); r.hitByMeAt = performance.now(); hitN++; if (r.bot) aBotHurt(r, n, opt);
+      hurtFx(r.pos, n, opt, opt.crit ? 'crit' : opt.kc ? 'kc' : 'ice'); r.hitByMeAt = performance.now(); hitN++; if (r.bot) aBotHurt(r, n, opt); if (r.sq) sqHurtByMe(r, n, opt);
       if (aw === 1) CB.gauge = Math.min(CB.GAUGE_MAX, CB.gauge + n);
     }
     return hitN;
@@ -6199,6 +6207,7 @@ function hurtMe(A, n, opt) {
   if (MB.guardT > 0) n = Math.round(n * MIKO.kekkai.cut);      // ミコの月見結界の中
   if (opt.def) PV.defT = Math.max(PV.defT, opt.defT || 3);
   if (opt.conf) PV.confT = Math.max(PV.confT, opt.conf);
+  if (SQ) n = sqAbsorb(n);
   PV.hp = Math.max(0, PV.hp - n); PV.calmT = 5;
   hurtFx(player.pos, n, opt, 'me');
   const h = $('hurt'); h.classList.remove('on'); void h.offsetWidth; h.classList.add('on');
@@ -6220,7 +6229,7 @@ function applyPv(r, pv) {
   if (!Array.isArray(pv) || pv.length < 3) return;
   const h = num(pv[0], 0, PV.MAX), k = num(pv[1], 0, 1e6), f = num(pv[2], 0, 3);
   if (h === null || k === null) return;
-  if (!ARENA && r.pvK !== null && k > r.pvK) {
+  if (!ARENA && !SQ && r.pvK !== null && k > r.pvK) {
     const mine = performance.now() - (r.hitByMeAt || 0) < 5000;
     if (mine) { PV.wins++; netToast(`${r.name} さんを倒しました！`); showSkillName('撃破！'); say(pick(['……勝った。', 'ふう……うちの勝ちやね。', 'ごめんね、手加減できんかった。'])); }
     else netToast(`${r.name} さんが倒れました`);
@@ -6251,7 +6260,7 @@ function pvTick(dt) {
       groundRing(P, 2, .6); burst(new THREE.Vector3(P.x, 1, P.z), 14, 2, 2.5);
     }
   } else if (!arena) PV.hp = Math.min(PV.MAX, PV.hp + 800 * dt);      // 訓練場の外ではすぐ回復
-  else if (PV.calmT <= 0 && !ARENA) PV.hp = Math.min(PV.MAX, PV.hp + 40 * dt);  // しばらく当たらなければ少しずつ回復
+  else if (PV.calmT <= 0 && !ARENA && !SQ) PV.hp = Math.min(PV.MAX, PV.hp + 40 * dt);  // しばらく当たらなければ少しずつ回復
   myBlock.visible = PV.freezeT > 0; if (myBlock.visible) myBlock.position.set(P.x, .95, P.z);
   // 復帰直後の無敵は、しのを点滅させる
   vrm.scene.visible = !(PV.invT > 0 && Math.sin(PV.invT * 30) > .3);
@@ -7688,7 +7697,7 @@ function mHeal(n, from) {
   if (got > 0) { dmgText(new THREE.Vector3(player.pos.x, 1.9, player.pos.z), '+' + got, 'heal'); mqHeal(got); }
 }
 // 対戦の場（闘技場・訓練場）では、ほかのミコの回復・強化は受けない（相手を回復させないため）。街とダンジョンでは仲間にも届く
-const mPvpZone = () => (typeof ARENA !== 'undefined' && ARENA) || (!DUNGEON && inArena(player.pos.x, player.pos.z));
+const mPvpZone = () => (typeof ARENA !== 'undefined' && ARENA) || (typeof SQ !== 'undefined' && SQ) || (!DUNGEON && inArena(player.pos.x, player.pos.z));
 const mAlly = A => A === player || !mPvpZone();
 const mNear = (A, r) => mAlly(A) && Math.hypot(player.pos.x - A.pos.x, player.pos.z - A.pos.z) < r;
 // 音（WebAudio で作る。鈴・お札・灯籠）
@@ -9342,6 +9351,7 @@ function kFrame(dt, t) {
   if (CYBER) yFrame(dt, t);
   if (STUDIO) zFrame(dt, t);
   if (ARENA) aFrame(dt, t);
+  if (SQ) sqFrame(dt, t);
   for (const m of confetti) if (m.visible) {
     const u = m.userData; u.life += dt; u.v.y -= 5 * dt; u.v.multiplyScalar(1 - dt * 1.6); m.position.addScaledVector(u.v, dt);
     m.rotation.x += u.w.x * dt; m.rotation.y += u.w.y * dt; m.rotation.z += u.w.z * dt;
@@ -9364,7 +9374,7 @@ function kFrame(dt, t) {
 const TUT_KEY = 'tut_town1';
 let tutS = null;
 function tTownStart(force) {
-  if (DUNGEON || CASINO || CYBER || STUDIO || ARENA || tutS) return;
+  if (DUNGEON || CASINO || CYBER || STUDIO || ARENA || SQ || tutS) return;
   let seen = null; try { seen = localStorage.getItem(TUT_KEY); } catch (e) {}
   if (seen && !force) return;
   const T = tutS = { dist: 0, last: player.pos.clone(), yawAcc: 0, lastYaw: camYaw, runT: 0, atk: 0, sk: 0, actN: myAct.n || 0, talked: false };
@@ -9399,7 +9409,7 @@ function tTutTick(dt) {
   if ((myAct.n || 0) !== T.actN) { T.actN = myAct.n || 0; if (/^atk/.test(myAct.k)) T.atk++; else if (/^s[123]$/.test(myAct.k)) T.sk++; }
   if (talking > 0 || shopOpen) T.talked = true;
 }
-if (!DUNGEON && !CASINO && !CYBER && !STUDIO && !ARENA) $('tutBtn').addEventListener('click', () => tTownStart(true)); else $('tutBtn').style.display = 'none';
+if (!DUNGEON && !CASINO && !CYBER && !STUDIO && !ARENA && !SQ) $('tutBtn').addEventListener('click', () => tTownStart(true)); else $('tutBtn').style.display = 'none';
 
 /* ---------- 毎フレーム ---------- */
 let wasCombat = false;
@@ -9407,7 +9417,7 @@ function combatTick(dt, t) {
   const P = player.pos;
   CB.on = true;                                   // 技は街のどこでも使える
   document.body.classList.toggle('combat', !shopOpen);
-  const inTrain = !DUNGEON && !CYBER && !ARENA && P.z > TRAIN.z0 - .4;   // セクター07の駅は訓練場と同じ z にあるので除く
+  const inTrain = !DUNGEON && !CYBER && !ARENA && !SQ && P.z > TRAIN.z0 - .4;   // セクター07の駅は訓練場と同じ z にあるので除く
   if (inTrain !== wasCombat) {
     wasCombat = inTrain;
     if (inTrain && !combatTick.seen) { combatTick.seen = true; showTitle('ARCRAVE UNIT 09', '第9隊 訓練場', '── 中では、ほかのプレイヤーと対戦できます ──'); setTimeout(() => say('訓練場……。ここでは、ほかのしのとも手合わせできるけん。'), 900); }
@@ -9431,7 +9441,7 @@ function combatTick(dt, t) {
   aura.material.opacity = damp(aura.material.opacity, CB.awakenT > 0 ? .3 + Math.sin(t * 6) * .06 : CB.charged ? .16 : 0, 5, dt);
   aura.position.set(P.x, 1.1, P.z);
   if (CB.awakenT > 0 && PARTNER === 'shino' && Math.random() < dt * 14) { const s = shards[shardIdx++ % SH]; s.visible = true; s.position.set(P.x + rand(-.6, .6), rand(.1, .6), P.z + rand(-.6, .6)); s.scale.setScalar(rand(.6, 1.1)); s.userData.v.set(rand(-.3, .3), rand(1.2, 2.2), rand(-.3, .3)); s.userData.life = 0; s.userData.max = rand(.8, 1.2); }
-  updateClaws((DUNGEON || ARENA || (!CYBER && P.z > TRAIN.z0 - .4) || !!player.act) && PARTNER === 'shino');
+  updateClaws((DUNGEON || ARENA || SQ || (!CYBER && P.z > TRAIN.z0 - .4) || !!player.act) && PARTNER === 'shino');
   // 人形
   for (const d of dummies) {
     if (d.golem) { golemTick(d, dt, t); continue; }
@@ -10146,7 +10156,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261206164214', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208173005', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -10415,7 +10425,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261206164214', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208173005', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -10504,7 +10514,7 @@ function twInit() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, .9, 2.4), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'select.html?v=20261206164214', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'select.html?v=20261208173005', 350); } });
   DG.spring = { material: { opacity: 0 } };          // 泉はない（dTick が触るので形だけ）
   dCorridor(-18, -10);
   const [x0, x1, z0, z1] = TW_ROOM;
@@ -10586,7 +10596,7 @@ function twClear() {
   const nx = TW.n < TOWER_FLOORS ? TW.n + 1 : null;
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.1, 2.4), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .05, -30); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -30, r: 1.8, label: nx ? `${nx}階へ登る` : '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = nx ? twUrl(nx) : 'select.html?v=20261206164214', 350); } });
+  interactables.push({ x: DX, z: -30, r: 1.8, label: nx ? `${nx}階へ登る` : '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = nx ? twUrl(nx) : 'select.html?v=20261208173005', 350); } });
   setTimeout(() => twResult(true, r, fmt(sec)), 3000);
 }
 const twUrl = n => `walk.html?area=tower&ch=${TW.ch}&f=${n}`;
@@ -10606,7 +10616,7 @@ function twResult(win, r, time) {
   box.querySelector('dl').innerHTML = `<dt>タイム</dt><dd>${win ? time : '──'}</dd><dt>最高記録</dt><dd>${best} / ${TOWER_FLOORS}階</dd>`
     + `<dt>報酬</dt><dd>${win && r.xp ? `マスタリー +${r.xp}` : win ? 'なし（クリアずみの階）' : 'なし'}</dd>${r && r.title ? `<dt>称号</dt><dd>${r.title}</dd>` : ''}`;
   const nx = win && TW.n < TOWER_FLOORS ? TW.n + 1 : null;
-  box.querySelector('.btns').innerHTML = `<a href="select.html?v=20261206164214">キャラ選択へ</a>`
+  box.querySelector('.btns').innerHTML = `<a href="select.html?v=20261208173005">キャラ選択へ</a>`
     + (nx ? `<a href="${twUrl(nx)}">${nx}階へ</a>` : '') + `<a href="${twUrl(TW.n)}">${win ? 'この階をもう一度' : 'もう一度'}</a>`
     + (win ? '<button type="button" id="dresClose">ここに残る</button>' : '');
   const c = $('dresClose'); if (c) c.onclick = () => box.classList.remove('on');
@@ -10692,7 +10702,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261206164214';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261208173005';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -10886,7 +10896,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261206164214', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208173005', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -11298,7 +11308,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261206164214', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208173005', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -11638,7 +11648,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261206164214', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208173005', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -13005,7 +13015,7 @@ function zCyberDoor() {
     g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = '700 34px "Zen Kaku Gothic New", sans-serif'; g.fillText('リキ兄の配信スタジオ ── ON AIR', w / 2, 206); });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: sg, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false })); sm.position.set(FX - .1, 4.35, DZ); sm.rotation.y = -Math.PI / 2; root.add(sm);
   const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(3, .4, .4), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); lamp.scale.setScalar(.9); lamp.position.set(FX - .2, 3.35, DZ); root.add(lamp);
-  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261206164214', 'セクター07', 'RIKINII STUDIO'), 1500); } });
+  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261208173005', 'セクター07', 'RIKINII STUDIO'), 1500); } });
   if (new URLSearchParams(location.search).get('from') === 'studio') { player.pos.set(YX + 4.2, 0, DZ); player.yaw = -Math.PI / 2; camYaw = Math.PI / 2; }   // 扉を背にして、通りのほうを向く
 }
 if (CYBER) zCyberDoor();
@@ -13365,7 +13375,8 @@ function aWaitInit() {
   w.innerHTML = `<div class="hd"><span>対戦メニュー</span><button id="aWClose" aria-label="閉じる">×</button></div>
     <div class="sec"><b>CPU と戦う</b><div class="chips" id="aWCh"></div>
       <div class="lv">${[1, 2, 3].map(lv => `<button data-lv="${lv}">${A_LV[lv].name}<span id="aWRec${lv}"></span></button>`).join('')}</div></div>
-    <div class="sec" id="aWFr"></div>`;
+    <div class="sec" id="aWFr"></div>
+    <div class="sec"><b>チーム戦（試作）</b><div class="row"><button class="sub" onclick="location.href='walk.html?area=rounds&v=20261208173005'">3対3 ラウンド</button><button class="sub" onclick="location.href='walk.html?area=royale&v=20261208173005'">バトロワ</button></div><small>味方 CPU 2人といっしょに、CPU のチームと戦います</small></div>`;
   document.body.appendChild(w);
   const ob = document.createElement('button'); ob.id = 'aWOpen'; ob.textContent = '対戦メニュー'; document.body.appendChild(ob);
   for (const e of [w, ob]) { e.addEventListener('pointerdown', ev => ev.stopPropagation()); e.addEventListener('keydown', ev => ev.stopPropagation()); }
@@ -13384,7 +13395,7 @@ function aWaitInit() {
     fr.innerHTML = `<b>友達と対戦（合言葉の部屋）</b><div class="row"><span class="code">${A_CODE}</span><button class="sub" id="aWCopy">コピー</button></div>
       <small>この合言葉を相手に伝えてね。同じ合言葉を入れた人とだけ戦えます</small><div class="row"><button class="sub" id="aWPub">合言葉の部屋を出る</button></div>`;
     $('aWCopy').addEventListener('click', () => { SFX.play('ui_tap', .7); navigator.clipboard?.writeText(A_CODE).then(() => netToast('合言葉をコピーしました', 1600), () => netToast(A_CODE, 2000)); });
-    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261206164214', '合言葉の部屋', 'ARCRAVE ARENA'); });
+    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261208173005', '合言葉の部屋', 'ARCRAVE ARENA'); });
   } else {
     fr.innerHTML = `<b>友達と対戦（合言葉）</b><div class="row"><button id="aWMake">合言葉を作る</button><input id="aWCode" placeholder="合言葉を入れる" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sub" id="aWJoin">入る</button></div>
       <small>同じ合言葉の人とだけ戦えます。ロビーの「フレンド」からも決闘を申し込めます</small>`;
@@ -13711,14 +13722,649 @@ function aTownGate() {
   const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(2.4, 1.3, .5), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); f.scale.setScalar(1.6); f.position.set(0, 4.6, -.4); root.add(f);
   interactables.push({ x: GX, z: TRAIN.z1 - .9, r: 1.8, label: '闘技場へ行く', act() {
     faceTo(GX, GZ + 1, 1.8); talking = 3; say(arL('gate'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 });
-    setTimeout(() => aDoor('walk.html?area=arena&v=20261206164214', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
+    setTimeout(() => aDoor('walk.html?area=arena&v=20261208173005', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
   } });
   if (new URLSearchParams(location.search).get('from') === 'arena') { player.pos.set(GX, 0, TRAIN.z1 - 2.2); player.yaw = Math.PI; camYaw = 0; }
 }
-if (!DUNGEON && !CASINO && !CYBER && !STUDIO && !ARENA) aTownGate();
+if (!DUNGEON && !CASINO && !CYBER && !STUDIO && !ARENA && !SQ) aTownGate();
 if (ARENA) aInit();
 if (ARENA) window.__arena = { AD, rec: aRec, cpu: aCpuRec, botStart: aBotStart, botEnd: aBotEnd, bot: () => AD.bot && { hp: AD.bot.hp, ko: AD.bot.ko, x: AD.bot.x, z: AD.bot.z, mode: AD.bot.mode, act: AD.bot.act.k, ch: AD.bot.ch }, opp: () => AD.opp && { name: AD.opp.name, pvK: AD.opp.pvK, pvH: AD.opp.pvH, tok: AD.opp.aTok } };      // テスト用
 
+/* =====================================================================
+   【試作】チーム戦（CPU 相手）：walk.html?area=rounds（3対3 ラウンド制）／walk.html?area=royale（バトロワ 3人×4チーム）
+   ・自分のチーム＝自分＋味方 CPU 2人。相手はすべて CPU（あとで味方の枠にプレイヤーを入れる予定）
+   ・CPU は闘技場の CPU と同じく「にせのプレイヤー」（remotes の1人）。技はほかのプレイヤーと同じ処理で出る
+   ・当たり判定は pvp() の中：自分の技 → 敵チームの CPU／CPU の技 → ちがうチームの CPU と自分
+   ・HP の上にシールド（先に減る）。バトロワは倒れても仲間が近くで3秒いると起きられる（20秒で脱落）
+   tools/_miko_patch/apply_squad.py が walk.html に入れる
+   ===================================================================== */
+const SQX = -800, SQZ = -50;                       // マップの中心（街からは遠く離れた場所）
+const SQ_EN = { rounds: '3v3 ROUNDS', royale: 'ARCRAVE ROYALE' };
+const SQ_SH_MAX = 200;                             // シールドの上限
+const SQ_TEAM_COL = ['#5affb0', '#ff5a6a', '#ffb84a', '#b88aff'];
+const SQ_TEAM_NAME = ['あなたのチーム', 'チーム・クリムゾン', 'チーム・アンバー', 'チーム・ヴァイオレット'];
+const SQS = { mode: SQ_MODE, phase: 'init', t: 0, bots: [], kills: 0, feed: [], sh: 0, atk: 1, steal: 0, gaugeUp: 0, shUp: 0, allyAtk: 1,
+  round: 0, score: [0, 0], roundT: 0, zone: null, crates: [], meDown: false, meOut: false, bleed: 0, rev: 0, revWho: null, rank: 0, out: [], half: 0, built: false, lv: 2 };
+const sqFight = () => SQS.phase === 'fight';
+const sqLock = () => SQS.phase !== 'fight' && SQS.phase !== 'over';
+const sqCh = () => A_CH.map(c => c[0]);
+const sqName = ch => (A_CH.find(c => c[0] === ch) || [, ch])[1];
+const sqLocal = (x, z) => [x - SQX, z - SQZ];
+
+/* ---------- マップ ---------- */
+function sqGround(w, d, col1, col2) {
+  const tex = canvasTex(512, 512, (c, n) => {
+    c.fillStyle = col1; c.fillRect(0, 0, n, n);
+    c.strokeStyle = col2; c.lineWidth = 3; for (let i = 0; i <= n; i += 64) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, n); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(n, i); c.stroke(); }
+    for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; c.fillRect(Math.random() * n, Math.random() * n, 2, 2); }
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(w / 8, d / 8);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: .85, metalness: .1 }));
+  m.rotation.x = -Math.PI / 2; m.position.set(SQX, .01, SQZ); m.receiveShadow = true; scene.add(m);
+}
+function sqRail(w, d, col) {             // ふちの光る柵（見た目だけ。歩ける範囲は sqInside）
+  const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2), toneMapped: false });
+  for (const [x, z, sx, sz] of [[0, -d / 2, w, .12], [0, d / 2, w, .12], [-w / 2, 0, .12, d], [w / 2, 0, .12, d]]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(sx, .5, sz), mat); b.position.set(SQX + x, .25, SQZ + z); scene.add(b);
+  }
+}
+const sqMats = {};
+function sqMat(col, emi = 0) { const k = col + ':' + emi; return sqMats[k] ||= new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: emi, roughness: .6, metalness: .2 }); }
+function sqBlock(x, z, w, h, d, col, emi = .05) {      // 箱（当たりは円をいくつか並べる）
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), sqMat(col, emi)); m.position.set(SQX + x, h / 2, SQZ + z); m.castShadow = m.receiveShadow = true; scene.add(m);
+  const r = Math.min(w, d) / 2, long = Math.max(w, d), n = Math.max(1, Math.round(long / Math.min(w, d)));
+  for (let i = 0; i < n; i++) { const k = n === 1 ? 0 : (i / (n - 1) - .5) * (long - Math.min(w, d)); colliders.push(w >= d ? { x: SQX + x + k, z: SQZ + z, r: r + .15 } : { x: SQX + x, z: SQZ + z + k, r: r + .15 }); }
+  return m;
+}
+function sqTower(x, z, r, h, col, win) {      // 円い塔（窓の光つき）
+  const tex = win ? canvasTex(128, 256, (c, w, hh) => { c.fillStyle = '#10142a'; c.fillRect(0, 0, w, hh); for (let y = 8; y < hh; y += 18) for (let xx = 6; xx < w; xx += 16) if (Math.random() < .55) { c.fillStyle = win; c.globalAlpha = .5 + Math.random() * .5; c.fillRect(xx, y, 9, 10); } }) : null;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.05, h, 20), tex ? new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .8, roughness: .7 }) : sqMat(col, .05));
+  m.position.set(SQX + x, h / 2, SQZ + z); m.castShadow = true; scene.add(m); colliders.push({ x: SQX + x, z: SQZ + z, r: r + .2 });
+  const cap = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, .12, 8, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(2.2), toneMapped: false }));
+  cap.rotation.x = Math.PI / 2; cap.position.set(SQX + x, h, SQZ + z); scene.add(cap);
+}
+function sqTree(x, z, s = 1) {
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(.16 * s, .22 * s, 1.4 * s, 6), sqMat(0x4a3424)); t.position.set(SQX + x, .7 * s, SQZ + z); scene.add(t);
+  for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry((1.3 - i * .3) * s, 1.6 * s, 7), sqMat(0x1f6a44, .08)); c.position.set(SQX + x, (1.6 + i * .8) * s, SQZ + z); c.castShadow = true; scene.add(c); }
+  colliders.push({ x: SQX + x, z: SQZ + z, r: .45 * s });
+}
+function sqLight(x, z, col, k = 8) { const l = new THREE.PointLight(col, k, 26, 1.4); l.position.set(SQX + x, 6, SQZ + z); scene.add(l); }
+function sqCrate(x, z) {      // 物資の箱（近づくと開く）
+  const g = new THREE.Group(); g.position.set(SQX + x, 0, SQZ + z); scene.add(g);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(.8, .55, .6), sqMat(0x2a3452, .1)); b.position.y = .28; g.add(b);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(.84, .1, .64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x6af0ff).multiplyScalar(1.8), toneMapped: false })); lid.position.y = .6; g.add(lid);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: 0x6af0ff, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.y = .8; s.scale.setScalar(1.6); g.add(s);
+  const c = { x: SQX + x, z: SQZ + z, g, lid, s, open: false }; SQS.crates.push(c); return c;
+}
+// 3対3：横 40m × 縦 28m の広場。ふたつの陣地の間に遮蔽物
+function sqBuildRounds() {
+  SQS.half = [20, 14];
+  sqGround(40, 28, '#141a30', 'rgba(90,140,255,.22)'); sqRail(40, 28, 0x4a8aff);
+  for (const s of [-1, 1]) {
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(3.2, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(s > 0 ? 0x5affb0 : 0xff5a6a).multiplyScalar(.9), transparent: true, opacity: .35, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2; pad.position.set(SQX, .02, SQZ + s * 10.5); scene.add(pad);
+    sqBlock(-6 * s, 6 * s, 3, 1.3, 1, 0x2c3658); sqBlock(6 * s, 6 * s, 3, 1.3, 1, 0x2c3658);
+    sqBlock(-13 * s, 2 * s, 1.2, 2.6, 4, 0x3a2c58, .12); sqBlock(13 * s, -2 * s, 1.2, 2.6, 4, 0x3a2c58, .12);
+    sqTower(-9 * s, -8 * s, .7, 3.4, 0xff4aa8); sqTower(9 * s, 8 * s, .7, 3.4, 0x4af0ff);
+  }
+  sqBlock(0, 0, 4.4, 1.6, 1.4, 0x2c3658, .1); sqTower(-4.5, 0, .9, 4.4, 0xffb84a); sqTower(4.5, 0, .9, 4.4, 0xffb84a);
+  sqLight(0, 0, 0xb0a0ff, 12); sqLight(0, 10, 0x5affb0, 7); sqLight(0, -10, 0xff5a6a, 7);
+}
+// バトロワ：132m 四方の浮遊都市。5つの地区
+const SQ_AREAS = [
+  { id: 'neon', name: 'ネオン街', x: -38, z: -38, col: 0xff4aa8 },
+  { id: 'ice', name: '氷の神殿', x: 38, z: -38, col: 0x6ad8ff },
+  { id: 'clock', name: '時計塔広場', x: 0, z: 0, col: 0xffc04a },
+  { id: 'port', name: '空の港', x: -38, z: 38, col: 0xff8a3a },
+  { id: 'wood', name: '月影の森', x: 38, z: 38, col: 0x5affb0 },
+];
+function sqBuildRoyale() {
+  SQS.half = [66, 66];
+  sqGround(132, 132, '#121628', 'rgba(120,110,255,.16)'); sqRail(132, 132, 0x8a6aff);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const A = Object.fromEntries(SQ_AREAS.map(a => [a.id, a]));
+  // ネオン街：窓の光るビル
+  for (let i = 0; i < 9; i++) { const a = A.neon, x = a.x + (i % 3 - 1) * 9 + (rnd() - .5) * 2, z = a.z + (Math.floor(i / 3) - 1) * 9 + (rnd() - .5) * 2; if (i === 4) continue; sqTower(x, z, 1.6 + rnd(), 6 + rnd() * 10, i % 2 ? 0xff4aa8 : 0x4af0ff, i % 2 ? '#ff7ac8' : '#7af0ff'); }
+  // 氷の神殿：柱と氷の結晶
+  for (let i = 0; i < 8; i++) { const a = A.ice, ang = i / 8 * Math.PI * 2; sqTower(a.x + Math.cos(ang) * 9, a.z + Math.sin(ang) * 9, .8, 5, 0x6ad8ff); }
+  { const a = A.ice; sqBlock(a.x, a.z, 4, 2.2, 4, 0x8ac8ff, .2); for (let i = 0; i < 14; i++) { const h = 1 + rnd() * 2.4, c = new THREE.Mesh(new THREE.ConeGeometry(.3 + rnd() * .3, h, 5), dCrystalMat); c.position.set(SQX + a.x + (rnd() - .5) * 20, h / 2, SQZ + a.z + (rnd() - .5) * 20); scene.add(c); } }
+  // 時計塔広場：まん中の大きな塔
+  { const a = A.clock; sqTower(a.x, a.z, 3, 20, 0xffc04a, '#ffd88a'); for (const [x, z] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) sqBlock(a.x + x, a.z + z, 3, 1.2, 1, 0x3a3050, .1); }
+  // 空の港：コンテナ
+  for (let i = 0; i < 10; i++) { const a = A.port, x = a.x + (rnd() - .5) * 22, z = a.z + (rnd() - .5) * 22; if (Math.hypot(x - a.x, z - a.z) < 3) continue; sqBlock(x, z, rnd() < .5 ? 5 : 2.2, 2.4, rnd() < .5 ? 2.2 : 5, [0xc8603a, 0x3a7ac8, 0xc8a03a][i % 3], .06); }
+  // 月影の森：木
+  for (let i = 0; i < 26; i++) { const a = A.wood, x = a.x + (rnd() - .5) * 26, z = a.z + (rnd() - .5) * 26; if (Math.hypot(x - a.x, z - a.z) < 2.5) continue; sqTree(x, z, .8 + rnd() * .6); }
+  // 地区の間：岩と木
+  for (let i = 0; i < 26; i++) { const x = (rnd() - .5) * 120, z = (rnd() - .5) * 120; if (SQ_AREAS.some(a => Math.hypot(x - a.x, z - a.z) < 15)) continue; if (rnd() < .5) sqTree(x, z, .9); else sqBlock(x, z, 1.6 + rnd() * 2, 1.2, 1.6 + rnd() * 2, 0x34324a); }
+  // 物資：地区ごとに6つ＋あちこち
+  for (const a of SQ_AREAS) { for (let i = 0; i < 6; i++) { for (let k = 0; k < 20; k++) { const x = a.x + (rnd() - .5) * 20, z = a.z + (rnd() - .5) * 20; if (sqInside(SQX + x, SQZ + z)) { sqCrate(x, z); break; } } } sqLight(a.x, a.z, a.col, 14); }
+  for (let i = 0; i < 10; i++) for (let k = 0; k < 20; k++) { const x = (rnd() - .5) * 110, z = (rnd() - .5) * 110; if (sqInside(SQX + x, SQZ + z)) { sqCrate(x, z); break; } }
+  // 地区の名前（床に）
+  for (const a of SQ_AREAS) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.2), new THREE.MeshBasicMaterial({ map: canvasTex(512, 112, (c, w, h) => { c.fillStyle = '#' + a.col.toString(16).padStart(6, '0'); c.font = '900 72px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(a.name, w / 2, h / 2); }), transparent: true, opacity: .5, depthWrite: false, toneMapped: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(SQX + a.x, .03, SQZ + a.z + 4); scene.add(m);
+  }
+  // 霧の壁（安全地帯のふち）
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 26, 96, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(.9, .3, 1.6), transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  wall.position.set(SQX, 13, SQZ); scene.add(wall);
+  SQS.zone = { cx: SQX, cz: SQZ, r: 96, fx: SQX, fz: SQZ, fr: 96, tx: SQX, tz: SQZ, tr: 96, st: -1, t: 0, shrinking: false, wall };
+}
+function sqInside(x, z, skip) {
+  const [lx, lz] = sqLocal(x, z), [hw, hd] = SQS.half || [20, 14];
+  if (Math.abs(lx) > hw - .6 || Math.abs(lz) > hd - .6) return false;
+  for (const c of colliders) if (!(skip && skip.has(c)) && (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + .25) ** 2) return false;
+  return true;
+}
+
+/* ---------- CPU ---------- */
+let sqBotN = 0;
+function sqBot(team, ch, x, z, L) {
+  const id = 'sq' + (++sqBotN);
+  const B = { id, team, ch, L, name: (team === 0 ? '味方 ' : 'CPU ') + sqName(ch), x, z, yaw: 0, spd: 0, hp: PV.MAX, sh: 0, atk: 1, frz: 0, slw: 0, inv: 0, out: false, bleed: 0, rev: 0,
+    act: { k: '', n: 0, y: 0, e: 0 }, thinkT: Math.random() * .5, mode: 'chase', modeT: 0, combo: 0, comboT: 0, cd: { s1: 2 + Math.random() * 3, s2: 5, s3: 4 }, seenAct: null, tgt: null, goal: null, goalT: 0, r: null };
+  B.pres = () => ({ peer: id, name: B.name, guest: false, presence: { ch: B.ch, st: [B.x, B.z, Math.atan2(Math.sin(B.yaw), Math.cos(B.yaw)), B.spd],
+    pv: [Math.max(0, Math.round(B.hp)), 0, (B.frz > 0 ? 1 : 0) | (B.inv > 0 ? 2 : 0)], act: B.act.n ? { ...B.act } : null, say: null,
+    x: B.ch === 'rikinii' ? { c: 'rikinii', rm: 0 } : {} } });
+  B.r = makeRemote(B.pres()); B.r.bot = true; B.r.sq = B; B.r.sqTeam = team; B.r.botMul = L.dmg;
+  B.r.label.classList.add(team === 0 ? 'sqA' : 'sqE'); B.r.label.style.setProperty('--sqc', SQ_TEAM_COL[team] || '#fff');
+  remotes.set(id, B.r); SQS.bots.push(B);
+  return B;
+}
+function sqBotPlace(B, x, z, yaw) { B.x = x; B.z = z; B.yaw = yaw; B.spd = 0; if (B.r) { B.r.pos.set(x, 0, z); B.r.yaw = yaw; B.r.act = null; } }
+function sqBotRemove(B) { B.out = true; try { removeRemote(B.id, B.r); } catch (e) {} }
+// 戦っている人の一覧（自分も入れる）
+function sqFighters() {
+  const L = [];
+  if (!SQS.meOut && PV.hp > 0 && PV.downT <= 0) L.push({ team: 0, x: player.pos.x, z: player.pos.z, me: true });
+  for (const B of SQS.bots) if (!B.out && B.hp > 0 && B.r.vrm) L.push({ team: B.team, x: B.x, z: B.z, B });
+  return L;
+}
+function sqAct(B, k, face) {
+  B.yaw = face + (Math.random() - .5) * B.L.err;
+  B.act = { k, n: B.act.n + 1, y: Math.round(Math.atan2(Math.sin(B.yaw), Math.cos(B.yaw)) * 100) / 100, e: 0 };
+  B.spd = 0;
+  if (k.startsWith('atk')) B.comboT = .04 + Math.random() * .12 / B.L.atk;
+}
+function sqMove(B, mx, mz, sp, dt) {
+  const len = Math.hypot(mx, mz); if (!(len > 0) || !(sp > 0)) { B.spd = 0; return false; }
+  const vx = mx / len * sp * dt, vz = mz / len * sp * dt;
+  if (sqInside(B.x + vx, B.z + vz)) { B.x += vx; B.z += vz; }
+  else if (sqInside(B.x + vx, B.z)) B.x += vx;
+  else if (sqInside(B.x, B.z + vz)) B.z += vz;
+  else { // 回りこむ（引っかかりが続いたら、向きを変えて目的地も選び直す）
+    B.side ||= Math.random() < .5 ? 1 : -1;
+    const ax = -vz * B.side, az = vx * B.side;
+    if (sqInside(B.x + ax, B.z + az)) { B.x += ax; B.z += az; }
+    else { B.side = -B.side; B.stuck = (B.stuck || 0) + dt; if (B.stuck > 1) { B.stuck = 0; B.goal = null; B.goalT = 0; } B.spd = 0; return false; }
+  }
+  B.stuck = 0; B.spd = sp; return true;
+}
+function sqBotTick(B, dt) {
+  const r = B.r; if (B.out || !r) return;
+  B.frz = Math.max(0, B.frz - dt); B.slw = Math.max(0, B.slw - dt); B.inv = Math.max(0, B.inv - dt);
+  for (const k in B.cd) B.cd[k] = Math.max(0, B.cd[k] - dt);
+  const acting = r.act && r.act.name !== 'down';
+  if (acting) { B.x = r.pos.x; B.z = r.pos.z; B.spd = 0; }
+  if (!sqFight() || B.hp <= 0) {
+    B.spd = 0;
+    if (B.hp <= 0 && SQS.mode === 'royale' && sqFight()) { B.bleed -= dt; if (B.bleed <= 0) sqOut(B); }
+    if (!B.out) applyPresence(r, B.pres());
+    return;
+  }
+  sqZoneHurt(B, dt); if (B.hp <= 0) { applyPresence(r, B.pres()); return; }
+  const L = B.L, royale = SQS.mode === 'royale';
+  // ねらう相手：いちばん近い敵（バトロワは見える距離まで）
+  B.thinkT -= dt; B.comboT -= dt; B.modeT -= dt; B.goalT -= dt;
+  if (!B.tgt || B.thinkT <= 0) {
+    const F = sqFighters().filter(f => f.team !== B.team); let best = null, bd = royale ? 19 : 99;
+    for (const f of F) { const d = Math.hypot(f.x - B.x, f.z - B.z); if (d < bd) { bd = d; best = f; } }
+    B.tgt = best;
+  }
+  const T = B.tgt && (B.tgt.me ? (PV.hp > 0 && PV.downT <= 0 && !SQS.meOut ? { x: player.pos.x, z: player.pos.z, me: true } : null) : (B.tgt.B && !B.tgt.B.out && B.tgt.B.hp > 0 ? { x: B.tgt.B.x, z: B.tgt.B.z, B: B.tgt.B } : null));
+  // 仲間を起こす（バトロワ）：近くに敵がいなければ
+  if (royale && (!T || Math.hypot(T.x - B.x, T.z - B.z) > 9)) {
+    const down = sqDownMates(B.team);
+    let near = null, nd = 14; for (const q of down) { const d = Math.hypot(q.x - B.x, q.z - B.z); if (d < nd) { nd = d; near = q; } }
+    if (near) {
+      if (nd > 1.3) { if (!acting) sqMove(B, near.x - B.x, near.z - B.z, RUN * L.spd, dt); B.yaw = Math.atan2(near.x - B.x, near.z - B.z); }
+      else { B.spd = 0; sqRevTick(near, dt, B); }
+      applyPresence(r, B.pres()); return;
+    }
+  }
+  if (T && !acting && B.frz <= 0) {
+    const d = Math.hypot(T.x - B.x, T.z - B.z), face = Math.atan2(T.x - B.x, T.z - B.z);
+    const ta = T.me ? player.act : T.B.r.act;
+    if (ta && ta.name !== 'down' && ta !== B.seenAct && ta.t < .15 && d < 3.6) { B.seenAct = ta; if (Math.random() < L.dodge) { B.mode = Math.random() < .5 ? 'dodgeL' : 'dodgeR'; B.modeT = .38; B.combo = 0; } }
+    if (B.combo >= 3) B.combo = 0;
+    if (B.combo > 0) {
+      if (B.comboT > 0) {}
+      else if (!B.mode.startsWith('dodge') && d < 2.7 && Math.random() < L.combo) { B.combo++; sqAct(B, 'atk' + B.combo, face); }
+      else B.combo = 0;
+    } else if (B.thinkT <= 0 && !B.mode.startsWith('dodge')) {
+      B.thinkT = L.think * (.7 + Math.random() * .6);
+      const low = B.hp < PV.MAX * .45;
+      if (d < 2.4 && B.cd.s1 <= 0 && Math.random() < L.skill * 1.6) { sqAct(B, 's1', face); B.cd.s1 = 8 * L.cd; }
+      else if (d < 2.3 && Math.random() < L.atk) { B.combo = 1; sqAct(B, 'atk1', face); }
+      else if (d > 3.2 && d < 8 && B.cd.s3 <= 0 && Math.random() < L.skill) { sqAct(B, 's3', face); B.cd.s3 = 12 * L.cd; }
+      else if (low && d < 5 && B.cd.s2 <= 0 && Math.random() < L.skill) { sqAct(B, 's2', face); B.cd.s2 = 14 * L.cd; }
+      else if (d < 4.5 && Math.random() < .25 + L.dodge * .5) { B.mode = Math.random() < .5 ? 'strafeL' : 'strafeR'; B.modeT = .5 + Math.random() * .5; }
+      else B.mode = 'chase';
+    }
+    if (!(r.act && r.act.name !== 'down')) {
+      let mx = 0, mz = 0, sp = RUN * L.spd * (B.slw > 0 ? .5 : 1);
+      const fx = Math.sin(face), fz = Math.cos(face);
+      if (B.modeT <= 0 && B.mode !== 'chase') B.mode = 'chase';
+      if (B.mode === 'chase') { if (d > 1.7) { mx = fx; mz = fz; } else sp = 0; }
+      else { const s = B.mode.endsWith('L') ? 1 : -1; mx = fz * s; mz = -fx * s; if (B.mode.startsWith('dodge')) { sp *= 1.5; mx -= fx * .4; mz -= fz * .4; } else sp *= .7; }
+      sqMove(B, mx, mz, sp, dt); B.yaw = face;
+    }
+  } else if (!acting) {
+    // 敵がいない：味方は自分（プレイヤー）について行く。敵チームは安全地帯の中の物資・地区へ
+    const g = sqGoal(B);
+    if (g) { const d = Math.hypot(g.x - B.x, g.z - B.z); if (d > (g.near || 1.2)) { sqMove(B, g.x - B.x, g.z - B.z, (g.walk ? WALK * 1.6 : RUN * .85) * L.spd, dt); B.yaw = Math.atan2(g.x - B.x, g.z - B.z); } else B.spd = 0; }
+    else B.spd = 0;
+  } else B.spd = 0;
+  if (royale) sqLootNear(B);
+  applyPresence(r, B.pres());
+  r.botMul = L.dmg * B.atk * (B.team === 0 ? SQS.allyAtk : 1);
+}
+function sqGoal(B) {
+  const Z = SQS.zone, P = player.pos;
+  if (B.team === 0 && !SQS.meOut && !SQS.meDown) { const i = SQS.bots.filter(q => q.team === 0).indexOf(B), a = i * 2.4 - 1.2; return { x: P.x + Math.sin(player.yaw + Math.PI + a) * 3, z: P.z + Math.cos(player.yaw + Math.PI + a) * 3, near: 1.6 }; }
+  if (SQS.mode === 'rounds') { const side = B.team === 0 ? 1 : -1; return { x: SQX + (Math.random() - .5) * 2, z: SQZ - side * 4, near: 2 }; }
+  // バトロワ：霧の外にいたら、まず円の中心へ
+  if (Z && Math.hypot(B.x - Z.cx, B.z - Z.cz) > Z.r - 2) return { x: Z.shrinking ? Z.tx : Z.cx, z: Z.shrinking ? Z.tz : Z.cz, near: 2 };
+  // チームでいっしょに動く。リーダー（チームの最初の生きている CPU）が目的地を決める
+  const mates = SQS.bots.filter(q => q.team === B.team && !q.out && q.hp > 0), lead = mates[0];
+  if (lead !== B && lead) { const i = mates.indexOf(B); return { x: lead.x + Math.sin(i * 2.1) * 2.4, z: lead.z + Math.cos(i * 2.1) * 2.4, near: 1.8 }; }
+  const inZ = (x, z) => !Z || Math.hypot(x - Z.tx, z - Z.tz) < Z.tr - 3;
+  if (!B.goal || B.goalT <= 0 || Math.hypot(B.goal.x - B.x, B.goal.z - B.z) < 2 || !inZ(B.goal.x, B.goal.z)) {
+    const crates = SQS.crates.filter(c => !c.open && inZ(c.x, c.z)).sort((a, b) => Math.hypot(a.x - B.x, a.z - B.z) - Math.hypot(b.x - B.x, b.z - B.z));
+    if (crates.length && Math.random() < .7) B.goal = { x: crates[0].x, z: crates[0].z };
+    else { const a = Math.random() * Math.PI * 2, rr = Math.random() * Math.max(2, (Z ? Z.tr : 30) - 6); B.goal = { x: (Z ? Z.tx : SQX) + Math.cos(a) * rr, z: (Z ? Z.tz : SQZ) + Math.sin(a) * rr }; }
+    B.goalT = 12 + Math.random() * 8;
+  }
+  return B.goal;
+}
+
+/* ---------- ダメージ・ダウン・復活 ---------- */
+// CPU の技が当たった（pvp の中から）：ちがうチームの CPU と、自分（敵チームの技なら）
+function sqPvp(A, test, base, opt, aw, hitN) {
+  const team = A.sqTeam ?? 1;
+  for (const B of SQS.bots) {
+    if (B.out || B.hp <= 0 || B.team === team || !B.r.vrm || B.inv > 0 || !test(B.r.pos)) continue;
+    if (opt.set) { if (opt.set.has(B.r)) continue; opt.set.add(B.r); }
+    const n = Math.round(pvDmg(base, aw, guardedBy(B.r, B.r.pos)) * pvpMul(A.ch) * (A.botMul || 1));
+    hurtFx(B.r.pos, n, opt, 'ice'); sqHurt(B, n, opt, A.sq || A); hitN++;
+  }
+  if (team === 0) return hitN;
+  const P = player.pos;
+  if (PV.hp <= 0 || PV.invT > 0 || PV.downT > 0 || !test(P)) return hitN;
+  if (opt.set) { if (opt.set.has(player)) return hitN; opt.set.add(player); }
+  hurtMe(A, Math.round(pvDmg(base, aw, guardedBy(player, P)) * pvpMul(A.ch) * (A.botMul || 1)), opt);
+  return hitN + 1;
+}
+// 自分の技が CPU に当たった
+function sqHurtByMe(r, n, opt) {
+  const B = r.sq; if (!B) return;
+  if (SQS.steal > 0 && PV.hp > 0) PV.hp = Math.min(PV.MAX, PV.hp + n * SQS.steal);
+  sqHurt(B, n, opt, player);
+}
+function sqHurt(B, n, opt, by) {
+  if (B.out || B.hp <= 0 || !sqFight()) return;
+  const s = Math.min(B.sh, n); B.sh -= s; n -= s;
+  B.hp = Math.max(0, B.hp - n); B.r.pvH = B.hp;
+  if (opt.freeze) B.frz = Math.max(B.frz, Math.min(1.2, opt.freeze));
+  if (opt.slow) B.slw = Math.max(B.slw, opt.slow * .6);
+  if (B.hp <= 0) sqDown(B, by);
+  else if (Math.random() < B.L.dodge * .5) { B.mode = 'strafeL'; B.modeT = .45; }
+}
+// 自分のシールド（hurtMe の中から：先にシールドが減る）
+function sqAbsorb(n) { const s = Math.min(SQS.sh, n); SQS.sh -= s; return n - s; }
+function sqWho(by) { return by === player ? 'あなた' : by && by.name ? by.name : '霧'; }
+function sqDown(B, by) {
+  B.hp = 0; B.combo = 0; B.r.pvH = 0; B.tgt = null; B.rev = 0;
+  if (by === player) { SQS.kills++; showSkillName(SQS.mode === 'royale' ? 'ダウン！' : '撃破！'); }
+  sqFeed(`${sqWho(by)} → ${B.name}`, B.team === 0 ? 'a' : by === player ? 'k' : '');
+  if (SQS.mode === 'royale') { B.bleed = 20; if (!sqDownMates(B.team).length || sqTeamAllDown(B.team)) sqWipe(B.team); }
+  sqCheckEnd();
+}
+function sqOut(B) {
+  if (B.out) return;
+  sqBotRemove(B); sqFeed(`${B.name} 脱落`, B.team === 0 ? 'a' : '');
+  if (sqTeamAllOut(B.team)) sqTeamGone(B.team);
+  sqCheckEnd();
+}
+const sqMembers = t => SQS.bots.filter(B => B.team === t);
+// チームの全員がダウン（起こせる人がいない）：全員脱落
+function sqTeamAllDown(t) {
+  const up = sqMembers(t).some(B => !B.out && B.hp > 0) || (t === 0 && !SQS.meOut && !SQS.meDown && PV.hp > 0);
+  return !up;
+}
+function sqTeamAllOut(t) { return sqMembers(t).every(B => B.out) && (t !== 0 || SQS.meOut); }
+function sqWipe(t) {
+  if (!sqTeamAllDown(t)) return;
+  for (const B of sqMembers(t)) if (!B.out) sqBotRemove(B);
+  if (t === 0) { SQS.meOut = true; SQS.meDown = false; }
+  sqTeamGone(t);
+}
+function sqTeamGone(t) {
+  if (SQS.out.includes(t)) return;
+  SQS.out.push(t);
+  if (t !== 0) sqFeed(`${SQ_TEAM_NAME[t]} 全滅`, 'k');
+  if (t === 0) SQS.rank = 4 - SQS.out.length + 1;
+}
+// ダウンしている仲間（起こせる人）
+function sqDownMates(t) {
+  const L = sqMembers(t).filter(B => !B.out && B.hp <= 0 && B.r.vrm).map(B => ({ x: B.x, z: B.z, B }));
+  if (t === 0 && SQS.meDown && !SQS.meOut) L.push({ x: player.pos.x, z: player.pos.z, me: true });
+  return L;
+}
+// 起こしている（3秒）
+function sqRevTick(q, dt, by) {
+  if (q.me) { SQS.rev += dt; if (SQS.rev >= 3) sqMeUp(); return; }
+  q.B.rev += dt;
+  if (q.B.rev >= 3) { const B = q.B; B.hp = PV.MAX * .35; B.rev = 0; B.inv = 1.5; B.r.act = null; sqFeed(`${by === player ? 'あなた' : by.name} が ${B.name} を起こした`, 'a'); }
+}
+function sqMeUp() { SQS.meDown = false; SQS.rev = 0; PV.downT = 0; PV.hp = PV.MAX * .35; PV.invT = 1.5; player.act = null; showSkillName('復活！'); }
+
+/* ---------- 物資（バトロワ） ---------- */
+const SQ_LOOT = [
+  { k: 'sh', t: 'シールド +75', w: 4 }, { k: 'atk', t: '攻撃力 +8%', w: 3 }, { k: 'heal', t: 'HP 回復 +500', w: 3 }, { k: 'gauge', t: '覚醒ゲージ +35%', w: 2 },
+];
+function sqRoll() { let s = Math.random() * SQ_LOOT.reduce((a, b) => a + b.w, 0); for (const L of SQ_LOOT) { if ((s -= L.w) < 0) return L; } return SQ_LOOT[0]; }
+function sqOpen(c) { c.open = true; c.lid.visible = false; c.s.material.opacity = .12; burst(new THREE.Vector3(c.x, .8, c.z), 12, 1.6, 2, .8, [.6, 1.8, 2.4]); }
+function sqLootNear(B) {
+  for (const c of SQS.crates) if (!c.open && Math.hypot(c.x - B.x, c.z - B.z) < 1.3) {
+    sqOpen(c); const L = sqRoll();
+    if (L.k === 'sh') B.sh = Math.min(SQ_SH_MAX, B.sh + 75); else if (L.k === 'atk') B.atk = Math.min(1.4, B.atk + .08); else if (L.k === 'heal') B.hp = Math.min(PV.MAX, B.hp + 500);
+  }
+}
+function sqLootMe() {
+  if (SQS.meDown || SQS.meOut) return;
+  for (const c of SQS.crates) if (!c.open && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 1.3) {
+    sqOpen(c); const L = sqRoll(); SFX.play('ui_notify', .7);
+    if (L.k === 'sh') SQS.sh = Math.min(SQ_SH_MAX, SQS.sh + 75);
+    else if (L.k === 'atk') SQS.atk = Math.min(1.4, SQS.atk + .08);
+    else if (L.k === 'heal') PV.hp = Math.min(PV.MAX, PV.hp + 500);
+    else if (L.k === 'gauge') CB.gauge = Math.min(CB.GAUGE_MAX, CB.gauge + CB.GAUGE_MAX * .35);
+    sqFeed('物資：' + L.t, 'g'); showSkillName(L.t);
+  }
+}
+
+/* ---------- 安全地帯（バトロワ）：霧が4回せまる ---------- */
+const SQ_ZONE = [{ wait: 40, move: 25, r: 50, dps: 12 }, { wait: 30, move: 20, r: 28, dps: 25 }, { wait: 25, move: 15, r: 13, dps: 45 }, { wait: 20, move: 15, r: 0, dps: 80 }];
+function sqZoneTick(dt) {
+  const Z = SQS.zone; if (!Z || !sqFight()) return;
+  Z.t += dt;
+  const S = SQ_ZONE[Z.st + 1];
+  if (!Z.shrinking && S && Z.t >= S.wait) {          // 次の円へ縮みはじめる
+    Z.st++; Z.shrinking = true; Z.t = 0; Z.fx = Z.cx; Z.fz = Z.cz; Z.fr = Z.r;
+    const a = Math.random() * Math.PI * 2, k = Math.random() * Math.max(0, Z.r - S.r) * .8;
+    Z.tx = Z.cx + Math.cos(a) * k; Z.tz = Z.cz + Math.sin(a) * k; Z.tr = S.r;
+    const [lx, lz] = sqLocal(Z.tx, Z.tz), lim = 66 - S.r; Z.tx = SQX + THREE.MathUtils.clamp(lx, -lim, lim); Z.tz = SQZ + THREE.MathUtils.clamp(lz, -lim, lim);
+    sqFeed('霧がせまってくる！', 'z'); SFX.play('ui_notify', .8);
+  }
+  if (Z.shrinking) {
+    const M = SQ_ZONE[Z.st], k = Math.min(1, Z.t / M.move);
+    Z.cx = Z.fx + (Z.tx - Z.fx) * k; Z.cz = Z.fz + (Z.tz - Z.fz) * k; Z.r = Z.fr + (Z.tr - Z.fr) * k;
+    if (k >= 1) { Z.shrinking = false; Z.t = 0; }
+  }
+  Z.wall.position.set(Z.cx, 13, Z.cz); Z.wall.scale.set(Math.max(.1, Z.r), 1, Math.max(.1, Z.r));
+  // 自分：霧の外は HP が減る
+  if (!SQS.meDown && !SQS.meOut && PV.hp > 0 && PV.downT <= 0 && Math.hypot(player.pos.x - Z.cx, player.pos.z - Z.cz) > Z.r) {
+    const dps = SQ_ZONE[Math.max(0, Z.st)].dps * (Z.st < 0 ? .6 : 1);
+    PV.hp = Math.max(0, PV.hp - dps * dt); PV.calmT = 5;
+    if (Math.random() < dt * 2) { const h = $('hurt'); h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); }
+    if (PV.hp <= 0) knockOut({ name: '霧', enemy: true });
+  }
+}
+function sqZoneHurt(B, dt) {
+  const Z = SQS.zone; if (!Z || SQS.mode !== 'royale') return;
+  if (Math.hypot(B.x - Z.cx, B.z - Z.cz) > Z.r) { B.hp = Math.max(0, B.hp - SQ_ZONE[Math.max(0, Z.st)].dps * (Z.st < 0 ? .6 : 1) * dt); if (B.hp <= 0) sqDown(B, null); }
+}
+const sqZoneLabel = () => { const Z = SQS.zone; if (!Z) return ''; const S = SQ_ZONE[Z.st + 1]; if (Z.shrinking) return '霧が縮んでいる'; if (!S) return '最終局面'; return `霧の収縮まで ${Math.max(0, Math.ceil(S.wait - Z.t))}秒`; };
+
+/* ---------- 画面（上の帯・キルログ・カード・結果） ---------- */
+function sqHudInit() {
+  const st = document.createElement('style');
+  st.textContent = `
+  #sqTop{position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:21;display:flex;gap:10px;align-items:center;padding:5px 14px;border-radius:12px;background:rgba(8,12,30,.8);box-shadow:inset 0 0 0 1px rgba(160,140,255,.45);font:700 13px var(--jp);color:#e8ecff;white-space:nowrap;pointer-events:none}
+  #sqTop b{font-family:var(--en);letter-spacing:.08em;font-size:16px}
+  #sqTop .dots i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 1px;background:currentColor}
+  #sqTop .dots i.d{opacity:.25}
+  #sqSh{position:fixed;left:50%;top:34px;transform:translateX(-50%);z-index:21;width:min(34vw,180px);height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;pointer-events:none;display:none}
+  #sqSh u{display:block;height:100%;background:linear-gradient(90deg,#5ad8ff,#c8f4ff);width:0}
+  #sqFeed{position:fixed;right:12px;top:120px;z-index:21;display:flex;flex-direction:column;gap:3px;align-items:flex-end;pointer-events:none;font:700 12px var(--jp)}
+  #sqFeed div{background:rgba(8,12,30,.72);color:#e8ecff;padding:3px 9px;border-radius:7px;animation:sqF 4.5s forwards}
+  #sqFeed div.k{color:#ffd678}#sqFeed div.a{color:#8affc8}#sqFeed div.g{color:#9ae8ff}#sqFeed div.z{color:#e8a0ff}
+  @keyframes sqF{0%{opacity:0;transform:translateX(12px)}6%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+  #sqMsg{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:22;font:900 15px var(--jp);color:#fff;text-shadow:0 0 10px #000;pointer-events:none;text-align:center}
+  #sqPick,#sqRes{position:fixed;inset:0;z-index:35;display:none;place-items:center;background:rgba(4,6,18,.66)}
+  #sqPick.on,#sqRes.on{display:grid}
+  #sqPick .box,#sqRes .box{background:rgba(10,14,34,.95);border:1px solid rgba(160,140,255,.6);border-radius:16px;padding:18px 20px;max-width:min(560px,92vw);text-align:center;color:#e8ecff;font-family:var(--jp)}
+  #sqPick h3,#sqRes h3{font:900 20px var(--jp);margin:0 0 4px}#sqPick p,#sqRes p{margin:4px 0 12px;font-size:13px;opacity:.85}
+  #sqPick .cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  #sqPick button,#sqRes a,#sqRes button{font:700 14px var(--jp);color:#0a0c1e;background:linear-gradient(120deg,#c8f4ff,#9a8aff);border:0;border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-block;margin:3px}
+  #sqPick button small{display:block;font-size:11px;opacity:.75;margin-top:3px}
+  #sqRes .big{font:900 40px var(--en);letter-spacing:.08em;margin:2px 0}
+  .pname.sqA .nm{color:var(--sqc)}.pname.sqE .nm{color:var(--sqc)}
+  `;
+  document.head.appendChild(st);
+  for (const [id, html] of [['sqTop', ''], ['sqSh', '<u></u>'], ['sqFeed', ''], ['sqMsg', ''], ['sqPick', '<div class="box"></div>'], ['sqRes', '<div class="box"></div>']]) { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.appendChild(e); }
+}
+function sqFeed(text, cls = '') {
+  const f = $('sqFeed'); if (!f) return;
+  const e = document.createElement('div'); e.className = cls; e.textContent = text; f.appendChild(e);
+  while (f.children.length > 6) f.firstChild.remove();
+  setTimeout(() => e.remove(), 4600);
+}
+function sqDots(t) {
+  const M = sqMembers(t), L = [];
+  if (t === 0) L.push(SQS.meOut ? 'd' : '');
+  for (const B of M) L.push(B.out || B.hp <= 0 ? 'd' : '');
+  return `<span class="dots" style="color:${SQ_TEAM_COL[t]}">${L.map(c => `<i class="${c}"></i>`).join('')}</span>`;
+}
+function sqHud() {
+  const top = $('sqTop'); if (!top) return;
+  if (SQS.mode === 'rounds') {
+    const tl = Math.max(0, Math.ceil(SQS.roundT));
+    top.innerHTML = `${sqDots(0)}<b style="color:${SQ_TEAM_COL[0]}">${SQS.score[0]}</b><span>ROUND ${SQS.round}${SQS.phase === 'fight' ? `　${Math.floor(tl / 60)}:${String(tl % 60).padStart(2, '0')}` : ''}</span><b style="color:${SQ_TEAM_COL[1]}">${SQS.score[1]}</b>${sqDots(1)}`;
+  } else {
+    const alive = 4 - SQS.out.length;
+    top.innerHTML = `<span>残り <b>${alive}</b> チーム</span><span>撃破 <b>${SQS.kills}</b></span><span>${sqZoneLabel()}</span>${sqDots(0)}`;
+  }
+  const sh = $('sqSh'); sh.style.display = SQS.sh > 0 ? 'block' : 'none'; sh.firstChild.style.width = (SQS.sh / SQ_SH_MAX * 100) + '%';
+  let msg = '';
+  if (SQS.meDown && !SQS.meOut) msg = `ダウン中…… 仲間が起こしに来るのを待とう（あと ${Math.ceil(SQS.bleed)}秒）${SQS.rev > 0 ? `\n起こされています ${(3 - SQS.rev).toFixed(1)}` : ''}`;
+  else if (SQS.meOut && SQS.phase === 'fight') msg = SQS.mode === 'rounds' ? 'やられた…… 味方の戦いを見守ろう' : '脱落…… 味方の戦いを見守ろう';
+  else if (SQS.revWho) msg = `仲間を起こしています ${(3 - SQS.revWho.B.rev).toFixed(1)}`;
+  else if (SQS.phase === 'count') msg = `${Math.ceil(SQS.t)}`;
+  $('sqMsg').textContent = msg; $('sqMsg').style.whiteSpace = 'pre-line'; $('sqMsg').style.fontSize = SQS.phase === 'count' ? '64px' : '15px';
+}
+function sqResult(win, title, sub) {
+  SQS.phase = 'over';
+  const box = $('sqRes').querySelector('.box'), again = location.pathname.split('/').pop() + location.search;
+  box.innerHTML = `<p>${SQ_EN[SQS.mode]}（試作）</p><div class="big" style="color:${win ? '#ffd678' : '#9aa4d8'}">${title}</div><p>${sub}</p>`
+    + `<a href="${again}">もう一度</a><a href="walk.html?area=${SQS.mode === 'rounds' ? 'royale' : 'rounds'}">${SQS.mode === 'rounds' ? 'バトロワを試す' : '3対3を試す'}</a><a href="lobby.html?v=20261208173005">ロビーへ</a>`;
+  setTimeout(() => $('sqRes').classList.add('on'), 1800);
+  BGM.play(win ? 'explore' : 'explore');
+  SFX.play(win ? 'ui_clear' : 'hurt_player', .9);
+}
+
+/* ---------- 3対3 ラウンド制 ---------- */
+const SQ_CARDS = [
+  { k: 'atk', t: '攻撃力 +12%', d: 'この試合のあいだずっと', f: () => { SQS.atk += .12; } },
+  { k: 'sh', t: 'シールド +100', d: '毎ラウンドの始めにもらえる', f: () => { SQS.shUp += 100; } },
+  { k: 'gauge', t: '覚醒ゲージ +50%', d: '毎ラウンドの始めにたまる', f: () => { SQS.gaugeUp += .5; } },
+  { k: 'ally', t: '味方 CPU の攻撃 +15%', d: 'チームの底上げ', f: () => { SQS.allyAtk += .15; } },
+  { k: 'steal', t: 'ドレイン 5%', d: '与えたダメージの 5% だけ回復', f: () => { SQS.steal += .05; } },
+];
+const SQ_R_WIN = 4, SQ_R_TIME = 75;
+function sqRoundsStart() {
+  const chs = sqCh().filter(c => c !== PARTNER).sort(() => Math.random() - .5);
+  const LA = A_LV[2], LE = A_LV[SQS.lv];
+  for (let i = 0; i < 2; i++) sqBot(0, chs[i], SQX, SQZ, LA);
+  const ech = sqCh().sort(() => Math.random() - .5);
+  for (let i = 0; i < 3; i++) sqBot(1, ech[i], SQX, SQZ, LE);
+  sqRoundNext();
+}
+function sqRoundNext() {
+  SQS.round++;
+  // 位置と体力をもとに戻す
+  const allies = sqMembers(0), foes = sqMembers(1);
+  player.pos.set(SQX, 0, SQZ + 10.5); player.yaw = Math.PI; camYaw = 0; camInit = false;
+  PV.hp = PV.MAX; PV.downT = 0; PV.invT = 0; PV.slowT = PV.freezeT = PV.confT = PV.defT = 0; player.act = null; SQS.meOut = false; SQS.meDown = false;
+  SQS.sh = Math.min(SQ_SH_MAX, SQS.shUp); CB.gauge = Math.min(CB.GAUGE_MAX, CB.gauge + CB.GAUGE_MAX * SQS.gaugeUp);
+  allies.forEach((B, i) => { sqBotPlace(B, SQX + (i ? 2.6 : -2.6), SQZ + 11.5, Math.PI); B.hp = PV.MAX; B.sh = Math.min(SQ_SH_MAX, SQS.shUp); });
+  foes.forEach((B, i) => { sqBotPlace(B, SQX + (i - 1) * 2.6, SQZ - 10.5, 0); B.hp = PV.MAX; });
+  // 敵も毎ラウンド少し強くなる（2ラウンド目から）
+  if (SQS.round > 1) for (const B of foes) { if (Math.random() < .5) B.atk = Math.min(1.5, B.atk + .08); else B.sh = Math.min(SQ_SH_MAX, (B.shUp = (B.shUp || 0) + 80)); }
+  for (const B of foes) B.sh = Math.min(SQ_SH_MAX, B.shUp || 0);
+  for (const B of SQS.bots) { B.combo = 0; B.tgt = null; B.mode = 'chase'; B.cd = { s1: 2 + Math.random() * 2, s2: 5, s3: 4 }; B.act = { k: '', n: B.act.n, y: 0, e: 0 }; applyPresence(B.r, B.pres()); }
+  // カードを選ぶ（2ラウンド目からは、前のラウンドの後に）
+  SQS.phase = 'buy'; SQS.t = 12;
+  const pool = [...SQ_CARDS].sort(() => Math.random() - .5).slice(0, 3);
+  const box = $('sqPick').querySelector('.box');
+  box.innerHTML = `<h3>ROUND ${SQS.round}</h3><p>強化カードを1枚えらぶ（${SQ_R_WIN}本先取）</p><div class="cards">${pool.map((c, i) => `<button type="button" data-i="${i}">${c.t}<small>${c.d}</small></button>`).join('')}</div>`;
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { SFX.play('ui_tap', .8); pool[+b.dataset.i].f(); sqFeed('強化：' + pool[+b.dataset.i].t, 'g'); sqCount(); });
+  SQS.pool = pool;
+  $('sqPick').classList.add('on');
+}
+function sqCount() {
+  $('sqPick').classList.remove('on');
+  if (SQS.round > 1 || SQS.sh < SQS.shUp) SQS.sh = Math.min(SQ_SH_MAX, SQS.shUp);
+  for (const B of sqMembers(0)) B.sh = Math.min(SQ_SH_MAX, SQS.shUp);
+  SQS.phase = 'count'; SQS.t = 3; showTitle(`ROUND ${SQS.round}`, `${SQS.score[0]} - ${SQS.score[1]}`, '── 相手チームを全員倒せ ──');
+}
+function sqRoundEnd(win) {
+  if (SQS.phase !== 'fight') return;
+  SQS.phase = 'end'; SQS.t = 3;
+  SQS.score[win ? 0 : 1]++;
+  showSkillName(win ? 'ROUND WIN' : 'ROUND LOSE'); SFX.play(win ? 'ui_clear' : 'hurt_player', .7);
+  if (SQS.score[0] >= SQ_R_WIN || SQS.score[1] >= SQ_R_WIN) {
+    const w = SQS.score[0] >= SQ_R_WIN;
+    setTimeout(() => sqResult(w, w ? 'VICTORY' : 'DEFEAT', `${SQS.score[0]} - ${SQS.score[1]}　撃破 ${SQS.kills}`), 1200);
+  }
+}
+function sqRoundsTick(dt) {
+  if (SQS.phase === 'buy') { SQS.t -= dt; if (SQS.t <= 0) { const c = SQS.pool[0]; c.f(); sqFeed('強化：' + c.t, 'g'); sqCount(); } }
+  else if (SQS.phase === 'count') { SQS.t -= dt; if (SQS.t <= 0) { SQS.phase = 'fight'; SQS.roundT = SQ_R_TIME; showSkillName('FIGHT!'); } }
+  else if (SQS.phase === 'fight') {
+    SQS.roundT -= dt;
+    if (SQS.roundT <= 0) {      // 時間切れ：残り HP の合計が多いほうの勝ち
+      const hpOf = t => sqMembers(t).reduce((a, B) => a + Math.max(0, B.hp), 0) + (t === 0 && !SQS.meOut ? PV.hp : 0);
+      sqRoundEnd(hpOf(0) >= hpOf(1));
+    }
+  } else if (SQS.phase === 'end') { SQS.t -= dt; if (SQS.t <= 0 && SQS.score[0] < SQ_R_WIN && SQS.score[1] < SQ_R_WIN) sqRoundNext(); }
+}
+
+/* ---------- バトロワ ---------- */
+function sqRoyaleStart() {
+  SQS.phase = 'drop'; SQS.t = 15;
+  const box = $('sqPick').querySelector('.box');
+  box.innerHTML = `<h3>降りる場所をえらぶ</h3><p>3人×4チーム。最後まで残ったチームの勝ち。物資の箱で強くなれる</p><div class="cards">${SQ_AREAS.map(a => `<button type="button" data-id="${a.id}">${a.name}</button>`).join('')}</div>`;
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { SFX.play('ui_tap', .8); sqDrop(b.dataset.id); });
+  $('sqPick').classList.add('on');
+}
+function sqDrop(id) {
+  if (SQS.phase !== 'drop') return;
+  $('sqPick').classList.remove('on');
+  const mine = SQ_AREAS.find(a => a.id === id) || SQ_AREAS[2];
+  const rest = SQ_AREAS.filter(a => a !== mine).sort(() => Math.random() - .5);
+  const spot = (a, i) => { for (let k = 0; k < 40; k++) { const x = SQX + a.x + (Math.random() - .5) * 10, z = SQZ + a.z + (Math.random() - .5) * 10; if (sqInside(x, z)) return [x, z]; } return [SQX + a.x + i, SQZ + a.z + 6]; };
+  const [px, pz] = spot(mine, 0); player.pos.set(px, 0, pz); player.yaw = Math.PI; camYaw = 0; camInit = false;
+  const chs = sqCh().filter(c => c !== PARTNER).sort(() => Math.random() - .5);
+  for (let i = 0; i < 2; i++) { const [x, z] = spot(mine, i + 1); sqBot(0, chs[i], x, z, A_LV[2]); }
+  for (let t = 1; t <= 3; t++) { const a = rest[t - 1], ech = sqCh().sort(() => Math.random() - .5); for (let i = 0; i < 3; i++) { const [x, z] = spot(a, i); sqBot(t, ech[i], x, z, A_LV[SQS.lv]); } }
+  SQS.phase = 'count'; SQS.t = 3;
+  showTitle('ARCRAVE ROYALE', mine.name, '── 最後の1チームになれ ──');
+}
+function sqRoyaleTick(dt) {
+  if (SQS.phase === 'drop') { SQS.t -= dt; if (SQS.t <= 0) sqDrop(SQ_AREAS[Math.floor(Math.random() * SQ_AREAS.length)].id); return; }
+  if (SQS.phase === 'count') { SQS.t -= dt; if (SQS.t <= 0) { SQS.phase = 'fight'; showSkillName('GO!'); } return; }
+  if (SQS.phase !== 'fight') return;
+  sqZoneTick(dt); sqLootMe();
+  // ダウン中：時間切れで脱落
+  if (SQS.meDown && !SQS.meOut) { SQS.bleed -= dt; if (SQS.bleed <= 0) { SQS.meOut = true; SQS.meDown = false; sqFeed('あなた 脱落', 'a'); if (sqTeamAllOut(0)) sqTeamGone(0); sqCheckEnd(); } }
+  // 自分が仲間を起こす（近くに3秒）
+  SQS.revWho = null;
+  if (!SQS.meDown && !SQS.meOut && PV.hp > 0) {
+    const q = sqDownMates(0).find(q => !q.me && Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 1.6);
+    if (q) { SQS.revWho = q; sqRevTick(q, dt, player); }
+  }
+}
+// 勝ち負け
+function sqCheckEnd() {
+  if (SQS.phase !== 'fight') return;
+  if (SQS.mode === 'rounds') {
+    const meUp = !SQS.meOut && PV.hp > 0;
+    const a = meUp || sqMembers(0).some(B => B.hp > 0), b = sqMembers(1).some(B => B.hp > 0);
+    if (!b) sqRoundEnd(true); else if (!a) sqRoundEnd(false);
+    return;
+  }
+  if (SQS.out.includes(0)) { sqResult(false, `#${SQS.rank || 4}`, `撃破 ${SQS.kills}　あなたのチームは全滅しました`); return; }
+  if (SQS.out.length >= 3) sqResult(true, 'CHAMPION', `撃破 ${SQS.kills}　最後まで生き残った！`);
+}
+
+/* ---------- 毎フレーム ---------- */
+function sqFrame(dt, t) {
+  // 自分がやられた（knockOut の後）：ふつうの起き上がりはしない
+  if (PV.downT > 0 && PV.downT < 1e5 && SQS.built) {
+    PV.downT = 1e6;
+    if (SQS.mode === 'rounds') { SQS.meOut = true; sqFeed('あなた やられた', 'a'); sqCheckEnd(); }
+    else if (sqDownMates(0).length || sqMembers(0).some(B => !B.out && B.hp > 0)) { SQS.meDown = true; SQS.bleed = 20; SQS.rev = 0; sqFeed('あなた ダウン', 'a'); if (sqTeamAllDown(0)) sqWipe(0); sqCheckEnd(); }
+    else { SQS.meOut = true; sqWipe(0); sqCheckEnd(); }
+  }
+  if (SQS.mode === 'rounds') sqRoundsTick(dt); else sqRoyaleTick(dt);
+  for (const B of SQS.bots) sqBotTick(B, dt);
+  for (const c of SQS.crates) if (!c.open) { c.lid.material.color.setHSL(.52, 1, .55 + Math.sin(t * 3 + c.x) * .1); }
+  sqHud();
+}
+// ミニマップ
+function sqDrawMap() {
+  const W = mapc.width, royale = SQS.mode === 'royale', S = royale ? 1.15 : 4;
+  mg.clearRect(0, 0, W, W);
+  mg.save(); mg.translate(W / 2, W / 2); mg.rotate(camYaw); mg.translate(-(player.pos.x - SQX) * S, -(player.pos.z - SQZ) * S);
+  const [hw, hd] = SQS.half; mg.fillStyle = 'rgba(40,46,90,.85)'; mg.fillRect(-hw * S, -hd * S, hw * 2 * S, hd * 2 * S);
+  if (royale) {
+    for (const a of SQ_AREAS) { mg.fillStyle = '#' + a.col.toString(16).padStart(6, '0') + '55'; mg.beginPath(); mg.arc(a.x * S, a.z * S, 11 * S, 0, 7); mg.fill(); }
+    const Z = SQS.zone; if (Z) { mg.strokeStyle = '#e88aff'; mg.lineWidth = 3; mg.beginPath(); mg.arc((Z.cx - SQX) * S, (Z.cz - SQZ) * S, Z.r * S, 0, 7); mg.stroke();
+      if (Z.shrinking || SQ_ZONE[Z.st + 1]) { mg.strokeStyle = 'rgba(255,255,255,.6)'; mg.lineWidth = 1.5; mg.beginPath(); mg.arc((Z.tx - SQX) * S, (Z.tz - SQZ) * S, Z.tr * S, 0, 7); mg.stroke(); } }
+    mg.fillStyle = '#6af0ff'; for (const c of SQS.crates) if (!c.open) mg.fillRect((c.x - SQX) * S - 2, (c.z - SQZ) * S - 2, 4, 4);
+  }
+  for (const B of SQS.bots) {
+    if (B.out || !B.r.vrm) continue;
+    const seen = B.team === 0 || !royale || Math.hypot(B.x - player.pos.x, B.z - player.pos.z) < 22;
+    if (!seen) continue;
+    mg.fillStyle = B.hp > 0 ? SQ_TEAM_COL[B.team] : '#888'; mg.beginPath(); mg.arc((B.x - SQX) * S, (B.z - SQZ) * S, 5, 0, 7); mg.fill();
+  }
+  mg.restore();
+}
+
+/* ---------- はじめ ---------- */
+function sqInit() {
+  for (let i = CITY_FROM; i < CITY_TO; i++) { const o = scene.children[i]; if (o && !o.isLight && o.visible && o !== lookTarget) o.visible = false; }
+  for (const d of [...dummies]) d.g.visible = false;
+  dummies.length = 0; colliders.length = 0; boxes.length = 0; interactables.length = 0;
+  scene.fog = new THREE.Fog(0x0a0a1e, 30, SQ_MODE === 'royale' ? 110 : 80); scene.background = new THREE.Color(0x070818);
+  moon.intensity = 1.05; moon.color.set(0xe4e6ff); warm.intensity = .4; warm.color.set(0xffd8c0);
+  try { snow.visible = false; } catch (e) {}
+  const q = new URLSearchParams(location.search); SQS.lv = q.get('lv') === '1' ? 1 : q.get('lv') === '3' ? 3 : 2;
+  const nm = SQ_MODE === 'royale' ? 'ARCRAVE ROYALE（試作）' : '3対3 ラウンド（試作）';
+  document.querySelector('#area small').textContent = 'TEST // ' + SQ_EN[SQ_MODE]; $('areaName').textContent = nm;
+  document.querySelector('#loading .s').textContent = nm; document.title = nm;
+  if (SQ_MODE === 'royale') sqBuildRoyale(); else sqBuildRounds();
+  player.pos.set(SQX, 0, SQZ + (SQ_MODE === 'royale' ? 0 : 10.5)); player.yaw = Math.PI; camYaw = 0;
+  sqHudInit();
+}
+function sqIntro() {
+  SQS.built = true;
+  showTitle('TEST MODE // ' + SQ_EN[SQ_MODE], SQ_MODE === 'royale' ? 'ARCRAVE ROYALE' : '3対3 ラウンド', SQ_MODE === 'royale' ? '── 3人×4チームのサバイバル（試作） ──' : `── ${SQ_R_WIN}本先取のチーム戦（試作） ──`);
+  setTimeout(() => { if (SQ_MODE === 'royale') sqRoyaleStart(); else sqRoundsStart(); }, 2200);
+}
+
+if (SQ) sqInit();
 if (DUNGEON) dInit();
 if (CASINO) { cInit(); SFX.preload(['fx_reel_spin', 'fx_reel_stop', 'fx_jackpot', 'fx_card_fan', 'karen_finale', 'karen_snap', 'portal']); }
 $('dresClose').addEventListener('click', () => $('dres').classList.remove('on'));
@@ -13779,7 +14425,7 @@ function tick(dt) {
 window.__step = (n, w, h) => { if (w) { camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); composer.setSize(w, h); } for (let i = 0; i < n; i++) tick(1 / 60); return renderer.domElement.toDataURL('image/jpeg', .8); };
 
 loop();
-window.__walk = { tw: () => TW, mq: () => MQ, mqDo: (id, n) => mq(id, n), s2: () => ({ ...S2, y: player.pos.y, on: STN2 }), stc: { clock: stClock, cfg: STATION_CFG, line: () => stLineState(STATION_CFG.lines[0]) }, hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
+window.__walk = { sq: () => SQS, sqHurt: (B, n) => sqHurt(B, n, {}, player), tw: () => TW, mq: () => MQ, mqDo: (id, n) => mq(id, n), s2: () => ({ ...S2, y: player.pos.y, on: STN2 }), stc: { clock: stClock, cfg: STATION_CFG, line: () => stLineState(STATION_CFG.lines[0]) }, hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); sizeBulbs(); });
 </script>
 </body>
