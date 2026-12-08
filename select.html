@@ -3012,7 +3012,10 @@ const MQ_COMMON = [
   { id: 'dg', t: '《氷晶の地下迷宮》をクリア', x: 50, k: 'rep' },
   { id: 'sh', t: '《月詠の社》をクリア', x: 50, k: 'rep' },
   { id: 'arena', t: '闘技場で勝つ（CPU・プレイヤー）', x: 10, k: 'rep' },
-  { id: 'win1', t: 'その日はじめての勝利（クリアか闘技場）', x: 20, k: 'daily' },
+  { id: 'sq', t: 'チーム戦で勝つ（3対3・バトロワの優勝）', x: 30, k: 'rep' },
+  { id: 'sqplay', t: 'チーム戦を最後まで遊ぶ', x: 10, k: 'rep' },
+  { id: 'sqkill', t: 'チーム戦で敵をダウンさせる', x: 2, k: 'rep', quiet: true },
+  { id: 'win1', t: 'その日はじめての勝利（クリア・闘技場・チーム戦）', x: 20, k: 'daily' },
   { id: 'awaken', t: '覚醒を使う', x: 5, k: 'rep' },
 ];
 const MQ_CH = {
@@ -3633,8 +3636,8 @@ function setInfo(id) {
    ===================================================================== */
 const toastEl = document.getElementById('toast'); let toastT;
 function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 1700); }
-document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261208173005');
-document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261208173005');
+document.getElementById('back').addEventListener('click', () => location.href = 'lobby.html?v=20261208175037');
+document.getElementById('toLobby').addEventListener('click', () => location.href = 'lobby.html?v=20261208175037');
 window.__sel = { karen: () => ({ karen, kRoot, kShow, kFin, kClock, SPOTS, M, select: () => selectKaren(ROSTER.find(r => r.id === 'karen').card), decide: karenDecide, KP, kApply, clock: v => { musicStop(); kClock = v; }, icon: karenIcon }), pose: n => setPose(n, 10), shot: setShot, select: () => selectShino(document.querySelector('.ic.ur')), step: (sec) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); }, state: () => ({ skill, conv: conv.visible, glow: handGlow.scale.x, shot }), POSES, bone: n => bone(n), THREE, ear: EAR_OFFSET, hint: ELBOW_HINT, dbg: () => { const f = n => bone(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)); const t = EAR_OFFSET.clone(); bone('head').localToWorld(t); return { head: f('head'), hand: f('leftHand'), elbow: f('leftLowerArm'), sh: f('leftUpperArm'), target: t.toArray().map(v => +v.toFixed(3)), rawHand: vrm.humanoid.getRawBoneNode('leftHand').getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; }, show: () => { vrm.scene.visible = true; document.getElementById('loading').classList.add('hide'); setShot('normal'); } };
 
 /* =====================================================================

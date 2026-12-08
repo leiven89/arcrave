@@ -386,7 +386,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261208173005">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261208173005">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261208175037">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261208175037">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -513,10 +513,13 @@ function socDupCheck() {
   }
   return false;
 }
-const areaLabel = a => a === 'lobby' ? 'ロビー' : a === 'noelberg' ? '出撃中' : a === 'casino' ? 'カジノ' : /^dg:/.test(a) ? 'ダンジョン' : '';
+const areaLabel = a => a === 'lobby' ? 'ロビー' : a === 'noelberg' ? '出撃中' : a === 'casino' ? 'カジノ' : /^dg:sq/.test(a) ? 'チーム戦' : /^dg:/.test(a) ? 'ダンジョン' : '';
 // パーティで来たダンジョン（ロビーから walk.html?area=dungeon&party=..&lead=..&m=.. で来る）
 const DPARTY = DUNGEON && !TOWER ? (() => { const q = new URLSearchParams(location.search), id = q.get('party') || ''; if (!/^[a-z0-9]{4,12}$/.test(id)) return null;
   return { id, lead: PID_RE.test(q.get('lead') || '') ? q.get('lead') : SOC.pid, m: (q.get('m') || '').split(',').filter(v => PID_RE.test(v)).slice(0, 4) }; })() : null;
+const SQP = SQ ? (() => { const q = new URLSearchParams(location.search), id = q.get('party') || ''; if (!/^[a-z0-9]{4,12}$/.test(id)) return null;
+  const lead = PID_RE.test(q.get('lead') || '') ? q.get('lead') : SOC.pid, m = (q.get('m') || '').split(',').filter(v => PID_RE.test(v)).slice(0, 3);
+  return { id, lead, m: m.length ? m : [SOC.pid] }; })() : null;      // 【試作】チーム戦のパーティ（squad.js）
 
 /* ---------- 効果音（ElevenLabs で作った sfx/*.mp3 を WebAudio で鳴らす） ----------
    最初に画面に触れた時に音が出せるようになる（ブラウザの決まり）。ロビーの「効果音」ボタンで ON/OFF（この端末に保存）。 */
@@ -673,7 +676,7 @@ function sfxAct(A, name) {
   const k = isK(A), n = { s1: k ? 'karen_step' : null, s3: k ? 'karen_arpeggio' : 'shino_step', charge: k ? null : 'shino_charge' }[name];
   if (n) sfxAt(n, A.pos, A === player ? .9 : .6);
 }
-const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino' : CYBER ? 'cyber' : STUDIO ? 'studio' : ARENA ? (A_CODE ? 'arena:' + A_CODE : 'arena') : SQ ? null : 'noelberg';      // 同じ場所の人だけ表示する
+const MYAREA = DUNGEON ? (DPARTY ? 'dg:' + DPARTY.id : null) : CASINO ? 'casino' : CYBER ? 'cyber' : STUDIO ? 'studio' : ARENA ? (A_CODE ? 'arena:' + A_CODE : 'arena') : SQ ? (SQP ? 'dg:sq' + SQP.id.slice(0, 10) : null) : 'noelberg';      // 同じ場所の人だけ表示する
 /*MODEL_FETCH*/
 // モデルを ArrayBuffer で読む（公開版では、この部分が Base64 テキストの分割読み込みに置き換わる）
 const MODEL_URL = { shino: './shino_lite.vrm', karen: './karen.vrm', fortuna: './fortuna_lite.vrm', eila: './eila_lite.vrm', lucian: './lucian_lite.vrm', miko: './_miko/miko_lite.vrm', rikinii: './rikinii_lite.vrm' };
@@ -695,7 +698,10 @@ const MQ_COMMON = [
   { id: 'dg', t: '《氷晶の地下迷宮》をクリア', x: 50, k: 'rep' },
   { id: 'sh', t: '《月詠の社》をクリア', x: 50, k: 'rep' },
   { id: 'arena', t: '闘技場で勝つ（CPU・プレイヤー）', x: 10, k: 'rep' },
-  { id: 'win1', t: 'その日はじめての勝利（クリアか闘技場）', x: 20, k: 'daily' },
+  { id: 'sq', t: 'チーム戦で勝つ（3対3・バトロワの優勝）', x: 30, k: 'rep' },
+  { id: 'sqplay', t: 'チーム戦を最後まで遊ぶ', x: 10, k: 'rep' },
+  { id: 'sqkill', t: 'チーム戦で敵をダウンさせる', x: 2, k: 'rep', quiet: true },
+  { id: 'win1', t: 'その日はじめての勝利（クリア・闘技場・チーム戦）', x: 20, k: 'daily' },
   { id: 'awaken', t: '覚醒を使う', x: 5, k: 'rep' },
 ];
 const MQ_CH = {
@@ -3205,7 +3211,7 @@ if (!STN2) {
       netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
     { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
     { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
-    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261208173005', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261208175037', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
   ];
   function stPhoto() {
     const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
@@ -4483,7 +4489,7 @@ if (STN2) {
       if (e.k === 'open' && v > .5) SFX.play('station_door_open', .7);
       if (e.k === 'melody' && v > 0) SFX.play(melodyOf(), .75 * v);
       if (e.k === 'close' && v > 0) { if (v > .5) SFX.play('station_door_close', .7); announce('1番線、ドアが閉まります。ご注意ください', 3500); }
-      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261208173005', 'ノエルベルク中央駅', 'セクター07駅'); } }
+      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261208175037', 'ノエルベルク中央駅', 'セクター07駅'); } }
     }
     prevNow = now;
     // 乗車中
@@ -4515,7 +4521,7 @@ if (STN2) {
   // 手元（localhost）でサーバーが使えないときだけ、この端末の中だけのテスト用パスになる。
   const PASS = { until: 0, base: 0, perf: 0, price: 500, hours: 24, sale: true, mode: '', busy: false, open: false, ask: false, msg: '', el: null, loadT: 0 };
   const PASS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261208173005', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
+  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261208175037', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
   const passNow = () => PASS.base ? PASS.base + (performance.now() - PASS.perf) : Date.now();
   const passLeft = () => Math.max(0, PASS.until - passNow());
   const passHms = ms => { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}`; };
@@ -4940,7 +4946,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261208173005');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261208175037');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -5252,7 +5258,7 @@ const peerName = p => (typeof p.name === 'string' && p.name.trim()) ? p.name.tri
 const presSk = pr => typeof pr.sk === 'string' ? pr.sk : typeof pr.x?.sk === 'string' ? pr.x.sk : '';      // 他人のスキン
 function getVrmBuf(ch, sk) { return getModelBuf(skinKey(chOf(ch), sk)); }
 function syncRemotes() {
-  if (SQ) return;            // チーム戦（試作）：ほかの人は出さない（CPU だけ）
+  if (SQ && !SQP) return;            // チーム戦：ひとりの時は、ほかの人を出さない（パーティの仲間だけ出す）
   if (DUNGEON && !DPARTY) return;            // ひとりのダンジョンでは、ほかの人を出さない
   if (!vrm) return;            // 自分のモデルを読み終えてから
   const seen = new Set();
@@ -5261,9 +5267,10 @@ function syncRemotes() {
     let r = remotes.get(p.peer), again = false;
     if (r && r.ch !== presCh(p.presence)) { removeRemote(p.peer, r); r = null; again = true; }   // 相手のキャラが分かったら、そのモデルに替える
     if (!r) {
-      if (remotes.size >= MAX_REMOTE) continue;
+      if ([...remotes.values()].filter(x => !x.bot).length >= MAX_REMOTE) continue;      // CPU は数えない
       r = makeRemote(p); remotes.set(p.peer, r);
-      if (!again) netToast(`${peerName(p)} さんが ${CASINO ? 'カジノ' : CYBER ? 'セクター07' : STUDIO ? 'リキ兄スタジオ' : ARENA ? '闘技場' : 'ノエルベルク'} に来ました`);
+      if (SQ) { r.human = true; r.sqTeam = 0; r.pid = p.presence.x?.pid; }      // チーム戦：パーティの仲間は自分のチーム
+      if (!again) netToast(`${peerName(p)} さんが ${CASINO ? 'カジノ' : CYBER ? 'セクター07' : STUDIO ? 'リキ兄スタジオ' : ARENA ? '闘技場' : SQ ? 'チーム戦' : 'ノエルベルク'} に来ました`);
     }
     applyPresence(r, p);
   }
@@ -5346,7 +5353,7 @@ function netTick(dt, t) {
   if (IN_FRAME && NET.status.available && netSendT <= 0 && MYAREA) {
     netSendT = .1;
     const r2 = v => Math.round(v * 100) / 100;
-    const patch = { area: ARENA && aReq() ? null : MYAREA, ch: PARTNER, x: ARENA ? { ...socX(), at: A_TOK } : socX(), dg: DUNGEON ? dNetOut() : null, st: [r2(player.pos.x), r2(player.pos.z), r2(Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw))), r2(player.speed)], say: mySay.n ? mySay : null, act: myAct.n ? myAct : null, mk: accMaskNet(), sk: MY_SKIN || null, pv: [Math.round(PV.hp), ARENA ? aPvK() : PV.koN, (PV.freezeT > 0 ? 1 : 0) | (PV.invT > 0 ? 2 : 0)] };
+    const patch = { area: ARENA && aReq() ? null : MYAREA, ch: PARTNER, x: ARENA ? { ...socX(), at: A_TOK } : socX(), dg: DUNGEON ? dNetOut() : SQP ? sqNetOut() : null, st: [r2(player.pos.x), r2(player.pos.z), r2(Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw))), r2(player.speed)], say: mySay.n ? mySay : null, act: myAct.n ? myAct : null, mk: accMaskNet(), sk: MY_SKIN || null, pv: [Math.round(PV.hp), ARENA ? aPvK() : PV.koN, (PV.freezeT > 0 ? 1 : 0) | (PV.invT > 0 ? 2 : 0)] };
     const key = JSON.stringify(patch);
     netKeepT -= .1;
     if (key !== lastSent || netKeepT <= 0) { lastSent = key; netKeepT = 3; netPost({ type: 'net:presence', patch }); }   // 3秒ごとに念のため送り直す
@@ -10156,7 +10163,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208173005', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208175037', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -10425,7 +10432,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208173005', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208175037', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -10514,7 +10521,7 @@ function twInit() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, .9, 2.4), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'select.html?v=20261208173005', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'select.html?v=20261208175037', 350); } });
   DG.spring = { material: { opacity: 0 } };          // 泉はない（dTick が触るので形だけ）
   dCorridor(-18, -10);
   const [x0, x1, z0, z1] = TW_ROOM;
@@ -10596,7 +10603,7 @@ function twClear() {
   const nx = TW.n < TOWER_FLOORS ? TW.n + 1 : null;
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.1, 2.4), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .05, -30); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -30, r: 1.8, label: nx ? `${nx}階へ登る` : '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = nx ? twUrl(nx) : 'select.html?v=20261208173005', 350); } });
+  interactables.push({ x: DX, z: -30, r: 1.8, label: nx ? `${nx}階へ登る` : '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = nx ? twUrl(nx) : 'select.html?v=20261208175037', 350); } });
   setTimeout(() => twResult(true, r, fmt(sec)), 3000);
 }
 const twUrl = n => `walk.html?area=tower&ch=${TW.ch}&f=${n}`;
@@ -10616,7 +10623,7 @@ function twResult(win, r, time) {
   box.querySelector('dl').innerHTML = `<dt>タイム</dt><dd>${win ? time : '──'}</dd><dt>最高記録</dt><dd>${best} / ${TOWER_FLOORS}階</dd>`
     + `<dt>報酬</dt><dd>${win && r.xp ? `マスタリー +${r.xp}` : win ? 'なし（クリアずみの階）' : 'なし'}</dd>${r && r.title ? `<dt>称号</dt><dd>${r.title}</dd>` : ''}`;
   const nx = win && TW.n < TOWER_FLOORS ? TW.n + 1 : null;
-  box.querySelector('.btns').innerHTML = `<a href="select.html?v=20261208173005">キャラ選択へ</a>`
+  box.querySelector('.btns').innerHTML = `<a href="select.html?v=20261208175037">キャラ選択へ</a>`
     + (nx ? `<a href="${twUrl(nx)}">${nx}階へ</a>` : '') + `<a href="${twUrl(TW.n)}">${win ? 'この階をもう一度' : 'もう一度'}</a>`
     + (win ? '<button type="button" id="dresClose">ここに残る</button>' : '');
   const c = $('dresClose'); if (c) c.onclick = () => box.classList.remove('on');
@@ -10702,7 +10709,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261208173005';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261208175037';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -10896,7 +10903,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208173005', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208175037', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -11308,7 +11315,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208173005', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208175037', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -11648,7 +11655,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208173005', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208175037', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -13015,7 +13022,7 @@ function zCyberDoor() {
     g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = '700 34px "Zen Kaku Gothic New", sans-serif'; g.fillText('リキ兄の配信スタジオ ── ON AIR', w / 2, 206); });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: sg, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false })); sm.position.set(FX - .1, 4.35, DZ); sm.rotation.y = -Math.PI / 2; root.add(sm);
   const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(3, .4, .4), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); lamp.scale.setScalar(.9); lamp.position.set(FX - .2, 3.35, DZ); root.add(lamp);
-  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261208173005', 'セクター07', 'RIKINII STUDIO'), 1500); } });
+  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261208175037', 'セクター07', 'RIKINII STUDIO'), 1500); } });
   if (new URLSearchParams(location.search).get('from') === 'studio') { player.pos.set(YX + 4.2, 0, DZ); player.yaw = -Math.PI / 2; camYaw = Math.PI / 2; }   // 扉を背にして、通りのほうを向く
 }
 if (CYBER) zCyberDoor();
@@ -13376,7 +13383,7 @@ function aWaitInit() {
     <div class="sec"><b>CPU と戦う</b><div class="chips" id="aWCh"></div>
       <div class="lv">${[1, 2, 3].map(lv => `<button data-lv="${lv}">${A_LV[lv].name}<span id="aWRec${lv}"></span></button>`).join('')}</div></div>
     <div class="sec" id="aWFr"></div>
-    <div class="sec"><b>チーム戦（試作）</b><div class="row"><button class="sub" onclick="location.href='walk.html?area=rounds&v=20261208173005'">3対3 ラウンド</button><button class="sub" onclick="location.href='walk.html?area=royale&v=20261208173005'">バトロワ</button></div><small>味方 CPU 2人といっしょに、CPU のチームと戦います</small></div>`;
+    <div class="sec"><b>チーム戦（試作）</b><div class="row"><button class="sub" onclick="location.href='walk.html?area=rounds&v=20261208175037'">3対3 ラウンド</button><button class="sub" onclick="location.href='walk.html?area=royale&v=20261208175037'">バトロワ</button></div><small>味方 CPU 2人といっしょに、CPU のチームと戦います。友だちと遊ぶ時は、ロビーでパーティ（3人まで）を組んで出発</small></div>`;
   document.body.appendChild(w);
   const ob = document.createElement('button'); ob.id = 'aWOpen'; ob.textContent = '対戦メニュー'; document.body.appendChild(ob);
   for (const e of [w, ob]) { e.addEventListener('pointerdown', ev => ev.stopPropagation()); e.addEventListener('keydown', ev => ev.stopPropagation()); }
@@ -13395,7 +13402,7 @@ function aWaitInit() {
     fr.innerHTML = `<b>友達と対戦（合言葉の部屋）</b><div class="row"><span class="code">${A_CODE}</span><button class="sub" id="aWCopy">コピー</button></div>
       <small>この合言葉を相手に伝えてね。同じ合言葉を入れた人とだけ戦えます</small><div class="row"><button class="sub" id="aWPub">合言葉の部屋を出る</button></div>`;
     $('aWCopy').addEventListener('click', () => { SFX.play('ui_tap', .7); navigator.clipboard?.writeText(A_CODE).then(() => netToast('合言葉をコピーしました', 1600), () => netToast(A_CODE, 2000)); });
-    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261208173005', '合言葉の部屋', 'ARCRAVE ARENA'); });
+    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261208175037', '合言葉の部屋', 'ARCRAVE ARENA'); });
   } else {
     fr.innerHTML = `<b>友達と対戦（合言葉）</b><div class="row"><button id="aWMake">合言葉を作る</button><input id="aWCode" placeholder="合言葉を入れる" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sub" id="aWJoin">入る</button></div>
       <small>同じ合言葉の人とだけ戦えます。ロビーの「フレンド」からも決闘を申し込めます</small>`;
@@ -13722,7 +13729,7 @@ function aTownGate() {
   const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(2.4, 1.3, .5), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); f.scale.setScalar(1.6); f.position.set(0, 4.6, -.4); root.add(f);
   interactables.push({ x: GX, z: TRAIN.z1 - .9, r: 1.8, label: '闘技場へ行く', act() {
     faceTo(GX, GZ + 1, 1.8); talking = 3; say(arL('gate'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 });
-    setTimeout(() => aDoor('walk.html?area=arena&v=20261208173005', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
+    setTimeout(() => aDoor('walk.html?area=arena&v=20261208175037', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
   } });
   if (new URLSearchParams(location.search).get('from') === 'arena') { player.pos.set(GX, 0, TRAIN.z1 - 2.2); player.yaw = Math.PI; camYaw = 0; }
 }
@@ -13736,6 +13743,11 @@ if (ARENA) window.__arena = { AD, rec: aRec, cpu: aCpuRec, botStart: aBotStart, 
    ・CPU は闘技場の CPU と同じく「にせのプレイヤー」（remotes の1人）。技はほかのプレイヤーと同じ処理で出る
    ・当たり判定は pvp() の中：自分の技 → 敵チームの CPU／CPU の技 → ちがうチームの CPU と自分
    ・HP の上にシールド（先に減る）。バトロワは倒れても仲間が近くで3秒いると起きられる（20秒で脱落）
+   ・バトロワ：脱落した仲間の「再起のしるし」を拾って「再起ビーコン」へ運ぶと、仲間が戻ってくる
+   ・パーティ（ロビーで組む・3人まで）：自分のチームの枠にプレイヤーが入る。リーダーの画面が CPU・霧・物資を動かし、
+     状態を 1秒に10回くらい送る（ダンジョンのパーティと同じ道 dg を使う）。ほかの人は CPU をあやつり人形として動かす。
+     自分の攻撃は自分の画面で判定してリーダーへ送る／CPU の攻撃が自分に当たったかは自分の画面で決める
+   ・報酬：プレイヤー経験値とマスタリー（勝ち・ダウンを取る・最後まで遊ぶ）
    tools/_miko_patch/apply_squad.py が walk.html に入れる
    ===================================================================== */
 const SQX = -800, SQZ = -50;                       // マップの中心（街からは遠く離れた場所）
@@ -13744,7 +13756,11 @@ const SQ_SH_MAX = 200;                             // シールドの上限
 const SQ_TEAM_COL = ['#5affb0', '#ff5a6a', '#ffb84a', '#b88aff'];
 const SQ_TEAM_NAME = ['あなたのチーム', 'チーム・クリムゾン', 'チーム・アンバー', 'チーム・ヴァイオレット'];
 const SQS = { mode: SQ_MODE, phase: 'init', t: 0, bots: [], kills: 0, feed: [], sh: 0, atk: 1, steal: 0, gaugeUp: 0, shUp: 0, allyAtk: 1,
-  round: 0, score: [0, 0], roundT: 0, zone: null, crates: [], meDown: false, meOut: false, bleed: 0, rev: 0, revWho: null, rank: 0, out: [], half: 0, built: false, lv: 2 };
+  round: 0, score: [0, 0], roundT: 0, zone: null, crates: [], meDown: false, meOut: false, bleed: 0, rev: 0, revWho: null, rank: 0, out: [], half: 0, built: false, lv: 2,
+  picked: 0, banners: [], beacons: [], banN: 0, area: -1, paid: false, ev: [], evN: 0 };
+const sqIsHost = () => !SQP || SQP.lead === SOC.pid;      // CPU・霧・物資を動かすのはリーダーの画面
+const sqPeerUp = r => (r.sqU ?? 0) === 0;                 // プレイヤーの味方の状態：0 戦闘中／1 ダウン／2 脱落
+const sqHumans = () => SQP ? [...remotes.values()].filter(r => r.human && r.vrm) : [];
 const sqFight = () => SQS.phase === 'fight';
 const sqLock = () => SQS.phase !== 'fight' && SQS.phase !== 'over';
 const sqCh = () => A_CH.map(c => c[0]);
@@ -13835,7 +13851,7 @@ function sqBuildRoyale() {
   // 月影の森：木
   for (let i = 0; i < 26; i++) { const a = A.wood, x = a.x + (rnd() - .5) * 26, z = a.z + (rnd() - .5) * 26; if (Math.hypot(x - a.x, z - a.z) < 2.5) continue; sqTree(x, z, .8 + rnd() * .6); }
   // 地区の間：岩と木
-  for (let i = 0; i < 26; i++) { const x = (rnd() - .5) * 120, z = (rnd() - .5) * 120; if (SQ_AREAS.some(a => Math.hypot(x - a.x, z - a.z) < 15)) continue; if (rnd() < .5) sqTree(x, z, .9); else sqBlock(x, z, 1.6 + rnd() * 2, 1.2, 1.6 + rnd() * 2, 0x34324a); }
+  for (let i = 0; i < 26; i++) { const x = (rnd() - .5) * 120, z = (rnd() - .5) * 120; if (SQ_AREAS.some(a => Math.hypot(x - a.x, z - a.z) < 15) || SQ_BEACONS.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 4)) continue; if (rnd() < .5) sqTree(x, z, .9); else sqBlock(x, z, 1.6 + rnd() * 2, 1.2, 1.6 + rnd() * 2, 0x34324a); }
   // 物資：地区ごとに6つ＋あちこち
   for (const a of SQ_AREAS) { for (let i = 0; i < 6; i++) { for (let k = 0; k < 20; k++) { const x = a.x + (rnd() - .5) * 20, z = a.z + (rnd() - .5) * 20; if (sqInside(SQX + x, SQZ + z)) { sqCrate(x, z); break; } } } sqLight(a.x, a.z, a.col, 14); }
   for (let i = 0; i < 10; i++) for (let k = 0; k < 20; k++) { const x = (rnd() - .5) * 110, z = (rnd() - .5) * 110; if (sqInside(SQX + x, SQZ + z)) { sqCrate(x, z); break; } }
@@ -13847,6 +13863,7 @@ function sqBuildRoyale() {
   // 霧の壁（安全地帯のふち）
   const wall = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 26, 96, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(.9, .3, 1.6), transparent: true, opacity: .22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   wall.position.set(SQX, 13, SQZ); scene.add(wall);
+  sqBuildBeacons();
   SQS.zone = { cx: SQX, cz: SQZ, r: 96, fx: SQX, fz: SQZ, fr: 96, tx: SQX, tz: SQZ, tr: 96, st: -1, t: 0, shrinking: false, wall };
 }
 function sqInside(x, z, skip) {
@@ -13858,9 +13875,10 @@ function sqInside(x, z, skip) {
 
 /* ---------- CPU ---------- */
 let sqBotN = 0;
-function sqBot(team, ch, x, z, L) {
-  const id = 'sq' + (++sqBotN);
-  const B = { id, team, ch, L, name: (team === 0 ? '味方 ' : 'CPU ') + sqName(ch), x, z, yaw: 0, spd: 0, hp: PV.MAX, sh: 0, atk: 1, frz: 0, slw: 0, inv: 0, out: false, bleed: 0, rev: 0,
+function sqBot(team, ch, x, z, L, num) {
+  if (num) sqBotN = Math.max(sqBotN, num); else num = ++sqBotN;
+  const id = 'sq' + num;
+  const B = { id, num, team, ch, L, name: (team === 0 ? '味方 ' : 'CPU ') + sqName(ch), x, z, yaw: 0, spd: 0, hp: PV.MAX, sh: 0, atk: 1, frz: 0, slw: 0, inv: 0, out: false, bleed: 0, rev: 0,
     act: { k: '', n: 0, y: 0, e: 0 }, thinkT: Math.random() * .5, mode: 'chase', modeT: 0, combo: 0, comboT: 0, cd: { s1: 2 + Math.random() * 3, s2: 5, s3: 4 }, seenAct: null, tgt: null, goal: null, goalT: 0, r: null };
   B.pres = () => ({ peer: id, name: B.name, guest: false, presence: { ch: B.ch, st: [B.x, B.z, Math.atan2(Math.sin(B.yaw), Math.cos(B.yaw)), B.spd],
     pv: [Math.max(0, Math.round(B.hp)), 0, (B.frz > 0 ? 1 : 0) | (B.inv > 0 ? 2 : 0)], act: B.act.n ? { ...B.act } : null, say: null,
@@ -13876,6 +13894,7 @@ function sqBotRemove(B) { B.out = true; try { removeRemote(B.id, B.r); } catch (
 function sqFighters() {
   const L = [];
   if (!SQS.meOut && PV.hp > 0 && PV.downT <= 0) L.push({ team: 0, x: player.pos.x, z: player.pos.z, me: true });
+  for (const r of sqHumans()) if (sqPeerUp(r)) L.push({ team: 0, x: r.pos.x, z: r.pos.z, H: r });
   for (const B of SQS.bots) if (!B.out && B.hp > 0 && B.r.vrm) L.push({ team: B.team, x: B.x, z: B.z, B });
   return L;
 }
@@ -13901,6 +13920,7 @@ function sqMove(B, mx, mz, sp, dt) {
 }
 function sqBotTick(B, dt) {
   const r = B.r; if (B.out || !r) return;
+  if (B.puppet) { applyPresence(r, B.pres()); r.botMul = B.mul || 1; return; }      // ほかの人の画面：リーダーから届いたとおりに動かす
   B.frz = Math.max(0, B.frz - dt); B.slw = Math.max(0, B.slw - dt); B.inv = Math.max(0, B.inv - dt);
   for (const k in B.cd) B.cd[k] = Math.max(0, B.cd[k] - dt);
   const acting = r.act && r.act.name !== 'down';
@@ -13920,7 +13940,9 @@ function sqBotTick(B, dt) {
     for (const f of F) { const d = Math.hypot(f.x - B.x, f.z - B.z); if (d < bd) { bd = d; best = f; } }
     B.tgt = best;
   }
-  const T = B.tgt && (B.tgt.me ? (PV.hp > 0 && PV.downT <= 0 && !SQS.meOut ? { x: player.pos.x, z: player.pos.z, me: true } : null) : (B.tgt.B && !B.tgt.B.out && B.tgt.B.hp > 0 ? { x: B.tgt.B.x, z: B.tgt.B.z, B: B.tgt.B } : null));
+  const T = B.tgt && (B.tgt.me ? (PV.hp > 0 && PV.downT <= 0 && !SQS.meOut ? { x: player.pos.x, z: player.pos.z, me: true } : null)
+    : B.tgt.H ? (B.tgt.H.vrm && sqPeerUp(B.tgt.H) ? { x: B.tgt.H.pos.x, z: B.tgt.H.pos.z, H: B.tgt.H } : null)
+    : (B.tgt.B && !B.tgt.B.out && B.tgt.B.hp > 0 ? { x: B.tgt.B.x, z: B.tgt.B.z, B: B.tgt.B } : null));
   // 仲間を起こす（バトロワ）：近くに敵がいなければ
   if (royale && (!T || Math.hypot(T.x - B.x, T.z - B.z) > 9)) {
     const down = sqDownMates(B.team);
@@ -13933,7 +13955,7 @@ function sqBotTick(B, dt) {
   }
   if (T && !acting && B.frz <= 0) {
     const d = Math.hypot(T.x - B.x, T.z - B.z), face = Math.atan2(T.x - B.x, T.z - B.z);
-    const ta = T.me ? player.act : T.B.r.act;
+    const ta = T.me ? player.act : T.H ? T.H.act : T.B.r.act;
     if (ta && ta.name !== 'down' && ta !== B.seenAct && ta.t < .15 && d < 3.6) { B.seenAct = ta; if (Math.random() < L.dodge) { B.mode = Math.random() < .5 ? 'dodgeL' : 'dodgeR'; B.modeT = .38; B.combo = 0; } }
     if (B.combo >= 3) B.combo = 0;
     if (B.combo > 0) {
@@ -13966,11 +13988,15 @@ function sqBotTick(B, dt) {
   } else B.spd = 0;
   if (royale) sqLootNear(B);
   applyPresence(r, B.pres());
-  r.botMul = L.dmg * B.atk * (B.team === 0 ? SQS.allyAtk : 1);
+  r.botMul = B.mul = L.dmg * B.atk * (B.team === 0 ? sqAllyMul() : 1);
 }
 function sqGoal(B) {
   const Z = SQS.zone, P = player.pos;
-  if (B.team === 0 && !SQS.meOut && !SQS.meDown) { const i = SQS.bots.filter(q => q.team === 0).indexOf(B), a = i * 2.4 - 1.2; return { x: P.x + Math.sin(player.yaw + Math.PI + a) * 3, z: P.z + Math.cos(player.yaw + Math.PI + a) * 3, near: 1.6 }; }
+  if (SQS.mode === 'royale') { const g = sqBanGoal(B); if (g) return g; }
+  if (B.team === 0) {      // 味方：リーダー（自分）か、起きているプレイヤーについて行く
+    const H = !SQS.meOut && !SQS.meDown ? { pos: P, yaw: player.yaw } : sqHumans().find(sqPeerUp);
+    if (H) { const i = SQS.bots.filter(q => q.team === 0).indexOf(B), a = i * 2.4 - 1.2; return { x: H.pos.x + Math.sin(H.yaw + Math.PI + a) * 3, z: H.pos.z + Math.cos(H.yaw + Math.PI + a) * 3, near: 1.6 }; }
+  }
   if (SQS.mode === 'rounds') { const side = B.team === 0 ? 1 : -1; return { x: SQX + (Math.random() - .5) * 2, z: SQZ - side * 4, near: 2 }; }
   // バトロワ：霧の外にいたら、まず円の中心へ
   if (Z && Math.hypot(B.x - Z.cx, B.z - Z.cz) > Z.r - 2) return { x: Z.shrinking ? Z.tx : Z.cx, z: Z.shrinking ? Z.tz : Z.cz, near: 2 };
@@ -13991,7 +14017,8 @@ function sqGoal(B) {
 // CPU の技が当たった（pvp の中から）：ちがうチームの CPU と、自分（敵チームの技なら）
 function sqPvp(A, test, base, opt, aw, hitN) {
   const team = A.sqTeam ?? 1;
-  for (const B of SQS.bots) {
+  // CPU の HP はリーダーの画面だけで減らす。プレイヤーの攻撃は、その人の画面で判定して送られてくる
+  if (sqIsHost() && !A.human) for (const B of SQS.bots) {
     if (B.out || B.hp <= 0 || B.team === team || !B.r.vrm || B.inv > 0 || !test(B.r.pos)) continue;
     if (opt.set) { if (opt.set.has(B.r)) continue; opt.set.add(B.r); }
     const n = Math.round(pvDmg(base, aw, guardedBy(B.r, B.r.pos)) * pvpMul(A.ch) * (A.botMul || 1));
@@ -14008,6 +14035,7 @@ function sqPvp(A, test, base, opt, aw, hitN) {
 function sqHurtByMe(r, n, opt) {
   const B = r.sq; if (!B) return;
   if (SQS.steal > 0 && PV.hp > 0) PV.hp = Math.min(PV.MAX, PV.hp + n * SQS.steal);
+  if (!sqIsHost()) { if (B.hp > 0 && sqFight()) sqQueueHit(B, n, opt); return; }
   sqHurt(B, n, opt, player);
 }
 function sqHurt(B, n, opt, by) {
@@ -14022,30 +14050,35 @@ function sqHurt(B, n, opt, by) {
 // 自分のシールド（hurtMe の中から：先にシールドが減る）
 function sqAbsorb(n) { const s = Math.min(SQS.sh, n); SQS.sh -= s; return n - s; }
 function sqWho(by) { return by === player ? 'あなた' : by && by.name ? by.name : '霧'; }
+function sqWhoNet(by) { return by === player ? SOC.myName || 'リーダー' : sqWho(by); }      // ほかの人の画面に出す名前
 function sqDown(B, by) {
   B.hp = 0; B.combo = 0; B.r.pvH = 0; B.tgt = null; B.rev = 0;
-  if (by === player) { SQS.kills++; showSkillName(SQS.mode === 'royale' ? 'ダウン！' : '撃破！'); }
-  sqFeed(`${sqWho(by)} → ${B.name}`, B.team === 0 ? 'a' : by === player ? 'k' : '');
+  if (by === player) sqGotKill();
+  else if (by && by.pid) sqEvent('k', by.pid);       // パーティの仲間が倒した：その人の画面で数える
+  sqFeed(`${sqWho(by)} → ${B.name}`, B.team === 0 ? 'a' : by === player ? 'k' : '', `${sqWhoNet(by)} → ${B.name}`);
   if (SQS.mode === 'royale') { B.bleed = 20; if (!sqDownMates(B.team).length || sqTeamAllDown(B.team)) sqWipe(B.team); }
   sqCheckEnd();
 }
+function sqGotKill() { SQS.kills++; showSkillName(SQS.mode === 'royale' ? 'ダウン！' : '撃破！'); try { SQS.mqK = (SQS.mqK || 0) + mq('sqkill'); } catch (e) {} }
 function sqOut(B) {
   if (B.out) return;
   sqBotRemove(B); sqFeed(`${B.name} 脱落`, B.team === 0 ? 'a' : '');
+  if (SQS.mode === 'royale' && !sqTeamAllOut(B.team)) sqBanDrop(B.team, { B }, B.x, B.z, B.name);
   if (sqTeamAllOut(B.team)) sqTeamGone(B.team);
   sqCheckEnd();
 }
 const sqMembers = t => SQS.bots.filter(B => B.team === t);
 // チームの全員がダウン（起こせる人がいない）：全員脱落
 function sqTeamAllDown(t) {
-  const up = sqMembers(t).some(B => !B.out && B.hp > 0) || (t === 0 && !SQS.meOut && !SQS.meDown && PV.hp > 0);
+  const up = sqMembers(t).some(B => !B.out && B.hp > 0) || (t === 0 && ((!SQS.meOut && !SQS.meDown && PV.hp > 0) || sqHumans().some(sqPeerUp)));
   return !up;
 }
-function sqTeamAllOut(t) { return sqMembers(t).every(B => B.out) && (t !== 0 || SQS.meOut); }
+function sqTeamAllOut(t) { return sqMembers(t).every(B => B.out) && (t !== 0 || (SQS.meOut && sqHumans().every(r => r.sqU === 2))); }
 function sqWipe(t) {
   if (!sqTeamAllDown(t)) return;
   for (const B of sqMembers(t)) if (!B.out) sqBotRemove(B);
-  if (t === 0) { SQS.meOut = true; SQS.meDown = false; }
+  if (t === 0) { SQS.meOut = true; SQS.meDown = false; for (const r of sqHumans()) r.sqU = 2; }
+  SQS.banners = SQS.banners.filter(b => b.team !== t || (sqBanRemove(b), false));
   sqTeamGone(t);
 }
 function sqTeamGone(t) {
@@ -14058,13 +14091,15 @@ function sqTeamGone(t) {
 function sqDownMates(t) {
   const L = sqMembers(t).filter(B => !B.out && B.hp <= 0 && B.r.vrm).map(B => ({ x: B.x, z: B.z, B }));
   if (t === 0 && SQS.meDown && !SQS.meOut) L.push({ x: player.pos.x, z: player.pos.z, me: true });
+  if (t === 0) for (const r of sqHumans()) if (r.sqU === 1) L.push({ x: r.pos.x, z: r.pos.z, H: r });
   return L;
 }
 // 起こしている（3秒）
 function sqRevTick(q, dt, by) {
+  if (q.H) return;                       // プレイヤーの仲間：起きるかどうかは、その人の画面で決める（そばにいれば起きる）
   if (q.me) { SQS.rev += dt; if (SQS.rev >= 3) sqMeUp(); return; }
   q.B.rev += dt;
-  if (q.B.rev >= 3) { const B = q.B; B.hp = PV.MAX * .35; B.rev = 0; B.inv = 1.5; B.r.act = null; sqFeed(`${by === player ? 'あなた' : by.name} が ${B.name} を起こした`, 'a'); }
+  if (q.B.rev >= 3) { const B = q.B; B.hp = PV.MAX * .35; B.rev = 0; B.inv = 1.5; B.r.act = null; sqFeed(`${sqWho(by)} が ${B.name} を起こした`, 'a', `${sqWhoNet(by)} が ${B.name} を起こした`); }
 }
 function sqMeUp() { SQS.meDown = false; SQS.rev = 0; PV.downT = 0; PV.hp = PV.MAX * .35; PV.invT = 1.5; player.act = null; showSkillName('復活！'); }
 
@@ -14084,11 +14119,12 @@ function sqLootMe() {
   if (SQS.meDown || SQS.meOut) return;
   for (const c of SQS.crates) if (!c.open && Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 1.3) {
     sqOpen(c); const L = sqRoll(); SFX.play('ui_notify', .7);
+    if (!sqIsHost()) sqNetQ.c.push([++sqNetQ.n, SQS.crates.indexOf(c)]);
     if (L.k === 'sh') SQS.sh = Math.min(SQ_SH_MAX, SQS.sh + 75);
     else if (L.k === 'atk') SQS.atk = Math.min(1.4, SQS.atk + .08);
     else if (L.k === 'heal') PV.hp = Math.min(PV.MAX, PV.hp + 500);
     else if (L.k === 'gauge') CB.gauge = Math.min(CB.GAUGE_MAX, CB.gauge + CB.GAUGE_MAX * .35);
-    sqFeed('物資：' + L.t, 'g'); showSkillName(L.t);
+    sqFeed('物資：' + L.t, 'g', false); showSkillName(L.t);
   }
 }
 
@@ -14096,6 +14132,12 @@ function sqLootMe() {
 const SQ_ZONE = [{ wait: 40, move: 25, r: 50, dps: 12 }, { wait: 30, move: 20, r: 28, dps: 25 }, { wait: 25, move: 15, r: 13, dps: 45 }, { wait: 20, move: 15, r: 0, dps: 80 }];
 function sqZoneTick(dt) {
   const Z = SQS.zone; if (!Z || !sqFight()) return;
+  if (sqIsHost()) sqZoneMove(Z, dt);
+  Z.wall.position.set(Z.cx, 13, Z.cz); Z.wall.scale.set(Math.max(.1, Z.r), 1, Math.max(.1, Z.r));
+  sqZoneMe(Z, dt);
+}
+// 霧を動かす（リーダーの画面だけ。ほかの人には状態を送る）
+function sqZoneMove(Z, dt) {
   Z.t += dt;
   const S = SQ_ZONE[Z.st + 1];
   if (!Z.shrinking && S && Z.t >= S.wait) {          // 次の円へ縮みはじめる
@@ -14110,7 +14152,8 @@ function sqZoneTick(dt) {
     Z.cx = Z.fx + (Z.tx - Z.fx) * k; Z.cz = Z.fz + (Z.tz - Z.fz) * k; Z.r = Z.fr + (Z.tr - Z.fr) * k;
     if (k >= 1) { Z.shrinking = false; Z.t = 0; }
   }
-  Z.wall.position.set(Z.cx, 13, Z.cz); Z.wall.scale.set(Math.max(.1, Z.r), 1, Math.max(.1, Z.r));
+}
+function sqZoneMe(Z, dt) {
   // 自分：霧の外は HP が減る
   if (!SQS.meDown && !SQS.meOut && PV.hp > 0 && PV.downT <= 0 && Math.hypot(player.pos.x - Z.cx, player.pos.z - Z.cz) > Z.r) {
     const dps = SQ_ZONE[Math.max(0, Z.st)].dps * (Z.st < 0 ? .6 : 1);
@@ -14153,7 +14196,8 @@ function sqHudInit() {
   document.head.appendChild(st);
   for (const [id, html] of [['sqTop', ''], ['sqSh', '<u></u>'], ['sqFeed', ''], ['sqMsg', ''], ['sqPick', '<div class="box"></div>'], ['sqRes', '<div class="box"></div>']]) { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.appendChild(e); }
 }
-function sqFeed(text, cls = '') {
+function sqFeed(text, cls = '', net) {
+  if (SQP && sqIsHost() && net !== false) sqEvent('f', net ?? text, cls);      // パーティの仲間にも出す
   const f = $('sqFeed'); if (!f) return;
   const e = document.createElement('div'); e.className = cls; e.textContent = text; f.appendChild(e);
   while (f.children.length > 6) f.firstChild.remove();
@@ -14161,7 +14205,7 @@ function sqFeed(text, cls = '') {
 }
 function sqDots(t) {
   const M = sqMembers(t), L = [];
-  if (t === 0) L.push(SQS.meOut ? 'd' : '');
+  if (t === 0) { L.push(SQS.meOut ? 'd' : ''); for (const r of sqHumans()) L.push(sqPeerUp(r) ? '' : 'd'); }
   for (const B of M) L.push(B.out || B.hp <= 0 ? 'd' : '');
   return `<span class="dots" style="color:${SQ_TEAM_COL[t]}">${L.map(c => `<i class="${c}"></i>`).join('')}</span>`;
 }
@@ -14177,16 +14221,23 @@ function sqHud() {
   const sh = $('sqSh'); sh.style.display = SQS.sh > 0 ? 'block' : 'none'; sh.firstChild.style.width = (SQS.sh / SQ_SH_MAX * 100) + '%';
   let msg = '';
   if (SQS.meDown && !SQS.meOut) msg = `ダウン中…… 仲間が起こしに来るのを待とう（あと ${Math.ceil(SQS.bleed)}秒）${SQS.rev > 0 ? `\n起こされています ${(3 - SQS.rev).toFixed(1)}` : ''}`;
-  else if (SQS.meOut && SQS.phase === 'fight') msg = SQS.mode === 'rounds' ? 'やられた…… 味方の戦いを見守ろう' : '脱落…… 味方の戦いを見守ろう';
-  else if (SQS.revWho) msg = `仲間を起こしています ${(3 - SQS.revWho.B.rev).toFixed(1)}`;
+  else if (SQS.meOut && SQS.phase === 'fight') msg = SQS.mode === 'rounds' ? 'やられた…… 味方の戦いを見守ろう' : SQS.out.includes(0) ? '脱落……' : '脱落…… 仲間が「再起のしるし」をビーコンへ運べば戻れる';
+  else if (SQS.revWho) msg = `仲間を起こしています ${Math.max(0, 3 - SQS.revWho.B.rev).toFixed(1)}`;
   else if (SQS.phase === 'count') msg = `${Math.ceil(SQS.t)}`;
+  else if (SQS.phase === 'wait') msg = sqIsHost() ? 'パーティの仲間を待っています……' : 'リーダーの画面とつないでいます……';
+  else if (SQS.phase === 'drop' && !sqIsHost()) msg = `リーダーが降りる場所をえらんでいます（あと ${Math.ceil(SQS.t)}秒）`;
+  if (!msg && SQS.mode === 'royale' && sqFight()) msg = sqBanHud();
   $('sqMsg').textContent = msg; $('sqMsg').style.whiteSpace = 'pre-line'; $('sqMsg').style.fontSize = SQS.phase === 'count' ? '64px' : '15px';
 }
-function sqResult(win, title, sub) {
-  SQS.phase = 'over';
+function sqResult(win, title, sub, rank) {
+  if (SQS.phase === 'over') return;
+  SQS.phase = 'over'; SQS.res = [win ? 1 : 0, title, sub, rank || 0];
   const box = $('sqRes').querySelector('.box'), again = location.pathname.split('/').pop() + location.search;
-  box.innerHTML = `<p>${SQ_EN[SQS.mode]}（試作）</p><div class="big" style="color:${win ? '#ffd678' : '#9aa4d8'}">${title}</div><p>${sub}</p>`
-    + `<a href="${again}">もう一度</a><a href="walk.html?area=${SQS.mode === 'rounds' ? 'royale' : 'rounds'}">${SQS.mode === 'rounds' ? 'バトロワを試す' : '3対3を試す'}</a><a href="lobby.html?v=20261208173005">ロビーへ</a>`;
+  const rw = sqReward(win, rank);
+  box.innerHTML = `<p>${SQ_EN[SQS.mode]}（試作）${SQP ? '　パーティ' : ''}</p><div class="big" style="color:${win ? '#ffd678' : '#9aa4d8'}">${title}</div><p>${sub}　あなたの撃破 ${SQS.kills}</p>`
+    + `<p style="color:#ffd678">報酬：プレイヤー経験値 +${rw.exp}　マスタリー +${rw.mq}</p>`
+    + (SQP ? `<a href="lobby.html?v=20261208175037">ロビーへ（パーティのまま）</a>`
+      : `<a href="${again}">もう一度</a><a href="walk.html?area=${SQS.mode === 'rounds' ? 'royale' : 'rounds'}">${SQS.mode === 'rounds' ? 'バトロワを試す' : '3対3を試す'}</a><a href="lobby.html?v=20261208175037">ロビーへ</a>`);
   setTimeout(() => $('sqRes').classList.add('on'), 1800);
   BGM.play(win ? 'explore' : 'explore');
   SFX.play(win ? 'ui_clear' : 'hurt_player', .9);
@@ -14204,7 +14255,7 @@ const SQ_R_WIN = 4, SQ_R_TIME = 75;
 function sqRoundsStart() {
   const chs = sqCh().filter(c => c !== PARTNER).sort(() => Math.random() - .5);
   const LA = A_LV[2], LE = A_LV[SQS.lv];
-  for (let i = 0; i < 2; i++) sqBot(0, chs[i], SQX, SQZ, LA);
+  for (let i = 0; i < 3 - sqHumanN(); i++) sqBot(0, chs[i], SQX, SQZ, LA);
   const ech = sqCh().sort(() => Math.random() - .5);
   for (let i = 0; i < 3; i++) sqBot(1, ech[i], SQX, SQZ, LE);
   sqRoundNext();
@@ -14213,10 +14264,9 @@ function sqRoundNext() {
   SQS.round++;
   // 位置と体力をもとに戻す
   const allies = sqMembers(0), foes = sqMembers(1);
-  player.pos.set(SQX, 0, SQZ + 10.5); player.yaw = Math.PI; camYaw = 0; camInit = false;
-  PV.hp = PV.MAX; PV.downT = 0; PV.invT = 0; PV.slowT = PV.freezeT = PV.confT = PV.defT = 0; player.act = null; SQS.meOut = false; SQS.meDown = false;
-  SQS.sh = Math.min(SQ_SH_MAX, SQS.shUp); CB.gauge = Math.min(CB.GAUGE_MAX, CB.gauge + CB.GAUGE_MAX * SQS.gaugeUp);
-  allies.forEach((B, i) => { sqBotPlace(B, SQX + (i ? 2.6 : -2.6), SQZ + 11.5, Math.PI); B.hp = PV.MAX; B.sh = Math.min(SQ_SH_MAX, SQS.shUp); });
+  sqRoundMe();
+  for (const r of sqHumans()) r.sqU = 0;
+  allies.forEach((B, i) => { sqBotPlace(B, SQX + (SQ_SLOT[sqHumanN() + i] || 0), SQZ + 11.5, Math.PI); B.hp = PV.MAX; B.sh = Math.min(SQ_SH_MAX, SQS.shUp); });
   foes.forEach((B, i) => { sqBotPlace(B, SQX + (i - 1) * 2.6, SQZ - 10.5, 0); B.hp = PV.MAX; });
   // 敵も毎ラウンド少し強くなる（2ラウンド目から）
   if (SQS.round > 1) for (const B of foes) { if (Math.random() < .5) B.atk = Math.min(1.5, B.atk + .08); else B.sh = Math.min(SQ_SH_MAX, (B.shUp = (B.shUp || 0) + 80)); }
@@ -14224,14 +14274,33 @@ function sqRoundNext() {
   for (const B of SQS.bots) { B.combo = 0; B.tgt = null; B.mode = 'chase'; B.cd = { s1: 2 + Math.random() * 2, s2: 5, s3: 4 }; B.act = { k: '', n: B.act.n, y: 0, e: 0 }; applyPresence(B.r, B.pres()); }
   // カードを選ぶ（2ラウンド目からは、前のラウンドの後に）
   SQS.phase = 'buy'; SQS.t = 12;
+  sqPickShow();
+}
+// 自分の位置と体力をもとに戻す（ラウンドの始め。パーティの仲間は自分の画面で）
+const SQ_SLOT = [0, -2.6, 2.6];
+const sqHumanN = () => SQP ? Math.max(1, Math.min(3, SQP.m.length || 1)) : 1;
+const sqMyIdx = () => SQP ? Math.max(0, SQP.m.indexOf(SOC.pid)) : 0;
+function sqRoundMe() {
+  player.pos.set(SQX + SQ_SLOT[Math.min(2, sqMyIdx())], 0, SQZ + 10.5); player.yaw = Math.PI; camYaw = 0; camInit = false;
+  PV.hp = PV.MAX; PV.downT = 0; PV.invT = 0; PV.slowT = PV.freezeT = PV.confT = PV.defT = 0; player.act = null; SQS.meOut = false; SQS.meDown = false;
+  SQS.sh = Math.min(SQ_SH_MAX, SQS.shUp); CB.gauge = Math.min(CB.GAUGE_MAX, CB.gauge + CB.GAUGE_MAX * SQS.gaugeUp);
+}
+function sqPickShow() {
   const pool = [...SQ_CARDS].sort(() => Math.random() - .5).slice(0, 3);
   const box = $('sqPick').querySelector('.box');
   box.innerHTML = `<h3>ROUND ${SQS.round}</h3><p>強化カードを1枚えらぶ（${SQ_R_WIN}本先取）</p><div class="cards">${pool.map((c, i) => `<button type="button" data-i="${i}">${c.t}<small>${c.d}</small></button>`).join('')}</div>`;
-  box.querySelectorAll('button').forEach(b => b.onclick = () => { SFX.play('ui_tap', .8); pool[+b.dataset.i].f(); sqFeed('強化：' + pool[+b.dataset.i].t, 'g'); sqCount(); });
+  box.querySelectorAll('button').forEach(b => b.onclick = () => sqPickCard(pool[+b.dataset.i]));
   SQS.pool = pool;
   $('sqPick').classList.add('on');
 }
+function sqPickCard(c) {
+  if (SQS.picked >= SQS.round) return;
+  SFX.play('ui_tap', .8); c.f(); SQS.picked = SQS.round; sqFeed('強化：' + c.t, 'g', false);
+  $('sqPick').classList.remove('on');
+  if (!SQP) sqCount();          // パーティ：みんながえらぶか、時間切れまで待つ（リーダーの画面が決める）
+}
 function sqCount() {
+  if (SQS.picked < SQS.round && SQS.pool) sqPickCard(SQS.pool[0]);
   $('sqPick').classList.remove('on');
   if (SQS.round > 1 || SQS.sh < SQS.shUp) SQS.sh = Math.min(SQ_SH_MAX, SQS.shUp);
   for (const B of sqMembers(0)) B.sh = Math.min(SQ_SH_MAX, SQS.shUp);
@@ -14244,16 +14313,16 @@ function sqRoundEnd(win) {
   showSkillName(win ? 'ROUND WIN' : 'ROUND LOSE'); SFX.play(win ? 'ui_clear' : 'hurt_player', .7);
   if (SQS.score[0] >= SQ_R_WIN || SQS.score[1] >= SQ_R_WIN) {
     const w = SQS.score[0] >= SQ_R_WIN;
-    setTimeout(() => sqResult(w, w ? 'VICTORY' : 'DEFEAT', `${SQS.score[0]} - ${SQS.score[1]}　撃破 ${SQS.kills}`), 1200);
+    setTimeout(() => sqResult(w, w ? 'VICTORY' : 'DEFEAT', `${SQS.score[0]} - ${SQS.score[1]}`), 1200);
   }
 }
 function sqRoundsTick(dt) {
-  if (SQS.phase === 'buy') { SQS.t -= dt; if (SQS.t <= 0) { const c = SQS.pool[0]; c.f(); sqFeed('強化：' + c.t, 'g'); sqCount(); } }
+  if (SQS.phase === 'buy') { SQS.t -= dt; if (SQS.t <= 0 || (SQS.picked >= SQS.round && sqHumans().every(r => (r.sqK || 0) >= SQS.round))) sqCount(); }
   else if (SQS.phase === 'count') { SQS.t -= dt; if (SQS.t <= 0) { SQS.phase = 'fight'; SQS.roundT = SQ_R_TIME; showSkillName('FIGHT!'); } }
   else if (SQS.phase === 'fight') {
     SQS.roundT -= dt;
     if (SQS.roundT <= 0) {      // 時間切れ：残り HP の合計が多いほうの勝ち
-      const hpOf = t => sqMembers(t).reduce((a, B) => a + Math.max(0, B.hp), 0) + (t === 0 && !SQS.meOut ? PV.hp : 0);
+      const hpOf = t => sqMembers(t).reduce((a, B) => a + Math.max(0, B.hp), 0) + (t === 0 && !SQS.meOut ? PV.hp : 0) + (t === 0 ? sqHumans().reduce((a, r) => a + (sqPeerUp(r) ? Math.max(0, r.pvH || 0) : 0), 0) : 0);
       sqRoundEnd(hpOf(0) >= hpOf(1));
     }
   } else if (SQS.phase === 'end') { SQS.t -= dt; if (SQS.t <= 0 && SQS.score[0] < SQ_R_WIN && SQS.score[1] < SQ_R_WIN) sqRoundNext(); }
@@ -14262,6 +14331,7 @@ function sqRoundsTick(dt) {
 /* ---------- バトロワ ---------- */
 function sqRoyaleStart() {
   SQS.phase = 'drop'; SQS.t = 15;
+  if (!sqIsHost()) return;           // パーティの仲間：リーダーがえらぶのを待つ
   const box = $('sqPick').querySelector('.box');
   box.innerHTML = `<h3>降りる場所をえらぶ</h3><p>3人×4チーム。最後まで残ったチームの勝ち。物資の箱で強くなれる</p><div class="cards">${SQ_AREAS.map(a => `<button type="button" data-id="${a.id}">${a.name}</button>`).join('')}</div>`;
   box.querySelectorAll('button').forEach(b => b.onclick = () => { SFX.play('ui_tap', .8); sqDrop(b.dataset.id); });
@@ -14272,39 +14342,330 @@ function sqDrop(id) {
   $('sqPick').classList.remove('on');
   const mine = SQ_AREAS.find(a => a.id === id) || SQ_AREAS[2];
   const rest = SQ_AREAS.filter(a => a !== mine).sort(() => Math.random() - .5);
-  const spot = (a, i) => { for (let k = 0; k < 40; k++) { const x = SQX + a.x + (Math.random() - .5) * 10, z = SQZ + a.z + (Math.random() - .5) * 10; if (sqInside(x, z)) return [x, z]; } return [SQX + a.x + i, SQZ + a.z + 6]; };
-  const [px, pz] = spot(mine, 0); player.pos.set(px, 0, pz); player.yaw = Math.PI; camYaw = 0; camInit = false;
+  const spot = (a, i) => sqSpot(a, i);
+  SQS.area = SQ_AREAS.indexOf(mine); sqDropMe(mine);
   const chs = sqCh().filter(c => c !== PARTNER).sort(() => Math.random() - .5);
-  for (let i = 0; i < 2; i++) { const [x, z] = spot(mine, i + 1); sqBot(0, chs[i], x, z, A_LV[2]); }
+  for (let i = 0; i < 3 - sqHumanN(); i++) { const [x, z] = spot(mine, i + 1); sqBot(0, chs[i], x, z, A_LV[2]); }
   for (let t = 1; t <= 3; t++) { const a = rest[t - 1], ech = sqCh().sort(() => Math.random() - .5); for (let i = 0; i < 3; i++) { const [x, z] = spot(a, i); sqBot(t, ech[i], x, z, A_LV[SQS.lv]); } }
   SQS.phase = 'count'; SQS.t = 3;
-  showTitle('ARCRAVE ROYALE', mine.name, '── 最後の1チームになれ ──');
+}
+function sqSpot(a, i) { for (let k = 0; k < 40; k++) { const x = SQX + a.x + (Math.random() - .5) * 10, z = SQZ + a.z + (Math.random() - .5) * 10; if (sqInside(x, z)) return [x, z]; } return [SQX + a.x + i, SQZ + a.z + 6]; }
+function sqDropMe(a) {
+  $('sqPick').classList.remove('on');
+  const [px, pz] = sqSpot(a, 0); player.pos.set(px, 0, pz); player.yaw = Math.PI; camYaw = 0; camInit = false;
+  showTitle('ARCRAVE ROYALE', a.name, '── 最後の1チームになれ ──');
 }
 function sqRoyaleTick(dt) {
-  if (SQS.phase === 'drop') { SQS.t -= dt; if (SQS.t <= 0) sqDrop(SQ_AREAS[Math.floor(Math.random() * SQ_AREAS.length)].id); return; }
-  if (SQS.phase === 'count') { SQS.t -= dt; if (SQS.t <= 0) { SQS.phase = 'fight'; showSkillName('GO!'); } return; }
+  const host = sqIsHost();
+  if (SQS.phase === 'drop') { SQS.t -= dt; if (host && SQS.t <= 0) sqDrop(SQ_AREAS[Math.floor(Math.random() * SQ_AREAS.length)].id); return; }
+  if (SQS.phase === 'count') { SQS.t -= dt; if (host && SQS.t <= 0) { SQS.phase = 'fight'; showSkillName('GO!'); } return; }
   if (SQS.phase !== 'fight') return;
   sqZoneTick(dt); sqLootMe();
   // ダウン中：時間切れで脱落
-  if (SQS.meDown && !SQS.meOut) { SQS.bleed -= dt; if (SQS.bleed <= 0) { SQS.meOut = true; SQS.meDown = false; sqFeed('あなた 脱落', 'a'); if (sqTeamAllOut(0)) sqTeamGone(0); sqCheckEnd(); } }
-  // 自分が仲間を起こす（近くに3秒）
+  if (SQS.meDown && !SQS.meOut) { SQS.bleed -= dt; if (SQS.bleed <= 0) sqMeOut(); }
+  // 自分が仲間を起こす（近くに3秒）。プレイヤーの仲間は、その人の画面で起きる
   SQS.revWho = null;
   if (!SQS.meDown && !SQS.meOut && PV.hp > 0) {
-    const q = sqDownMates(0).find(q => !q.me && Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 1.6);
-    if (q) { SQS.revWho = q; sqRevTick(q, dt, player); }
+    const q = sqDownMates(0).find(q => q.B && Math.hypot(q.x - player.pos.x, q.z - player.pos.z) < 1.6);
+    if (q) { SQS.revWho = q; if (host) sqRevTick(q, dt, player); }
   }
+  // 自分がダウン中：起きている仲間（CPU・プレイヤー）がそばにいれば起きられる
+  // （リーダーの画面では、CPU が起こすのは sqBotTick の中。ここではプレイヤーの仲間だけ数える）
+  if (SQS.meDown && !SQS.meOut) {
+    const helpers = host ? sqHumans().filter(sqPeerUp).map(r => r.pos) : sqFighters().filter(f => f.team === 0 && !f.me);
+    if (helpers.some(f => Math.hypot(f.x - player.pos.x, f.z - player.pos.z) < 1.6)) { SQS.rev += dt; if (SQS.rev >= 3) sqMeUp(); }
+  }
+  if (host) {
+    // プレイヤーの仲間が、ダウンした CPU のそばにいる → 起こす
+    for (const r of sqHumans()) { if (!sqPeerUp(r)) continue; const q = sqDownMates(0).find(q => q.B && Math.hypot(q.x - r.pos.x, q.z - r.pos.z) < 1.6); if (q) sqRevTick(q, dt, r); }
+    sqBanTick(dt);
+  }
+  sqBanDraw(dt);
+}
+function sqMeOut() {
+  SQS.meOut = true; SQS.meDown = false; sqFeed('あなた 脱落', 'a', `${SOC.myName || 'リーダー'} 脱落`);
+  if (!sqIsHost()) return;
+  if (sqTeamAllOut(0)) sqTeamGone(0); else sqBanDrop(0, { me: true }, player.pos.x, player.pos.z, 'あなた');
+  sqCheckEnd();
 }
 // 勝ち負け
 function sqCheckEnd() {
-  if (SQS.phase !== 'fight') return;
+  if (SQS.phase !== 'fight' || !sqIsHost()) return;
   if (SQS.mode === 'rounds') {
     const meUp = !SQS.meOut && PV.hp > 0;
-    const a = meUp || sqMembers(0).some(B => B.hp > 0), b = sqMembers(1).some(B => B.hp > 0);
+    const a = meUp || sqMembers(0).some(B => B.hp > 0) || sqHumans().some(sqPeerUp), b = sqMembers(1).some(B => B.hp > 0);
     if (!b) sqRoundEnd(true); else if (!a) sqRoundEnd(false);
     return;
   }
-  if (SQS.out.includes(0)) { sqResult(false, `#${SQS.rank || 4}`, `撃破 ${SQS.kills}　あなたのチームは全滅しました`); return; }
-  if (SQS.out.length >= 3) sqResult(true, 'CHAMPION', `撃破 ${SQS.kills}　最後まで生き残った！`);
+  if (SQS.out.includes(0)) { sqResult(false, `#${SQS.rank || 4}`, 'あなたのチームは全滅しました', SQS.rank || 4); return; }
+  if (SQS.out.length >= 3) sqResult(true, 'CHAMPION', '最後まで生き残った！', 1);
+}
+
+/* ---------- 再起ビーコン（バトロワ）：脱落した仲間の「再起のしるし」を運ぶと、仲間が戻ってくる ----------
+   しるしは脱落した場所に落ちる（90秒で消える）。同じチームの起きている人が近づくと拾う。
+   拾った人がビーコンのそばに4秒いると、運んだ分の仲間がそこへ戻る（HP 60%）。ビーコンは1回きり */
+const SQ_BEACONS = [[0, -36], [0, 36], [-36, 0], [36, 0], [-21, 21], [21, -21]];
+const SQ_BAN_T = 90, SQ_BEACON_T = 4;
+function sqBuildBeacons() {
+  for (const [x, z] of SQ_BEACONS) {
+    const g = new THREE.Group(); g.position.set(SQX + x, 0, SQZ + z); scene.add(g);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.1, .3, 18), sqMat(0x1e2a44, .15)); base.position.y = .15; g.add(base);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, .07, 8, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x5af0ff).multiplyScalar(2), toneMapped: false }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = .34; g.add(ring);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, 16, 12, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(.4, 1.6, 2.2), transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    beam.position.y = 8; g.add(beam);
+    const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.8, 2.4), transparent: true, opacity: .5, depthWrite: false, toneMapped: false }));
+    fill.rotation.x = -Math.PI / 2; fill.position.y = .32; fill.scale.setScalar(.01); g.add(fill);
+    SQS.beacons.push({ x: SQX + x, z: SQZ + z, g, ring, beam, fill, used: false, p: 0 });
+  }
+}
+const sqCarUp = c => c.me ? !SQS.meOut && !SQS.meDown && PV.hp > 0 : c.H ? !!c.H.vrm && remotes.has(c.H.peer) && sqPeerUp(c.H) : !!c.B && !c.B.out && c.B.hp > 0;
+const sqCarPos = c => c.me ? player.pos : c.H ? c.H.pos : { x: c.B.x, z: c.B.z };
+const sqSameCar = (c, f) => (c.me && f.me) || (c.H && c.H === f.H) || (c.B && c.B === f.B);
+const sqCarPid = c => !c ? '' : c.me ? SOC.pid : c.H ? c.H.pid || '' : 'b';
+function sqBanDrop(team, who, x, z, name) {
+  const b = { id: ++SQS.banN, team, who, x, z, name, t: SQ_BAN_T, car: null, carPid: '' };
+  SQS.banners.push(b);
+  if (team === 0) sqFeed(`${name} の「再起のしるし」が落ちた`, 'a', `${name === 'あなた' ? SOC.myName || 'リーダー' : name} の「再起のしるし」が落ちた`);
+}
+function sqBanRemove(b) { if (b.m) { scene.remove(b.m); b.m = null; } }
+// リーダーの画面だけ：拾う・運ぶ・ビーコンを動かす
+function sqBanTick(dt) {
+  const F = sqFighters();
+  for (const b of [...SQS.banners]) {
+    if (b.car) {
+      const p = sqCarPos(b.car); b.x = p.x; b.z = p.z;
+      if (sqCarUp(b.car)) { b.carPid = sqCarPid(b.car); continue; }
+      b.car = null; b.carPid = '';            // 運んでいた人が倒れた：その場に落とす
+    }
+    b.t -= dt;
+    if (b.t <= 0) { sqBanRemove(b); SQS.banners.splice(SQS.banners.indexOf(b), 1); if (b.team === 0) sqFeed(`${b.name} の「再起のしるし」が消えた`, 'a'); continue; }
+    const f = F.find(f => f.team === b.team && Math.hypot(f.x - b.x, f.z - b.z) < 1.4);
+    if (f) {
+      b.car = f.me ? { me: true } : f.H ? { H: f.H } : { B: f.B }; b.carPid = sqCarPid(b.car);
+      if (b.team === 0) sqFeed(`${f.me ? 'あなた' : f.H ? f.H.name : f.B.name} が ${b.name} のしるしを拾った`, 'a', `${f.me ? SOC.myName || 'リーダー' : f.H ? f.H.name : f.B.name} が ${b.name} のしるしを拾った`);
+    }
+  }
+  for (const k of SQS.beacons) {
+    if (k.used) continue;
+    const at = F.filter(f => Math.hypot(f.x - k.x, f.z - k.z) < 2 && SQS.banners.some(b => b.car && b.team === f.team && sqSameCar(b.car, f)));
+    if (!at.length) { k.p = Math.max(0, k.p - dt * 2); continue; }
+    k.p += dt; if (k.p >= SQ_BEACON_T) sqBeaconFire(k, at);
+  }
+}
+function sqBeaconFire(k, at) {
+  k.used = true; k.p = 0;
+  const team = at[0].team, bans = SQS.banners.filter(b => b.car && b.team === team && at.some(f => sqSameCar(b.car, f)));
+  bans.forEach((b, i) => {
+    sqBanRemove(b); SQS.banners.splice(SQS.banners.indexOf(b), 1);
+    const a = i / Math.max(1, bans.length) * Math.PI * 2, x = k.x + Math.sin(a) * 1.6, z = k.z + Math.cos(a) * 1.6;
+    if (b.who.me) sqRespawnMe(x, z);
+    else if (b.who.pid) sqEvent('rs', b.who.pid, Math.round(x * 10) / 10, Math.round(z * 10) / 10);
+    else if (b.who.B) {
+      const o = b.who.B, B = sqBot(o.team, o.ch, x, z, o.L), i0 = SQS.bots.indexOf(o);
+      SQS.bots.pop(); SQS.bots.splice(i0 >= 0 ? i0 : SQS.bots.length, i0 >= 0 ? 1 : 0, B);
+      B.hp = PV.MAX * .6; B.inv = 3; B.atk = o.atk; B.r.pvH = B.hp;
+    }
+  });
+  burst(new THREE.Vector3(k.x, 1.2, k.z), 40, 4, 4, 1.4, [.6, 1.8, 2.4]); SFX.play('portal', .8);
+  sqFeed(team === 0 ? '再起ビーコン起動！ 仲間が戻ってきた' : `${SQ_TEAM_NAME[team]} が仲間を呼び戻した`, team === 0 ? 'a' : 'z');
+}
+function sqRespawnMe(x, z) {
+  SQS.meOut = false; SQS.meDown = false; SQS.rev = 0; SQS.sh = 0;
+  PV.hp = PV.MAX * .6; PV.downT = 0; PV.invT = 3; PV.slowT = PV.freezeT = PV.confT = 0; player.act = null;
+  player.pos.set(x, 0, z); camInit = false; showSkillName('復帰！');
+  burst(new THREE.Vector3(x, 1, z), 30, 3, 3, 1.2, [.6, 1.8, 2.4]);
+}
+// CPU：しるしを運んでいたらビーコンへ、落ちていたら拾いに行く
+function sqBanGoal(B) {
+  const mine = SQS.banners.filter(b => b.team === B.team); if (!mine.length) return null;
+  const Z = SQS.zone, d = (q) => Math.hypot(q.x - B.x, q.z - B.z);
+  if (mine.some(b => b.car && b.car.B === B)) {
+    const ks = SQS.beacons.filter(k => !k.used).sort((a, b) => {
+      const out = k => Z && Math.hypot(k.x - Z.cx, k.z - Z.cz) > Z.r - 2 ? 200 : 0;
+      return d(a) + out(a) - d(b) - out(b);
+    });
+    if (ks[0]) return { x: ks[0].x, z: ks[0].z, near: .6 };
+    return null;
+  }
+  const free = mine.filter(b => !b.car).sort((a, b) => d(a) - d(b))[0];
+  if (free && d(free) < 60) return { x: free.x, z: free.z, near: .5 };
+  return null;
+}
+// 見た目（どの画面でも）：落ちているしるし・ビーコンの光
+function sqBanDraw(dt) {
+  const t = performance.now() / 1000;
+  for (const b of SQS.banners) {
+    if (!b.m) {
+      const g = new THREE.Group();
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(.28), new THREE.MeshBasicMaterial({ color: new THREE.Color(SQ_TEAM_COL[b.team] || '#fff').multiplyScalar(2), toneMapped: false })); gem.position.y = .9; g.add(gem);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: SQ_TEAM_COL[b.team] || '#fff', transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.y = .9; s.scale.setScalar(1.8); g.add(s);
+      g.userData.gem = gem; scene.add(g); b.m = g;
+    }
+    b.m.visible = !b.carPid; b.m.position.set(b.x, 0, b.z);
+    b.m.userData.gem.rotation.y = t * 2; b.m.userData.gem.position.y = .9 + Math.sin(t * 3 + b.id) * .12;
+  }
+  for (const k of SQS.beacons) {
+    k.beam.material.opacity = k.used ? .04 : .18 + Math.sin(t * 2 + k.x) * .05 + (k.p > 0 ? .25 : 0);
+    k.ring.material.color.setRGB(...(k.used ? [.3, .3, .4] : [.7, 2, 2.4]));
+    k.fill.scale.setScalar(Math.max(.01, k.p / SQ_BEACON_T)); k.fill.visible = !k.used && k.p > 0;
+  }
+}
+function sqBanHud() {
+  const mine = SQS.banners.filter(b => b.carPid === SOC.pid).length;
+  const k = SQS.beacons.find(k => !k.used && k.p > 0 && Math.hypot(k.x - player.pos.x, k.z - player.pos.z) < 2.4);
+  if (k) return `再起ビーコン起動中…… ${Math.max(0, SQ_BEACON_T - k.p).toFixed(1)}`;
+  if (mine) return `「再起のしるし」を ${mine}個 運んでいます：水色の光の柱（再起ビーコン）へ`;
+  if (SQS.banners.some(b => b.team === 0 && !b.carPid)) return '仲間の「再起のしるし」が落ちている（地図の ◆）';
+  return '';
+}
+
+/* ---------- 報酬：プレイヤー経験値とマスタリー（1試合に1回） ---------- */
+function sqReward(win, rank) {
+  if (SQS.paid) return SQS.paid;
+  let exp = SQS.kills * 5, m = SQS.mqK || 0;
+  exp += SQS.mode === 'rounds' ? (win ? 150 : 40) : ([0, 150, 80, 50, 30][rank || 4] || 30);
+  try { addExp(exp); } catch (e) {}
+  try { m += mq('sqplay'); if (win) { m += mq('sq'); m += mq('win1'); } } catch (e) {}
+  return SQS.paid = { exp, mq: m };
+}
+function sqAllyMul() { let m = SQS.allyAtk; for (const r of sqHumans()) m = Math.max(m, r.sqA || 1); return m; }
+
+/* ---------- パーティ：リーダーの画面と、ほかの人の画面をそろえる ---------- */
+const SQ_PH = ['init', 'wait', 'buy', 'count', 'fight', 'end', 'drop', 'over'];
+const SQ_ACT = ['', 'atk1', 'atk2', 'atk3', 's1', 's2', 's3', 'charge', 'awaken'];
+const sqNetQ = { n: 0, h: [], c: [] };
+const sqNet = { q: 0, gotQ: -1, lastEv: null, seenH: {}, seenC: {}, hostAt: 0, startAt: 0 };
+const sqN = (v, lo, hi) => typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null;
+const sqR1 = v => Math.round(v * 10) / 10, sqR2 = v => Math.round(v * 100) / 100;
+function sqEvent(k, ...a) { if (!SQP || !sqIsHost()) return; SQS.ev.push([++SQS.evN, k, ...a]); if (SQS.ev.length > 14) SQS.ev.shift(); }
+// 自分の攻撃が CPU に当たった（ほかの人の画面）：リーダーへ送る
+function sqQueueHit(B, n, opt) { sqNetQ.h.push([++sqNetQ.n, B.num, Math.round(n), (opt.freeze ? 1 : 0) | (opt.slow ? 2 : 0)]); if (sqNetQ.h.length > 24) sqNetQ.h.shift(); if (sqNetQ.c.length > 12) sqNetQ.c.shift(); }
+// 送る中身（netTick から 1秒に10回まで）
+function sqNetOut() {
+  if (sqNetQ.c.length > 12) sqNetQ.c.splice(0, sqNetQ.c.length - 12);
+  const me = { u: [SQS.meOut ? 2 : SQS.meDown ? 1 : 0], h: sqNetQ.h, c: sqNetQ.c, k: SQS.picked, a: sqR2(SQS.allyAtk) };
+  if (!sqIsHost()) return me;
+  const Z = SQS.zone, chs = sqCh();
+  me.s = { q: ++sqNet.q, ph: SQ_PH.indexOf(SQS.phase), t: sqR1(SQS.t || 0), rd: SQS.round, sc: SQS.score, rt: sqR1(SQS.roundT || 0), ar: SQS.area, o: SQS.out,
+    z: Z ? [sqR1(Z.cx), sqR1(Z.cz), sqR1(Z.r), sqR1(Z.tx), sqR1(Z.tz), sqR1(Z.tr), Z.st, Z.shrinking ? 1 : 0, sqR1(Z.t)] : null,
+    c: SQS.crates.map(c => c.open ? 1 : 0).join(''),
+    b: SQS.bots.map(B => B.out ? [B.num, B.team, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1] : [B.num, B.team, Math.max(0, chs.indexOf(B.ch)), sqR2(B.x), sqR2(B.z), sqR2(Math.atan2(Math.sin(B.yaw), Math.cos(B.yaw))), sqR2(B.spd), Math.round(Math.max(0, B.hp)), Math.round(B.sh),
+      (B.frz > 0 ? 1 : 0) | (B.inv > 0 ? 2 : 0), Math.max(0, SQ_ACT.indexOf(B.act.k)), B.act.n, B.act.y, B.act.e ? 1 : 0, sqR1(B.rev || 0), sqR2(B.mul || 1)]),
+    n: SQS.banners.map(b => [b.id, b.team, sqR1(b.x), sqR1(b.z), b.carPid || '', String(b.name).slice(0, 24)]),
+    k: SQS.beacons.map(k => k.used ? -1 : sqR1(k.p)), ev: SQS.ev, res: SQS.res || null };
+  return me;
+}
+// 毎フレーム：ほかの人から届いたものを読む
+function sqNetTick(dt) {
+  const host = sqIsHost(), now = performance.now();
+  for (const p of NET.peers) {
+    const x = p.presence.x, g = p.presence.dg; if (!x || !PID_RE.test(x.pid) || !SQP.m.includes(x.pid)) continue;
+    const r = remotes.get(p.peer); if (r) { r.pid = x.pid; r.human = true; r.sqTeam = 0; }
+    if (!g || typeof g !== 'object') continue;
+    if (!host) { if (x.pid === SQP.lead && g.s && typeof g.s === 'object') sqApply(g.s); continue; }
+    if (!r) continue;
+    const u = Array.isArray(g.u) ? sqN(g.u[0], 0, 2) : null; if (u !== null) sqHumanState(r, u | 0);
+    r.sqK = sqN(g.k, 0, 99) || 0; r.sqA = sqN(g.a, 1, 3) || 1;
+    if (Array.isArray(g.h)) {
+      const seen = sqNet.seenH[x.pid] ?? -1; let mx = seen;
+      for (const h of g.h.slice(-24)) {
+        if (!Array.isArray(h) || h.length < 4) continue;
+        const n = sqN(h[0], 0, 1e9), id = sqN(h[1], 0, 1e6), dmg = sqN(h[2], 0, 5000), fl = sqN(h[3], 0, 3);
+        if (n === null || id === null || dmg === null || n <= seen) continue;
+        mx = Math.max(mx, n);
+        const B = SQS.bots.find(B => B.num === id); if (B && sqFight()) sqHurt(B, dmg, { freeze: fl & 1 ? .8 : 0, slow: fl & 2 ? 2 : 0 }, r);
+      }
+      sqNet.seenH[x.pid] = mx;
+    }
+    if (Array.isArray(g.c)) {
+      const seen = sqNet.seenC[x.pid] ?? -1; let mx = seen;
+      for (const c of g.c.slice(-12)) { if (!Array.isArray(c) || c.length < 2) continue; const n = sqN(c[0], 0, 1e9), i = sqN(c[1], 0, 999); if (n === null || i === null || n <= seen) continue; mx = Math.max(mx, n); const C = SQS.crates[i | 0]; if (C && !C.open) sqOpen(C); }
+      sqNet.seenC[x.pid] = mx;
+    }
+  }
+  if (host) {
+    // はじめ：パーティの全員がそろうまで待つ（15秒まで）
+    if (SQS.phase === 'wait') {
+      SQS.t += dt;
+      const need = SQP.m.filter(id => id !== SOC.pid), here = need.every(id => sqHumans().some(r => r.pid === id));
+      if (here || SQS.t > 15) { SQS.t = 0; if (SQS.mode === 'royale') sqRoyaleStart(); else sqRoundsStart(); }
+    }
+    return;
+  }
+  // リーダーとつながらない・切れた
+  if (SQS.phase === 'over') return;
+  if (!sqNet.hostAt && now - sqNet.startAt > 25000) sqAbort('リーダーの画面とつながりませんでした');
+  else if (sqNet.hostAt && now - sqNet.hostAt > 12000) sqAbort('リーダーとの接続が切れました');
+}
+// リーダーの画面：プレイヤーの仲間の状態が変わった
+function sqHumanState(r, u) {
+  const prev = r.sqU ?? 0; if (u === prev) return;
+  r.sqU = u;
+  if (!sqFight() || SQS.out.includes(0)) return;
+  if (u === 1) { sqFeed(`${r.name} ダウン`, 'a'); if (sqTeamAllDown(0)) sqWipe(0); sqCheckEnd(); }
+  else if (u === 2) {
+    if (SQS.mode === 'royale') { sqFeed(`${r.name} 脱落`, 'a'); if (sqTeamAllOut(0)) sqTeamGone(0); else if (sqTeamAllDown(0)) sqWipe(0); else sqBanDrop(0, { pid: r.pid }, r.pos.x, r.pos.z, r.name); }
+    sqCheckEnd();
+  }
+}
+// ほかの人の画面：リーダーの状態に合わせる
+function sqApply(S) {
+  if (!Number.isFinite(S.q) || S.q === sqNet.gotQ) return;
+  sqNet.gotQ = S.q; sqNet.hostAt = performance.now();
+  const ph = SQ_PH[S.ph] || 'wait', royale = SQS.mode === 'royale';
+  SQS.t = sqN(S.t, 0, 999) ?? SQS.t; SQS.roundT = sqN(S.rt, 0, 999) ?? SQS.roundT;
+  // 3対3：新しいラウンド
+  if (!royale && Number.isFinite(S.rd) && S.rd > SQS.round) { SQS.round = S.rd | 0; sqRoundMe(); if (ph === 'buy') { SQS.phase = 'buy'; sqPickShow(); } }
+  if (!royale && Array.isArray(S.sc) && S.sc.length === 2 && S.sc.every(Number.isFinite)) {
+    if (S.sc[0] !== SQS.score[0] || S.sc[1] !== SQS.score[1]) { const w = S.sc[0] > SQS.score[0]; showSkillName(w ? 'ROUND WIN' : 'ROUND LOSE'); SFX.play(w ? 'ui_clear' : 'hurt_player', .7); }
+    SQS.score = [S.sc[0] | 0, S.sc[1] | 0];
+  }
+  // バトロワ：降りる場所（途中から来ても降りる）
+  if (royale && SQS.area < 0 && Number.isFinite(S.ar) && SQ_AREAS[S.ar] && (ph === 'count' || ph === 'fight')) { SQS.area = S.ar; sqDropMe(SQ_AREAS[S.ar]); }
+  if (ph !== SQS.phase && SQS.phase !== 'over' && ph !== 'over') {
+    if (ph === 'count' && !royale) sqCount();
+    if (ph === 'fight') showSkillName(royale ? 'GO!' : 'FIGHT!');
+    SQS.phase = ph;
+  }
+  if (Array.isArray(S.o)) { SQS.out = S.o.filter(Number.isFinite).slice(0, 4); if (SQS.out.includes(0)) { SQS.meOut = true; SQS.meDown = false; } }
+  if (Array.isArray(S.z) && S.z.length >= 9 && S.z.every(Number.isFinite) && SQS.zone) {
+    const Z = SQS.zone; [Z.cx, Z.cz, Z.r, Z.tx, Z.tz, Z.tr, Z.st] = S.z; Z.shrinking = !!S.z[7]; Z.t = S.z[8];
+  }
+  if (typeof S.c === 'string') for (let i = 0; i < S.c.length && i < SQS.crates.length; i++) if (S.c[i] === '1' && !SQS.crates[i].open) sqOpen(SQS.crates[i]);
+  if (Array.isArray(S.b)) for (const a of S.b) {
+    if (!Array.isArray(a) || a.length < 16 || !a.every(Number.isFinite)) continue;
+    let B = SQS.bots.find(B => B.num === a[0]);
+    if (a[9] & 4) { if (B && !B.out) sqBotRemove(B); continue; }
+    if (!B) { B = sqBot(a[1] | 0, sqCh()[a[2]] || 'shino', a[3], a[4], A_LV[2], a[0] | 0); B.puppet = true; }
+    if (B.out) continue;
+    B.x = a[3]; B.z = a[4]; B.yaw = a[5]; B.spd = a[6]; B.hp = a[7]; B.sh = a[8]; B.frz = a[9] & 1 ? .2 : 0; B.inv = a[9] & 2 ? .2 : 0;
+    if (a[11] !== B.act.n) B.act = { k: SQ_ACT[a[10]] || '', n: a[11], y: a[12], e: a[13] };
+    B.rev = a[14]; B.mul = a[15]; B.r.pvH = B.hp;
+  }
+  if (Array.isArray(S.n)) {
+    const old = new Map(SQS.banners.map(b => [b.id, b]));
+    SQS.banners = S.n.filter(a => Array.isArray(a) && a.length >= 6).map(a => { const b = old.get(a[0]) || { id: a[0] }; old.delete(a[0]); Object.assign(b, { team: a[1] | 0, x: +a[2] || 0, z: +a[3] || 0, carPid: typeof a[4] === 'string' ? a[4] : '', name: String(a[5]) }); return b; });
+    for (const b of old.values()) sqBanRemove(b);
+  }
+  if (Array.isArray(S.k)) S.k.forEach((v, i) => { const k = SQS.beacons[i]; if (!k || !Number.isFinite(v)) return; if (v < 0 && !k.used) { k.used = true; burst(new THREE.Vector3(k.x, 1.2, k.z), 40, 4, 4, 1.4, [.6, 1.8, 2.4]); } k.p = Math.max(0, v); });
+  if (Array.isArray(S.ev)) {
+    const evs = S.ev.filter(e => Array.isArray(e) && Number.isFinite(e[0]));
+    if (sqNet.lastEv === null) sqNet.lastEv = evs.reduce((m, e) => Math.max(m, e[0]), 0);
+    for (const e of evs) {
+      if (e[0] <= sqNet.lastEv) continue; sqNet.lastEv = e[0];
+      if (e[1] === 'f' && typeof e[2] === 'string') sqFeed(e[2].slice(0, 80), typeof e[3] === 'string' ? e[3].slice(0, 2) : '');
+      else if (e[1] === 'k' && e[2] === SOC.pid) sqGotKill();
+      else if (e[1] === 'rs' && e[2] === SOC.pid && Number.isFinite(e[3]) && Number.isFinite(e[4])) sqRespawnMe(e[3], e[4]);
+    }
+  }
+  if (Array.isArray(S.res) && S.res.length >= 4 && SQS.phase !== 'over') sqResult(!!S.res[0], String(S.res[1]).slice(0, 20), String(S.res[2]).slice(0, 60), sqN(S.res[3], 0, 4) || 0);
+}
+function sqAbort(why) {
+  if (SQS.phase === 'over') return;
+  SQS.phase = 'over'; $('sqPick').classList.remove('on');
+  $('sqRes').querySelector('.box').innerHTML = `<p>${SQ_EN[SQS.mode]}（試作）　パーティ</p><div class="big" style="color:#9aa4d8;font-size:26px">中断</div><p>${why}</p><a href="lobby.html?v=20261208175037">ロビーへ（パーティのまま）</a>`;
+  $('sqRes').classList.add('on');
 }
 
 /* ---------- 毎フレーム ---------- */
@@ -14312,11 +14673,14 @@ function sqFrame(dt, t) {
   // 自分がやられた（knockOut の後）：ふつうの起き上がりはしない
   if (PV.downT > 0 && PV.downT < 1e5 && SQS.built) {
     PV.downT = 1e6;
-    if (SQS.mode === 'rounds') { SQS.meOut = true; sqFeed('あなた やられた', 'a'); sqCheckEnd(); }
-    else if (sqDownMates(0).length || sqMembers(0).some(B => !B.out && B.hp > 0)) { SQS.meDown = true; SQS.bleed = 20; SQS.rev = 0; sqFeed('あなた ダウン', 'a'); if (sqTeamAllDown(0)) sqWipe(0); sqCheckEnd(); }
-    else { SQS.meOut = true; sqWipe(0); sqCheckEnd(); }
+    const host = sqIsHost(), me = SOC.myName || 'リーダー';
+    if (SQS.mode === 'rounds') { SQS.meOut = true; sqFeed('あなた やられた', 'a', `${me} やられた`); sqCheckEnd(); }
+    else if (!sqTeamAllDown(0)) { SQS.meDown = true; SQS.bleed = 20; SQS.rev = 0; sqFeed('あなた ダウン', 'a', `${me} ダウン`); }
+    else { SQS.meOut = true; SQS.meDown = false; if (host) { sqWipe(0); sqCheckEnd(); } }
   }
-  if (SQS.mode === 'rounds') sqRoundsTick(dt); else sqRoyaleTick(dt);
+  if (SQP) sqNetTick(dt);
+  if (SQS.mode === 'rounds') { if (sqIsHost()) sqRoundsTick(dt); else if (SQS.phase === 'buy' || SQS.phase === 'count') SQS.t -= dt; }
+  else sqRoyaleTick(dt);
   for (const B of SQS.bots) sqBotTick(B, dt);
   for (const c of SQS.crates) if (!c.open) { c.lid.material.color.setHSL(.52, 1, .55 + Math.sin(t * 3 + c.x) * .1); }
   sqHud();
@@ -14332,7 +14696,10 @@ function sqDrawMap() {
     const Z = SQS.zone; if (Z) { mg.strokeStyle = '#e88aff'; mg.lineWidth = 3; mg.beginPath(); mg.arc((Z.cx - SQX) * S, (Z.cz - SQZ) * S, Z.r * S, 0, 7); mg.stroke();
       if (Z.shrinking || SQ_ZONE[Z.st + 1]) { mg.strokeStyle = 'rgba(255,255,255,.6)'; mg.lineWidth = 1.5; mg.beginPath(); mg.arc((Z.tx - SQX) * S, (Z.tz - SQZ) * S, Z.tr * S, 0, 7); mg.stroke(); } }
     mg.fillStyle = '#6af0ff'; for (const c of SQS.crates) if (!c.open) mg.fillRect((c.x - SQX) * S - 2, (c.z - SQZ) * S - 2, 4, 4);
+    for (const k of SQS.beacons) { mg.strokeStyle = k.used ? '#556' : '#5af0ff'; mg.lineWidth = 2; mg.beginPath(); mg.arc((k.x - SQX) * S, (k.z - SQZ) * S, 6, 0, 7); mg.stroke(); }
+    mg.fillStyle = SQ_TEAM_COL[0]; for (const b of SQS.banners) if (b.team === 0 && !b.carPid) { const x = (b.x - SQX) * S, z = (b.z - SQZ) * S; mg.beginPath(); mg.moveTo(x, z - 6); mg.lineTo(x + 5, z); mg.lineTo(x, z + 6); mg.lineTo(x - 5, z); mg.fill(); }
   }
+  mg.fillStyle = SQ_TEAM_COL[0]; for (const r of sqHumans()) { mg.beginPath(); mg.arc((r.pos.x - SQX) * S, (r.pos.z - SQZ) * S, 5.5, 0, 7); mg.fill(); mg.strokeStyle = '#fff'; mg.lineWidth = 1.5; mg.stroke(); }
   for (const B of SQS.bots) {
     if (B.out || !B.r.vrm) continue;
     const seen = B.team === 0 || !royale || Math.hypot(B.x - player.pos.x, B.z - player.pos.z) < 22;
@@ -14361,6 +14728,7 @@ function sqInit() {
 function sqIntro() {
   SQS.built = true;
   showTitle('TEST MODE // ' + SQ_EN[SQ_MODE], SQ_MODE === 'royale' ? 'ARCRAVE ROYALE' : '3対3 ラウンド', SQ_MODE === 'royale' ? '── 3人×4チームのサバイバル（試作） ──' : `── ${SQ_R_WIN}本先取のチーム戦（試作） ──`);
+  if (SQP) { sqNet.startAt = performance.now(); setTimeout(() => { if (SQS.phase === 'init') { SQS.phase = 'wait'; SQS.t = 0; } }, 2200); return; }      // パーティ：そろうのを待つ（リーダー）／リーダーの合図を待つ（ほかの人）
   setTimeout(() => { if (SQ_MODE === 'royale') sqRoyaleStart(); else sqRoundsStart(); }, 2200);
 }
 
