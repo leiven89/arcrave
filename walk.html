@@ -386,7 +386,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261208185515">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261208185515">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261208193137">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261208193137">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -447,7 +447,8 @@ document.documentElement.classList.toggle('rikinii', PARTNER === 'rikinii');
 // 月詠の社：walk.html?area=shrine（しくみは地下迷宮と同じ。見た目と敵がちがう）
 const SHRINE = new URLSearchParams(location.search).get('area') === 'shrine';
 const TOWER = new URLSearchParams(location.search).get('area') === 'tower';      // 試練の塔（ひとりで挑む）
-const DUNGEON = SHRINE || TOWER || new URLSearchParams(location.search).get('area') === 'dungeon';
+const MIKIRI = new URLSearchParams(location.search).get('area') === 'mikiri';      // 見切りの回廊（ひとりで挑む）
+const DUNGEON = SHRINE || TOWER || MIKIRI || new URLSearchParams(location.search).get('area') === 'dungeon';
 // カジノ：walk.html?area=casino で開くと、街の代わりにイベント会場のカジノになる（ほかのプレイヤーとも一緒に歩ける）
 const CASINO = !DUNGEON && new URLSearchParams(location.search).get('area') === 'casino';
 const CYBER = !DUNGEON && new URLSearchParams(location.search).get('area') === 'cyber';
@@ -515,7 +516,7 @@ function socDupCheck() {
 }
 const areaLabel = a => a === 'lobby' ? 'ロビー' : a === 'noelberg' ? '出撃中' : a === 'casino' ? 'カジノ' : /^dg:sq/.test(a) ? 'チーム戦' : /^dg:/.test(a) ? 'ダンジョン' : '';
 // パーティで来たダンジョン（ロビーから walk.html?area=dungeon&party=..&lead=..&m=.. で来る）
-const DPARTY = DUNGEON && !TOWER ? (() => { const q = new URLSearchParams(location.search), id = q.get('party') || ''; if (!/^[a-z0-9]{4,12}$/.test(id)) return null;
+const DPARTY = DUNGEON && !TOWER && !MIKIRI ? (() => { const q = new URLSearchParams(location.search), id = q.get('party') || ''; if (!/^[a-z0-9]{4,12}$/.test(id)) return null;
   return { id, lead: PID_RE.test(q.get('lead') || '') ? q.get('lead') : SOC.pid, m: (q.get('m') || '').split(',').filter(v => PID_RE.test(v)).slice(0, 4) }; })() : null;
 const SQP = SQ ? (() => { const q = new URLSearchParams(location.search), id = q.get('party') || ''; if (!/^[a-z0-9]{4,12}$/.test(id)) return null;
   const lead = PID_RE.test(q.get('lead') || '') ? q.get('lead') : SOC.pid, m = (q.get('m') || '').split(',').filter(v => PID_RE.test(v)).slice(0, 3);
@@ -3211,7 +3212,7 @@ if (!STN2) {
       netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
     { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
     { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
-    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261208185515', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261208193137', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
   ];
   function stPhoto() {
     const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
@@ -4489,7 +4490,7 @@ if (STN2) {
       if (e.k === 'open' && v > .5) SFX.play('station_door_open', .7);
       if (e.k === 'melody' && v > 0) SFX.play(melodyOf(), .75 * v);
       if (e.k === 'close' && v > 0) { if (v > .5) SFX.play('station_door_close', .7); announce('1番線、ドアが閉まります。ご注意ください', 3500); }
-      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261208185515', 'ノエルベルク中央駅', 'セクター07駅'); } }
+      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261208193137', 'ノエルベルク中央駅', 'セクター07駅'); } }
     }
     prevNow = now;
     // 乗車中
@@ -4521,7 +4522,7 @@ if (STN2) {
   // 手元（localhost）でサーバーが使えないときだけ、この端末の中だけのテスト用パスになる。
   const PASS = { until: 0, base: 0, perf: 0, price: 500, hours: 24, sale: true, mode: '', busy: false, open: false, ask: false, msg: '', el: null, loadT: 0 };
   const PASS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261208185515', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
+  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261208193137', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
   const passNow = () => PASS.base ? PASS.base + (performance.now() - PASS.perf) : Date.now();
   const passLeft = () => Math.max(0, PASS.until - passNow());
   const passHms = ms => { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}`; };
@@ -4946,7 +4947,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261208185515');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261208193137');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -5814,7 +5815,7 @@ function dmgMul() { return CB.awakenT > 0 ? 1.3 : 1; }
 function hit(d, dmg, opt = {}) {
   if (d.deadT > 0) return;
   if (DPARTY && opt.remote && !opt.net) return;          // 仲間の攻撃は、その人の画面で判定して送られてくる
-  dmg = opt.raw ? Math.round(dmg) : Math.round(dmg * (opt.mul ?? dmgMul()) * (d.defT > 0 ? 1.1 : 1) * (d.moonT > 0 ? MIKO.markMul : 1) * (opt.remote ? 1 : mAtkMul()) * rand(.92, 1.08));
+  dmg = opt.raw ? Math.round(dmg) : Math.round(dmg * (opt.mul ?? dmgMul()) * (d.defT > 0 ? 1.1 : 1) * (d.moonT > 0 ? MIKO.markMul : 1) * (opt.remote ? 1 : mAtkMul()) * (MIKIRI && !opt.remote ? mkAtkMul(d) : 1) * rand(.92, 1.08));
   const toHost = DPARTY && !dIsHost() && !opt.net && d.idx !== undefined;
   if (toHost) dQueueHit(d, dmg, opt); else d.hp -= dmg;
   d.hitT = .25;
@@ -5984,7 +5985,7 @@ function showSkillName(text, enh, tag = '強化') {
   if (enh) { const s = document.createElement('span'); s.textContent = tag; e.appendChild(s); }
   e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(skillNameT); skillNameT = setTimeout(() => e.classList.remove('on'), 1600);
 }
-const canAct = () => !(STN2 && s2NoFight()) && CB.on && vrm && !shopOpen && talking <= 0 && PV.hp > 0 && PV.freezeT <= 0 && !(ARENA && aLock()) && !(SQ && (sqLock() || SQS.drink));
+const canAct = () => !(STN2 && s2NoFight()) && CB.on && vrm && !shopOpen && talking <= 0 && PV.hp > 0 && PV.freezeT <= 0 && !(ARENA && aLock()) && !(SQ && (sqLock() || SQS.drink)) && !(MIKIRI && MK.dodgeT > 0);
 function startAct(name, extra = {}) {
   player.act = { name, t: 0, hitDone: false, ...extra }; player.lastAct = name;
   myAct = { k: name, n: (myAct.n || 0) + 1, y: Math.round(Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw)) * 100) / 100, e: extra.enh ? 1 : 0 };
@@ -6267,7 +6268,7 @@ function pvTick(dt) {
       groundRing(P, 2, .6); burst(new THREE.Vector3(P.x, 1, P.z), 14, 2, 2.5);
     }
   } else if (!arena) PV.hp = Math.min(PV.MAX, PV.hp + 800 * dt);      // 訓練場の外ではすぐ回復
-  else if (PV.calmT <= 0 && !ARENA && !SQ) PV.hp = Math.min(PV.MAX, PV.hp + 40 * dt);  // しばらく当たらなければ少しずつ回復
+  else if (PV.calmT <= 0 && !ARENA && !SQ && !MIKIRI) PV.hp = Math.min(PV.MAX, PV.hp + 40 * dt);  // しばらく当たらなければ少しずつ回復
   myBlock.visible = PV.freezeT > 0; if (myBlock.visible) myBlock.position.set(P.x, .95, P.z);
   // 復帰直後の無敵は、しのを点滅させる
   vrm.scene.visible = !(PV.invT > 0 && Math.sin(PV.invT * 30) > .3);
@@ -9454,7 +9455,7 @@ function combatTick(dt, t) {
   // 霜道の上は速く走れる
   const fast = onRoad(P.x, P.z);
   if (fast) CB.speedT = .6; else CB.speedT = Math.max(0, CB.speedT - dt);
-  speedMul = (CB.speedT > 0 ? 1.6 : 1) * (PV.slowT > 0 ? .6 : 1) * (PV.freezeT > 0 ? 0 : 1) * (PARTNER === 'karen' && CB.awakenT > 0 ? KAREN.aw.spd : 1) * (PARTNER === 'eila' ? E.spd : 1) * (PARTNER === 'rikinii' ? rSpdMul() : 1) * (ARENA && aLock() ? 0 : 1) * (SQ && SQS.drink ? SQ_POT.spd : 1);
+  speedMul = (CB.speedT > 0 ? 1.6 : 1) * (PV.slowT > 0 ? .6 : 1) * (PV.freezeT > 0 ? 0 : 1) * (PARTNER === 'karen' && CB.awakenT > 0 ? KAREN.aw.spd : 1) * (PARTNER === 'eila' ? E.spd : 1) * (PARTNER === 'rikinii' ? rSpdMul() : 1) * (ARENA && aLock() ? 0 : 1) * (SQ && SQS.drink ? SQ_POT.spd : 1) * (MIKIRI && MK.dodgeT > 0 ? 0 : 1);
   pvTick(dt);
   // 氷壁のそばは守られる
   CB.guard = walls.some(w => w.owner === player && w.t < w.life && w.panels.some(p => Math.hypot(p.position.x - P.x, p.position.z - P.z) < 3.2));
@@ -9857,6 +9858,7 @@ function dInit() {
   dummies.length = 0; colliders.length = 0; boxes.length = 0; interactables.length = 0;
   if (SHRINE) { player.pos.set(DX, 0, -3); player.yaw = Math.PI; camYaw = 0; return sInit(); }
   if (TOWER) { player.pos.set(DX, 0, -3); player.yaw = Math.PI; camYaw = 0; return twInit(); }
+  if (MIKIRI) { player.pos.set(DX, 0, -3); player.yaw = Math.PI; camYaw = 0; return mkInit(); }
   scene.fog = new THREE.Fog(0x070b1a, 9, 40); scene.background = new THREE.Color(0x04060e);
   document.querySelector('#area small').textContent = 'AREA 02 // UNDERGROUND'; $('areaName').textContent = '氷晶の地下迷宮';
   document.querySelector('#loading .s').textContent = '氷晶の地下迷宮'; document.title = '氷晶の地下迷宮';
@@ -10179,7 +10181,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208185515', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -10356,6 +10358,7 @@ Object.assign(FORTUNA_LINES, {
 function dIntro() {
   if (SHRINE) return sIntro();
   if (TOWER) return twIntro();
+  if (MIKIRI) return mkIntro();
   showTitle('AREA 02 // UNDERGROUND', '氷晶の地下迷宮', '── 凍てつく聖堂の奥へ ──');
   setTimeout(() => say('ここが地下迷宮……。ひんやりしとるね。気をつけて進も。', { relaxed_eye: .3, brow_relaxed: .4 }), 3400);
   setTimeout(() => { if (!speech) say('奥の扉、閉まっとる……。部屋の敵を倒せば開くみたい。', { relaxed_eye: .2, brow_relaxed: .3 }); }, 9000);
@@ -10365,6 +10368,7 @@ let dBossDoorSaid = false;
 function dTick(dt, t) {
   if (SHRINE) sTick(dt, t);
   if (TOWER) twTick(dt, t);
+  if (MIKIRI) mkFrame(dt, t);
   const P = player.pos, lx = P.x - DX;
   // 灯り
   DG.lightP.position.set(P.x + Math.sin(camYaw) * 2.5, 4.5, P.z + Math.cos(camYaw) * 2.5);   // カメラ側の上から照らす
@@ -10422,6 +10426,7 @@ function dStartRoom(R, net) {
 }
 function dClearRoom(R) {
   if (TOWER && twWaveEnd(R)) return;
+  if (MIKIRI && mkWaveEnd(R)) return;
   R.cleared = true; BGM.play(SHRINE ? 'shrine_explore' : 'explore');
   for (const g of [...(R.entry || []), ...(R.exit || [])]) dSetGate(g, false);
   if (R.boss) dClear();
@@ -10448,7 +10453,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208185515', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -10537,7 +10542,7 @@ function twInit() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, .9, 2.4), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'select.html?v=20261208185515', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'select.html?v=20261208193137', 350); } });
   DG.spring = { material: { opacity: 0 } };          // 泉はない（dTick が触るので形だけ）
   dCorridor(-18, -10);
   const [x0, x1, z0, z1] = TW_ROOM;
@@ -10619,7 +10624,7 @@ function twClear() {
   const nx = TW.n < TOWER_FLOORS ? TW.n + 1 : null;
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.1, 2.4), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .05, -30); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -30, r: 1.8, label: nx ? `${nx}階へ登る` : '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = nx ? twUrl(nx) : 'select.html?v=20261208185515', 350); } });
+  interactables.push({ x: DX, z: -30, r: 1.8, label: nx ? `${nx}階へ登る` : '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = nx ? twUrl(nx) : 'select.html?v=20261208193137', 350); } });
   setTimeout(() => twResult(true, r, fmt(sec)), 3000);
 }
 const twUrl = n => `walk.html?area=tower&ch=${TW.ch}&f=${n}`;
@@ -10639,7 +10644,7 @@ function twResult(win, r, time) {
   box.querySelector('dl').innerHTML = `<dt>タイム</dt><dd>${win ? time : '──'}</dd><dt>最高記録</dt><dd>${best} / ${TOWER_FLOORS}階</dd>`
     + `<dt>報酬</dt><dd>${win && r.xp ? `マスタリー +${r.xp}` : win ? 'なし（クリアずみの階）' : 'なし'}</dd>${r && r.title ? `<dt>称号</dt><dd>${r.title}</dd>` : ''}`;
   const nx = win && TW.n < TOWER_FLOORS ? TW.n + 1 : null;
-  box.querySelector('.btns').innerHTML = `<a href="select.html?v=20261208185515">キャラ選択へ</a>`
+  box.querySelector('.btns').innerHTML = `<a href="select.html?v=20261208193137">キャラ選択へ</a>`
     + (nx ? `<a href="${twUrl(nx)}">${nx}階へ</a>` : '') + `<a href="${twUrl(TW.n)}">${win ? 'この階をもう一度' : 'もう一度'}</a>`
     + (win ? '<button type="button" id="dresClose">ここに残る</button>' : '');
   const c = $('dresClose'); if (c) c.onclick = () => box.classList.remove('on');
@@ -10650,6 +10655,449 @@ function twTick(dt, t) {
   if (TW.ring) TW.ring.material.opacity = .35 + Math.sin(t * 1.6) * .12;
   if (R.twWait > 0) { R.twWait -= dt; if (R.twWait <= 0) { R.twWait = 0; R.enemies = twSpawn(R.wave); R.cleared = false; } }
   if (PV.downT > 0 && R.started && !TW.done) twFail();
+}
+
+/* ---------- 見切りの回廊（walk.html?area=mikiri）：ひとりで挑む高難易度。避ける楽しさが主役 ----------
+   理不尽にしないための決まりごと
+   ・敵の攻撃はすべて、床の赤い範囲で前もって見える。範囲が満ちた瞬間に、その形どおりに当たる（予告と判定は同じ形）
+   ・予告が始まったら、向きも場所も変わらない（追いかけてこない）。予告は最短 0.6 秒
+   ・同時に予告できる雑魚は2体まで（1波目は1体）。体当たりのダメージはない。遠くから撃ってくる敵もいない
+   ・一度当たったら 0.5 秒は次の攻撃が当たらない（重なった範囲でまとめて削られない）
+   ・凍結は短く、続けては効かない（ボスには効かない）。止めっぱなしにすると、避ける遊びにならないので
+   ・回避（Space／避ボタン）：0.3 秒無敵で滑る。攻撃が当たる瞬間に回避すると《見切り》：敵がゆっくりになり、攻撃力が上がる
+   ・敵は攻撃のあと「隙」ができる（受けるダメージ +25%）
+   ・波の間に HP が 30% 戻る。倒れたら、その波からやり直せる */
+const MK = { R: null, hits: 0, perfect: 0, startW: 0, done: false, failed: false, atks: [], ts: 1, slowT: 0, buffT: 0, hitLock: 0, clock: 0,
+  dodgeT: 0, dodgeCd: 0, dodgeYaw: 0, dodgeFrom: null, dodgeAt: -9 };
+const MK_ROOM = [-13, 13, -46, -18];
+const MK_WAVES = [{ kage: 2 }, { kage: 2, yari: 1 }, { kage: 2, yari: 1, iwa: 1 }, { boss: 1 }];
+const MK_DODGE = { dur: .26, inv: .32, dist: 4.4, cd: .5 };
+const MK_KIND = {
+  kage: { name: '影の剣士', hp: 1500, spd: 3.3, sc: 1, r: .45, col: [2.4, .45, .7], want: 2.0 },
+  yari: { name: '影の槍兵', hp: 1800, spd: 2.7, sc: 1.08, r: .45, col: [.6, 1.3, 2.6], want: 6.0 },
+  iwa: { name: '影の巨兵', hp: 2800, spd: 1.9, sc: 1.4, r: .65, col: [2.4, 1.2, .4], want: 3.5 },
+  boss: { name: '刻守', hp: 16000, spd: 2.9, sc: 1.9, r: .85, col: [2.4, .55, 1.8], want: 3.0 },
+};
+const MK_RED = [2.6, .32, .4];
+const mkArmor = new THREE.MeshStandardMaterial({ color: 0x17152c, roughness: .4, metalness: .65, emissive: 0x0b0720, emissiveIntensity: .7 });
+const mkGlow = (c, o = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, opacity: o, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false });
+const mkUrl = w => `walk.html?area=mikiri${w ? '&w=' + w : ''}`;
+const MK_RANK = ['S', 'A', 'B', 'C'];
+
+/* ---------- 回廊を作る（地下迷宮のしくみを使う） ---------- */
+function mkInit() {
+  scene.fog = new THREE.Fog(0x0c0814, 10, 46); scene.background = new THREE.Color(0x060309);
+  const w = parseInt(new URLSearchParams(location.search).get('w') || '', 10);
+  let reach = 0; try { reach = parseInt(sessionStorage.getItem('mk_reach') || '0', 10) || 0; } catch (e) {}
+  MK.startW = w >= 1 && w < MK_WAVES.length && w <= reach ? w : 0;      // 途中から：このタブで、その波まで来たことがあるときだけ
+  const name = '見切りの回廊';
+  document.querySelector('#area small').textContent = 'AREA M // MIKIRI CORRIDOR'; $('areaName').textContent = name;
+  document.querySelector('#loading .s').textContent = name; document.title = name;
+  DG.regions = [[-5, 5, -10, 0], [-1.8, 1.8, -19, -9], MK_ROOM];
+  SFX.loop('dungeon_amb', .2);
+  dRoom(-5, 5, -10, 0, { s: true, n: true });
+  dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);
+  const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), mkGlow([2, .6, 1.2], .8)); portal.material.side = THREE.DoubleSide;
+  portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '回廊を出る（ロビーへ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); } });
+  DG.spring = { material: { opacity: 0 } };
+  // 床の説明（入口の広間）
+  const help = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.2), new THREE.MeshBasicMaterial({ map: canvasTex(860, 320, (c, W, H) => {
+    c.textAlign = 'center'; c.fillStyle = 'rgba(255,150,170,.95)'; c.font = '900 50px sans-serif'; c.fillText('見切りの回廊', W / 2, 62);
+    c.fillStyle = 'rgba(255,230,235,.9)'; c.font = '700 30px sans-serif';
+    c.fillText('赤い範囲が満ちた瞬間に、その形どおりに当たる', W / 2, 132);
+    c.fillText('Space ／ 避ボタン で回避（0.3秒 無敵）', W / 2, 184);
+    c.fillStyle = 'rgba(140,240,255,.95)'; c.fillText('当たる瞬間に避けると《見切り》── 敵が遅くなり、攻撃力アップ', W / 2, 236);
+    c.fillStyle = 'rgba(255,230,235,.7)'; c.font = '700 24px sans-serif'; c.fillText('攻撃のあとの敵は「隙」だらけ。そこを斬れ', W / 2, 288);
+  }), transparent: true, depthWrite: false, toneMapped: false }));
+  help.rotation.x = -Math.PI / 2; help.position.set(DX, .04, -5.4); scene.add(help);
+  dCorridor(-18, -10);
+  const [x0, x1, z0, z1] = MK_ROOM;
+  dRoom(x0, x1, z0, z1, { s: true });
+  // 床の模様（時計の文字盤）
+  const dial = new THREE.Mesh(new THREE.RingGeometry(8.6, 9, 96), mkGlow([.5, .8, 2.2], .35)); dial.rotation.x = -Math.PI / 2; dial.position.set(DX, .03, -32); scene.add(dial); MK.dial = dial;
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, m = new THREE.Mesh(new THREE.PlaneGeometry(.16, i % 3 ? .7 : 1.4), mkGlow([.5, .8, 2.2], .4)); m.rotation.set(-Math.PI / 2, 0, -a); m.position.set(DX + Math.sin(a) * 7.9, .035, -32 + Math.cos(a) * 7.9); scene.add(m); }
+  for (let i = 0; i < 9; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(3.4, .35 * (i + 1), .7), dStoneMat); st.position.set(DX, .175 * (i + 1), .35 + i * .7); scene.add(st); }
+  dArch(-.1); dShaft(0, 2.5, [.9, .45, .7]); dBanner(-4.55, -3, Math.PI / 2); dBanner(4.55, -3, -Math.PI / 2);
+  dBrazier(-3, -8.4, [2, .6, .9]); dBrazier(3, -8.4, [2, .6, .9]);
+  dShaft(0, -32, [.8, .35, .6]); for (const [x, z] of [[-12, -19.5], [12, -19.5], [-12, -44.5], [12, -44.5]]) dBrazier(x, z, [2, .6, .9]);
+  const gate = dGate(-18, false);
+  DG.lightP = new THREE.PointLight(0xffc8d8, 3, 14, 1.4); scene.add(DG.lightP);
+  DG.lightR = new THREE.PointLight(0xff6a9a, 0, 30, 1.2); DG.lightR.position.set(DX, 5, -32); scene.add(DG.lightR);
+  const N = MOBILE ? 140 : 280, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { pos[i * 3] = DX + rand(-12, 12); pos[i * 3 + 1] = rand(0, 5); pos[i * 3 + 2] = rand(-12, 0); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  DG.motes = new THREE.Points(geo, new THREE.PointsMaterial({ map: softTex, color: new THREE.Color(1.8, .8, 1.1), size: .12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  scene.add(DG.motes);
+  MK.R = { name, sm: 'MIKIRI', rect: MK_ROOM, entry: [gate], exit: [], at: { x: DX, z: -20, yaw: Math.PI }, light: 0xff6a9a, base: 100,
+    sub: MK.startW ? `── WAVE ${MK.startW + 1} から ──` : `── ${MK_WAVES.length}波を越えろ ──`, wave: MK.startW, mkWait: 0,
+    spawn() { return mkSpawn(this.wave); },
+    lock: '扉が閉まった……。赤く光ったら、よく見て避けて。' };
+  DG.rooms = [MK.R];
+  document.querySelector('#dres small').textContent = 'MIKIRI';
+  mkHudInit();
+}
+function mkIntro() {
+  const best = store.get('mikiri_best', '');
+  showTitle('MIKIRI CORRIDOR', '見切りの回廊', `── 高難易度・ひとりで挑む${best ? `　最高ランク ${best}` : ''} ──`);
+  setTimeout(() => say('ここ……空気がぴりぴりしとる。床が赤く光ったら、その形のとおりに攻撃が来るみたい。', { surprised_eye: .2, brow_relaxed: .3 }), 3000);
+  setTimeout(() => { if (!speech) say('ぎりぎりで避けたら《見切り》……。怖がらんで、よく見よ。', { relaxed_eye: .3, brow_relaxed: .4 }); }, 9500);
+  DG.startT = wallT;
+}
+
+/* ---------- 波 ---------- */
+function mkSpawn(wi) {
+  try { if (wi > (parseInt(sessionStorage.getItem('mk_reach') || '0', 10) || 0)) sessionStorage.setItem('mk_reach', String(wi)); } catch (e) {}
+  const W = MK_WAVES[wi], [x0, x1, z0, z1] = MK_ROOM, b = { x0: DX + x0 + 1, x1: DX + x1 - 1, z0: z0 + 1, z1: z1 - 1 }, P = player.pos, out = [];
+  const spot = () => { for (let i = 0; i < 40; i++) { const x = rand(x0 + 2.5, x1 - 2.5), z = rand(z0 + 2.5, z1 - 3); if (Math.hypot(DX + x - P.x, z - P.z) > 7 && dInside(DX + x, z) && out.every(o => Math.hypot(o.g.position.x - DX - x, o.g.position.z - z) > 2.5)) return [x, z]; } return [rand(-4, 4), -38]; };
+  let i = 0;
+  for (const [kind, cnt] of Object.entries(W)) for (let k = 0; k < cnt; k++) {
+    const [x, z] = kind === 'boss' ? [0, P.z < -32 ? -24 : -40] : spot();
+    const d = mkMake(kind, x, z, b); d.cd = 1.4 + i++ * .7; out.push(d);
+  }
+  if (W.boss) {
+    const B = out[0]; DG.boss = B; DG.summoned = true; MK.boss = B;
+    document.querySelector('#bossHud b').textContent = '刻守（ときもり）'; $('bossHud').classList.add('on');
+    BGM.play('boss'); setTimeout(() => SFX.play('boss_roar', 1), 600);
+    showTitle('BOSS', '刻守（ときもり）', '── 時を刻む番人 ──');
+    setTimeout(() => say('大きい……！ でも、動きは全部、床に出とる。落ち着いて。', { surprised_eye: .3 }), 1600);
+  } else showSkillName(`WAVE ${wi + 1} / ${MK_WAVES.length}`);
+  return out;
+}
+// 波を倒しきった（dClearRoom の入口で呼ぶ。いつも true を返して、ふつうの処理はしない）
+function mkWaveEnd(R) {
+  R.cleared = true; MK.atks.forEach(mkAtkDrop); MK.atks.length = 0;
+  if (R.wave < MK_WAVES.length - 1) {
+    R.wave++; R.mkWait = 3; SFX.play('ui_notify', .7); showSkillName('WAVE CLEAR');
+    if (PV.hp > 0 && PV.downT <= 0) { PV.hp = Math.min(PV.MAX, PV.hp + PV.MAX * .3); groundRing(player.pos, 1.6, .6, [1.2, 2.2, 1.4]); dmgText(new THREE.Vector3(player.pos.x, 2.1, player.pos.z), 'HP +30%', 'tag'); }
+    return true;
+  }
+  mkClear(); return true;
+}
+function mkRank() { const h = MK.hits; return h <= 1 ? 'S' : h <= 4 ? 'A' : h <= 8 ? 'B' : 'C'; }
+function mkClear() {
+  if (MK.done || MK.failed) return; MK.done = true;
+  for (const g of MK.R.entry) dSetGate(g, false);
+  $('bossHud').classList.remove('on');
+  BGM.play('explore'); SFX.play('ui_clear', .9); DG.cleared = true;
+  const sec = wallT - DG.startT, rank = mkRank(), full = !MK.startW, first = !store.get('mikiri_clear', 0);
+  const old = store.get('mikiri_best', ''), better = full && (!old || MK_RANK.indexOf(rank) < MK_RANK.indexOf(old));
+  if (better) store.set('mikiri_best', rank);
+  store.set('mikiri_clear', 1);
+  const exp = first ? 300 : 80; addExp(exp); mq('win1');
+  const mqx = first ? mqBonus('見切りの回廊 はじめての踏破', 150, null) : 0;
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  showTitle('CLEAR', '見切りの回廊 踏破', `── ランク ${rank}${full ? '' : '（途中から）'}　タイム ${fmt(sec)} ──`);
+  setTimeout(() => say(rank === 'S' ? 'ほとんど当たらんかった……！ 完璧な見切りやったね。' : '越えた……！ 次は、もっと少ない被弾でいけるかも。', { happy_eye: .6, brow_happy: .6, happy_mouth: .6 }), 1400);
+  setTimeout(() => mkResult(true, { rank, full, better, exp, mqx, time: fmt(sec) }), 3000);
+}
+function mkFail() {
+  if (MK.done || MK.failed) return; MK.failed = true;
+  PV.downT = 1e6; MK.atks.forEach(mkAtkDrop); MK.atks.length = 0; $('bossHud').classList.remove('on');
+  BGM.play('explore');
+  showTitle('FAILED', '見切りの回廊', `── WAVE ${MK.R.wave + 1} から、やり直せます ──`);
+  setTimeout(() => mkResult(false), 2600);
+}
+function mkResult(win, r = {}) {
+  const box = $('dres'); if (!box) return;
+  box.querySelector('small').textContent = win ? 'MIKIRI CLEAR' : 'FAILED';
+  box.querySelector('b').textContent = win ? `見切りの回廊 踏破！　ランク ${r.rank}` : `WAVE ${MK.R.wave + 1} で倒れた……`;
+  const best = store.get('mikiri_best', '');
+  box.querySelector('dl').innerHTML = (win ? `<dt>タイム</dt><dd>${r.time}</dd>` : '')
+    + `<dt>被弾</dt><dd>${MK.hits} 回</dd><dt>見切り</dt><dd>${MK.perfect} 回</dd>`
+    + `<dt>最高ランク</dt><dd>${best || '──'}${r.better ? '　更新！' : ''}${win && !r.full ? '（途中からは記録なし）' : ''}</dd>`
+    + (win ? `<dt>報酬</dt><dd>経験値 +${r.exp}${r.mqx ? `　マスタリー +${r.mqx}` : ''}</dd>` : '');
+  box.querySelector('.btns').innerHTML = `<a href="lobby.html?v=20261208193137">ロビーへ</a>`
+    + (win ? `<a href="${mkUrl(0)}">もう一度</a><button type="button" id="dresClose">ここに残る</button>`
+      : (MK.R.wave ? `<a href="${mkUrl(MK.R.wave)}">WAVE ${MK.R.wave + 1} から</a>` : '') + `<a href="${mkUrl(0)}">最初から</a>`);
+  const c = $('dresClose'); if (c) c.onclick = () => box.classList.remove('on');
+  box.classList.add('on');
+}
+
+/* ---------- 敵 ---------- */
+function mkMake(kind, x, z, b) {
+  const K = MK_KIND[kind], g = new THREE.Group(); g.position.set(DX + x, 0, z); scene.add(g);
+  const body = new THREE.Group(); body.scale.setScalar(K.sc); g.add(body);
+  const add = (geo, mat, px, py, pz, p = body) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.castShadow = true; p.add(m); return m; };
+  add(new THREE.CapsuleGeometry(.3, .62, 4, 10), mkArmor, 0, 1.02, 0);
+  add(new THREE.SphereGeometry(.23, 14, 10), mkArmor, 0, 1.76, 0);
+  add(new THREE.BoxGeometry(.86, .15, .34), mkArmor, 0, 1.42, 0);
+  for (const s of [-1, 1]) add(new THREE.CapsuleGeometry(.1, .52, 4, 8), mkArmor, s * .16, .38, 0);
+  const eyeM = mkGlow(K.col); add(new THREE.BoxGeometry(.3, .05, .05), eyeM, 0, 1.78, .2);
+  const core = add(new THREE.OctahedronGeometry(.11), mkGlow(K.col, .9), 0, 1.12, .3);
+  const arm = new THREE.Group(); arm.position.set(.42, 1.4, 0); body.add(arm);
+  const arm2 = new THREE.Group(); arm2.position.set(-.42, 1.4, 0); body.add(arm2);
+  add(new THREE.CapsuleGeometry(.085, .46, 4, 8), mkArmor, 0, -.28, 0, arm); add(new THREE.CapsuleGeometry(.085, .46, 4, 8), mkArmor, 0, -.28, 0, arm2);
+  const wM = mkGlow(K.col, .95);
+  if (kind === 'yari') { const sp = add(new THREE.BoxGeometry(.05, .05, 2.6), wM, 0, -.58, .7, arm); add(new THREE.ConeGeometry(.09, .34, 6), wM, 0, -.58, 2.1, arm).rotation.x = Math.PI / 2; sp.castShadow = false; }
+  else if (kind === 'iwa') { add(new THREE.SphereGeometry(.27, 12, 10), wM, 0, -.62, .05, arm); add(new THREE.SphereGeometry(.27, 12, 10), wM, 0, -.62, .05, arm2); }
+  else { add(new THREE.BoxGeometry(.05, .1, 1.25), wM, 0, -.6, .6, arm); if (kind === 'boss') add(new THREE.BoxGeometry(.05, .1, 1.25), wM, 0, -.6, .6, arm2); }
+  if (kind === 'boss') { const halo = new THREE.Mesh(new THREE.TorusGeometry(.42, .03, 6, 40), mkGlow(K.col, .9)); halo.rotation.x = Math.PI / 2; halo.position.y = 2.15; body.add(halo); }
+  const block = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), iceMat); block.position.y = 1; block.scale.setScalar(K.sc); block.visible = false; g.add(block);
+  const tex = hpTex(), bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); bar.position.y = 2.35 * K.sc; bar.scale.set(kind === 'boss' ? 1.4 : .8, .12, 1); bar.renderOrder = 5; g.add(bar);
+  const d = { mk: true, enemy: true, kind, K, name: K.name, g, body, arm, arm2, eyeM, core, block, bar, hpTex: tex, mats: [], hp: K.hp, max: K.hp, slowT: 0, freezeT: 0, hitT: 0, deadT: 0,
+    col: { x: g.position.x, z, r: K.r }, bounds: b, state: 'spawn', st: 0, cd: 1.5, yaw: 0, side: Math.random() < .5 ? 1 : -1, sideT: rand(1, 2.5), wind: 0, swing: 0, busy: 0, rec: 1, frImm: 0, last: '', sTick: mkTick };
+  if (kind === 'boss') d.bossMk = true;
+  colliders.push(d.col); drawHp(d); dummies.push(d); dRegister(d);
+  body.position.y = -2.4; burst(new THREE.Vector3(g.position.x, .3, z), 16, 2, 2.5, 1, K.col); groundRing(g.position, 1.6 * K.sc, .7, K.col);
+  return d;
+}
+// 雑魚が同時に予告できるのは2体まで（1波目は1体）。ボスはいつでも
+function mkToken(d) {
+  if (d.bossMk) return true;
+  const n = dummies.filter(e => e.mk && e !== d && e.deadT <= 0 && e.state === 'act').length;
+  return n < (MK.R.wave === 0 ? 1 : 2);
+}
+function mkMove(d, vx, vz, dt) {
+  const g = d.g.position, skip = new Set([d.col]);
+  // ほかの敵・プレイヤーと重ならない
+  for (const e of dummies) if (e.mk && e !== d && e.deadT <= 0) { const dx = g.x - e.g.position.x, dz = g.z - e.g.position.z, l = Math.hypot(dx, dz); if (l < 1.6 && l > .01) { vx += dx / l * 1.5; vz += dz / l * 1.5; } }
+  const nx = g.x + vx * dt, nz = g.z + vz * dt;
+  if (Math.hypot(nx - player.pos.x, nz - player.pos.z) < d.K.r + .55) return;
+  if (dInside(nx, nz, skip)) { g.x = nx; g.z = nz; } else if (dInside(nx, g.z, skip)) g.x = nx; else if (dInside(g.x, nz, skip)) g.z = nz;
+}
+function mkTick(d, dt0, t) {
+  const g = d.g, dt = dt0 * MK.ts, K = d.K;
+  d.hitT = Math.max(0, d.hitT - dt0); d.slowT = Math.max(0, d.slowT - dt); d.confT = 0; d.defT = Math.max(0, (d.defT || 0) - dt); d.frImm = Math.max(0, d.frImm - dt);
+  if (d.freezeT > 0) {
+    if (d.bossMk || d.frImm > 0) { d.freezeT = 0; d.block.visible = false; drawHp(d); }
+    else { d.freezeT = Math.min(d.freezeT, .6) - dt; if (d.freezeT <= 0) { d.freezeT = 0; d.frImm = 3; d.block.visible = false; drawHp(d); } }
+  }
+  if (d.deadT > 0) {
+    if (d.state !== 'dead') {
+      d.state = 'dead'; d.st = 0; d.bar.visible = false; d.block.visible = false; d.col.r = 0;
+      for (const A of MK.atks) if (A.d === d) mkAtkDrop(A); MK.atks = MK.atks.filter(A => A.d !== d);
+      sfxAt(d.bossMk ? 'golem_die' : 'wisp_die', g.position, .8); burst(new THREE.Vector3(g.position.x, 1.2, g.position.z), d.bossMk ? 50 : 24, 3.5, 3, 1.4, K.col);
+      if (d.bossMk) { showSkillName('撃破！'); $('bossHud').classList.remove('on'); }
+    }
+    d.st += dt0; d.body.position.y = -d.st * 2.4; d.body.rotation.x = Math.min(1.2, d.st * 2);
+    if (d.st > .8) { d.gone = true; g.visible = false; }
+    return;
+  }
+  const mul = d.freezeT > 0 ? 0 : d.slowT > 0 ? .6 : 1, P = player.pos, gp = g.position;
+  const dx = P.x - gp.x, dz = P.z - gp.z, dist = Math.hypot(dx, dz) || 1;
+  const foe = PV.hp > 0 && PV.downT <= 0 && !MK.done;
+  d.swing = Math.max(0, d.swing - dt * 5);
+  // 跳びかかり・突進（予告の形の中を動くだけ。当たり判定は予告が満ちた瞬間に済んでいる）
+  if (d.leap) {
+    const L = d.leap; L.t += dt * mul; const k = Math.min(1, L.t / L.dur);
+    gp.x = L.sx + (L.ex - L.sx) * k; gp.z = L.sz + (L.ez - L.sz) * k; d.body.position.y = Math.sin(k * Math.PI) * 3.2;
+    if (k >= 1) { d.leap = null; d.body.position.y = 0; mkUnstack(d); }
+  } else if (d.dash) {
+    const D = d.dash; D.t += dt; const k = Math.min(1, D.t / D.dur);
+    gp.x = D.sx + (D.ex - D.sx) * k; gp.z = D.sz + (D.ez - D.sz) * k;
+    if (Math.random() < .7) burst(new THREE.Vector3(gp.x, 1, gp.z), 3, .8, 1, .4, K.col);
+    if (k >= 1) { d.dash = null; mkUnstack(d); }
+  } else if (d.state === 'spawn') {
+    d.st += dt; d.body.position.y = -2.4 * Math.max(0, 1 - d.st / .9);
+    if (d.st > 1.1) { d.state = 'move'; d.body.position.y = 0; }
+  } else if (d.state === 'move' && foe && mul > 0) {
+    let ty = Math.atan2(dx, dz), dy = ty - d.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); d.yaw += dy * Math.min(1, dt * 8);
+    d.sideT -= dt; if (d.sideT <= 0) { d.side = -d.side; d.sideT = rand(1.2, 2.8); }
+    const fw = dist > K.want + .6 ? 1 : dist < K.want - .8 ? -.6 : 0, st = d.kind === 'yari' ? .7 : d.kind === 'kage' ? .55 : .3;
+    let vx = dx / dist * fw + dz / dist * st * d.side, vz = dz / dist * fw - dx / dist * st * d.side; const l = Math.hypot(vx, vz) || 1;
+    const sp = K.spd * mul * (fw ? 1 : .55); mkMove(d, vx / l * sp, vz / l * sp, dt);
+    d.cd -= dt;
+    const inR = d.kind === 'kage' ? dist < 3.1 : d.kind === 'yari' ? dist > 2.5 && dist < 9.5 : d.kind === 'iwa' ? dist < 10 : dist < 16;
+    if (d.cd <= 0 && inR && mkToken(d)) mkPlan(d);
+  } else if (d.state === 'recover') {
+    d.st += dt; if (d.st >= d.rec) { d.state = 'move'; d.cd = d.bossMk ? rand(.4, .9) : d.kind === 'kage' ? rand(1.2, 2) : rand(1.6, 2.6); }
+  }
+  // 見た目
+  g.rotation.y = d.yaw;
+  const rec = d.state === 'recover', walk = d.state === 'move' ? Math.sin(t * 9 + d.idx) * .05 : 0;
+  if (!d.leap && d.state !== 'spawn') d.body.position.y = Math.abs(walk);
+  d.body.rotation.x = damp(d.body.rotation.x, rec ? .35 : d.wind * -.12, 10, dt0);
+  d.arm.rotation.x = -d.wind * 2.2 + d.swing * 2.6; d.arm.rotation.z = d.swing * -1.2;
+  d.arm2.rotation.x = d.kind === 'boss' || d.kind === 'iwa' ? d.arm.rotation.x : .1;
+  const e = rec ? .35 : 1 + d.wind * 1.5; d.eyeM.color.setRGB(K.col[0] * e, K.col[1] * e, K.col[2] * e);
+  d.core.rotation.y += dt0 * 3; d.core.visible = !rec || Math.sin(t * 20) > 0;
+  if (d.hitT > 0) d.eyeM.color.setRGB(3, 3, 3);
+  d.col.x = gp.x; d.col.z = gp.z;
+  // ボス：半分を切ると本気
+  if (d.bossMk && !d.p2 && d.hp < d.max * .5) { d.p2 = true; showSkillName('刻守が本気になった'); SFX.play('boss_roar', .9); groundRing(gp, 4, 1, K.col); say('速くなった……！ でも、形は変わらん。よく見て。', { surprised_eye: .4 }); }
+}
+// 動き終わりにプレイヤーと重なっていたら、敵のほうをずらす（プレイヤーが壁の中に閉じこめられないように）
+function mkUnstack(d) {
+  const gp = d.g.position, P = player.pos, l = Math.hypot(gp.x - P.x, gp.z - P.z), need = d.K.r + .6;
+  if (l < need) { const ux = l > .01 ? (gp.x - P.x) / l : 0, uz = l > .01 ? (gp.z - P.z) / l : 1; for (let s = need; s < need + 3; s += .25) { const x = P.x + ux * s, z = P.z + uz * s; if (dInside(x, z, new Set([d.col]))) { gp.x = x; gp.z = z; break; } } }
+}
+
+/* ---------- 攻撃の組み立て：予告（床の赤い範囲）→ 満ちた瞬間に判定 ---------- */
+function mkPlan(d) {
+  const L = [], tm = d.p2 ? .85 : 1, P = player.pos;
+  const me = () => ({ x: d.g.position.x, z: d.g.position.z, yaw: Math.atan2(player.pos.x - d.g.position.x, player.pos.z - d.g.position.z) });
+  let delay = 0;
+  const at = (sh, o, gap = 0) => { const A = { d, sh, t: -delay, ...o }; L.push(A); delay += A.tele + gap; return A; };
+  const par = (sh, o) => { const A = { d, sh, t: -delay, ...o }; L.push(A); return A; };      // 直前と同時に
+  let rec = 1.1;
+  if (d.kind === 'kage') {
+    at('cone', { aim: me, r: 3.3, deg: 110, tele: MK.R.wave >= 2 ? .65 : .75, dmg: .18, fx: 'slash' });
+    if (MK.R.wave >= 1 && Math.random() < .45) at('cone', { aim: me, r: 3.3, deg: 110, tele: .6, dmg: .18, fx: 'slash' });
+    rec = 1.0;
+  } else if (d.kind === 'yari') {
+    at('rect', { aim: me, len: 10, w: 1.5, tele: .9, dmg: .22, fx: 'dash' }); rec = 1.3;
+  } else if (d.kind === 'iwa') {
+    const S = at('circle', { aim: () => ({ x: player.pos.x, z: player.pos.z, yaw: 0 }), r: 2.6, tele: 1.1, dmg: .26, fx: 'slam', leap: true });
+    at('ring', { aim: () => ({ x: S.x, z: S.z, yaw: 0 }), r0: 2.9, r1: 4.4, tele: .75, dmg: .16, fx: 'wave' }); rec = 1.4;
+  } else {
+    // ボス：遠ければ突進・追いかける円、近ければ三連斬・円。同じ技は続けない
+    const far = Math.hypot(P.x - d.g.position.x, P.z - d.g.position.z) > 7;
+    let opts = far ? ['charge', 'rain'] : ['combo', 'nova'];
+    if (d.p2) opts.push('cross');
+    opts = opts.filter(o => o !== d.last); const pick = opts[Math.floor(Math.random() * opts.length)]; d.last = pick;
+    if (pick === 'combo') { for (const tl of [.75, .6, .6]) at('cone', { aim: me, r: 4.3, deg: 130, tele: tl * tm, dmg: .2, fx: 'slash' }); }
+    else if (pick === 'charge') { at('rect', { aim: me, len: 17, w: 2.4, tele: .95 * tm, dmg: .28, fx: 'dash' }, .3); if (d.p2) at('rect', { aim: me, len: 17, w: 2.4, tele: .8, dmg: .28, fx: 'dash' }); }
+    else if (pick === 'rain') { for (let i = 0; i < 6; i++) { par('circle', { aim: () => ({ x: player.pos.x, z: player.pos.z, yaw: 0 }), r: 1.9, tele: 1.0 * tm, dmg: .18, fx: 'pillar' }); delay += .38; } delay += .6; }
+    else if (pick === 'nova') { const N = at('circle', { aim: () => ({ x: d.g.position.x, z: d.g.position.z, yaw: 0 }), r: 5.6, tele: 1.25 * tm, dmg: .3, fx: 'nova' }); if (d.p2 || Math.random() < .5) at('ring', { aim: () => ({ x: N.x, z: N.z, yaw: 0 }), r0: 5.6, r1: 10, tele: .8 * tm, dmg: .2, fx: 'wave' }); }
+    else { for (const o of [0, Math.PI / 4]) { const y0 = Math.random() * Math.PI; for (let i = 0; i < 4; i++) par('rect', { aim: () => ({ x: d.g.position.x, z: d.g.position.z, yaw: y0 + o + i * Math.PI / 2 }), len: 14, w: 1.7, tele: (o ? .8 : 1.0) * tm, dmg: .22, fx: 'beam' }); delay += (o ? .8 : 1.0) * tm; } }
+    rec = d.p2 ? 1.0 : 1.3;
+  }
+  d.state = 'act'; d.busy = L.length; d.rec = rec; d.wind = 0;
+  MK.atks.push(...L);
+}
+// 床の形（予告と判定に同じものを使う）
+function mkGeo(A) {
+  if (A.sh === 'cone') { const h = A.deg * Math.PI / 360; return new THREE.CircleGeometry(A.r, 40, Math.PI / 2 - h, h * 2); }
+  if (A.sh === 'rect') { const L = A.len + .3; return new THREE.PlaneGeometry(A.w, L).translate(0, L / 2 - .3, 0); }
+  if (A.sh === 'circle') return new THREE.CircleGeometry(A.r, 48);
+  return new THREE.RingGeometry(A.r0, A.r1, 64);
+}
+function mkIn(A, q) {
+  const dx = q.x - A.x, dz = q.z - A.z;
+  if (A.sh === 'circle') return dx * dx + dz * dz < A.r * A.r;
+  if (A.sh === 'ring') { const l = Math.hypot(dx, dz); return l > A.r0 && l < A.r1; }
+  const f = dx * Math.sin(A.yaw) + dz * Math.cos(A.yaw), s = dx * Math.cos(A.yaw) - dz * Math.sin(A.yaw);
+  if (A.sh === 'rect') return f > -.3 && f < A.len && Math.abs(s) < A.w / 2;
+  const l = Math.hypot(dx, dz); if (l > A.r) return false; if (l < .5) return true;
+  return Math.abs(Math.atan2(s, f)) < A.deg * Math.PI / 360;
+}
+function mkShow(A) {
+  Object.assign(A, A.aim());
+  const g = new THREE.Group(); g.position.set(A.x, .045 + (MK.atks.indexOf(A) % 5) * .002, A.z); g.rotation.y = A.yaw;
+  const geo = mkGeo(A);
+  const out = new THREE.Mesh(geo, mkGlow(MK_RED, .22)); out.material.side = THREE.DoubleSide; out.rotation.x = Math.PI / 2; g.add(out);
+  const fill = new THREE.Mesh(geo, mkGlow(MK_RED, .5)); fill.material.side = THREE.DoubleSide; fill.rotation.x = Math.PI / 2; g.add(fill);
+  // ふち（はっきり見えるように）
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: new THREE.Color(3, .7, .8), transparent: true, opacity: .85, toneMapped: false })); edge.rotation.x = Math.PI / 2; edge.position.y = .004; g.add(edge);
+  scene.add(g); A.mesh = g; A.fill = fill; A.out = out; A.edge = edge;
+  const d = A.d;
+  if (A.sh === 'cone' || A.sh === 'rect' && A.fx === 'dash') d.yaw = A.yaw;
+  if (A.leap) d.leap = { sx: d.g.position.x, sz: d.g.position.z, ex: A.x, ez: A.z, t: 0, dur: A.tele };
+  sfxAt('wisp_cast', { x: A.x, z: A.z }, .45, A.dmg > .22 ? .7 : 1.1);
+}
+function mkAtkDrop(A) { if (A.mesh) { scene.remove(A.mesh); A.mesh.traverse(o => { if (o.material) o.material.dispose(); }); A.mesh.children[0].geometry.dispose(); A.mesh = null; } }
+function mkAtkTick(dt0) {
+  for (let i = MK.atks.length - 1; i >= 0; i--) {
+    const A = MK.atks[i], d = A.d, mul = d.freezeT > 0 ? 0 : d.slowT > 0 ? .6 : 1;
+    if (A.fade !== undefined) { A.fade -= dt0; if (A.mesh) { const k = Math.max(0, A.fade / .3); A.fill.material.opacity = .9 * k; A.out.material.opacity = .3 * k; A.edge.material.opacity = k; } if (A.fade <= 0) { mkAtkDrop(A); MK.atks.splice(i, 1); } continue; }
+    A.t += dt0 * MK.ts * mul;
+    if (A.t >= 0 && !A.shown) { A.shown = true; mkShow(A); }
+    if (A.t < 0 || !A.mesh) continue;
+    const k = Math.min(1, A.t / A.tele);
+    if (A.sh === 'ring') A.fill.material.opacity = .12 + k * .5; else A.fill.scale.set(A.sh === 'rect' ? 1 : k, k, 1);
+    A.edge.material.opacity = .55 + (Math.sin(A.t * 30) > 0 ? .4 : 0) * (k > .7 ? 1 : 0);
+    if (A.sh === 'cone' || A.sh === 'rect' && A.fx === 'dash') d.wind = k;
+    if (A.t >= A.tele) mkFire(A);
+  }
+}
+function mkFire(A) {
+  const d = A.d, P = player.pos; A.fade = .3; A.fill.scale.set(1, 1, 1); A.fill.material.color.setRGB(3, 2.2, 2.3);
+  d.busy--; d.wind = 0; d.swing = 1;
+  if (d.busy <= 0 && d.deadT <= 0) { d.state = 'recover'; d.st = 0; dmgText(new THREE.Vector3(d.g.position.x, 2.4 * d.K.sc, d.g.position.z), '隙', 'tag'); }
+  // 見た目と音
+  const c = new THREE.Vector3(A.x, .4, A.z);
+  if (A.fx === 'slash') { sfxAt('eila_slash_heavy', c, .55); burst(new THREE.Vector3(A.x + Math.sin(A.yaw) * A.r * .6, 1, A.z + Math.cos(A.yaw) * A.r * .6), 14, A.r, 1.5, .5, d.K.col); }
+  else if (A.fx === 'dash' || A.fx === 'beam') {
+    sfxAt(A.fx === 'dash' ? 'fx_dash' : 'lucian_sweep', c, .6);
+    if (A.fx === 'dash') { const gp = d.g.position; let l = 0; while (l < A.len - 1 && dInside(gp.x + Math.sin(A.yaw) * (l + .3), gp.z + Math.cos(A.yaw) * (l + .3), new Set([d.col]))) l += .25; d.dash = { sx: gp.x, sz: gp.z, ex: gp.x + Math.sin(A.yaw) * l, ez: gp.z + Math.cos(A.yaw) * l, t: 0, dur: .2 }; }
+    for (let s = 0; s < A.len; s += 1.2) burst(new THREE.Vector3(A.x + Math.sin(A.yaw) * s, .8, A.z + Math.cos(A.yaw) * s), 3, 1, 1.5, .4, d.K.col);
+  } else { sfxAt('golem_slam', c, A.fx === 'pillar' ? .45 : .75, A.fx === 'pillar' ? 1.3 : 1); groundRing(c, A.sh === 'ring' ? A.r1 : A.r, .5, d.K.col); burst(c, 18, A.sh === 'ring' ? A.r1 : A.r, 2.5, .8, d.K.col); }
+  // 判定：いまの場所が形の中か。回避の無敵中なら《見切り》。回避で形の外へ抜けた直後も《見切り》
+  if (PV.hp <= 0 || PV.downT > 0 || MK.done) return;
+  const inNow = mkIn(A, P), dodging = MK.clock - MK.dodgeAt < MK_DODGE.inv + .04;
+  const outBy = !inNow && MK.dodgeFrom && MK.clock - MK.dodgeAt < .3 && mkIn(A, MK.dodgeFrom);
+  if ((inNow && dodging) || outBy) return mkPerfect(A);
+  if (!inNow || PV.invT > 0 || MK.hitLock > 0) return;
+  MK.hitLock = .5; MK.hits++;
+  hurtMe(d, Math.round(PV.MAX * A.dmg), { big: A.dmg > .22 });
+  if (player.act && player.act.name !== 'down') player.act = null;
+}
+function mkPerfect(A) {
+  if (A.perf) return; A.perf = true;
+  MK.perfect++; MK.slowT = .55; MK.buffT = 4; MK.dodgeCd = 0;
+  CB.gauge = Math.min(CB.GAUGE_MAX, CB.gauge + CB.GAUGE_MAX * .06);
+  SFX.play('fx_title_hit', .6); dmgText(new THREE.Vector3(player.pos.x, 2.3, player.pos.z), '見切り！', 'crit');
+  groundRing(player.pos, 2.2, .5, [.6, 2.4, 2.8]); burst(new THREE.Vector3(player.pos.x, 1, player.pos.z), 18, 2.2, 2, .6, [.6, 2.4, 2.8]);
+  const f = $('mkFlash'); if (f) { f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+}
+// 自分の攻撃の倍率（hit の中から）：見切りのあと・敵の隙
+function mkAtkMul(d) { return (MK.buffT > 0 ? 1.35 : 1) * (d && d.mk && d.state === 'recover' ? 1.25 : 1); }
+
+/* ---------- 回避 ---------- */
+function mkDodge() {
+  if (!MIKIRI || MK.dodgeCd > 0 || MK.dodgeT > 0 || PV.hp <= 0 || PV.downT > 0 || PV.freezeT > 0 || talking > 0 || shopOpen) return;
+  if (player.act && player.act.name === 'down') return;
+  const iy = inputYaw();
+  MK.dodgeYaw = iy ?? player.yaw + Math.PI;      // 入力がなければ後ろへ下がる（向きはそのまま）
+  if (iy !== null) player.yaw = iy;
+  player.act = null; MK.dodgeT = MK_DODGE.dur; MK.dodgeCd = MK_DODGE.dur + MK_DODGE.cd; MK.dodgeAt = MK.clock; MK.dodgeFrom = player.pos.clone();
+  PV.invT = Math.max(PV.invT, MK_DODGE.inv);
+  SFX.play('shino_step', .7, 1.2);
+}
+function mkDodgeTick(dt) {
+  MK.dodgeCd = Math.max(0, MK.dodgeCd - dt);
+  if (MK.dodgeT <= 0) return;
+  const k0 = 1 - MK.dodgeT / MK_DODGE.dur; MK.dodgeT = Math.max(0, MK.dodgeT - dt); const k1 = 1 - MK.dodgeT / MK_DODGE.dur;
+  const ease = k => 1 - (1 - k) * (1 - k), step = (ease(k1) - ease(k0)) * MK_DODGE.dist;
+  for (let i = 0; i < 3; i++) moveBy(Math.sin(MK.dodgeYaw) * step / 3, Math.cos(MK.dodgeYaw) * step / 3);
+  burst(new THREE.Vector3(player.pos.x, .9, player.pos.z), 2, .5, .6, .3, [1.6, .8, 2.4]);
+}
+
+/* ---------- 画面 ---------- */
+function mkHudInit() {
+  const st = document.createElement('style');
+  st.textContent = `
+  #mkHud{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top, 0px));transform:translateX(-50%);z-index:21;display:flex;gap:14px;align-items:center;padding:5px 14px;border-radius:10px;background:rgba(14,6,18,.7);border:1px solid rgba(255,110,150,.5);color:#ffe8ee;font:800 13px var(--jp);pointer-events:none;white-space:nowrap}
+  #mkHud b{font:900 15px var(--en);color:#fff}#mkHud .pf b{color:#8ff0ff}#mkHud .bf{color:#8ff0ff;display:none}#mkHud .bf.on{display:inline}
+  #mkDodge{position:fixed;right:336px;bottom:calc(100px + env(safe-area-inset-bottom, 0px));z-index:13;width:70px;height:70px;border-radius:50%;border:2px solid #ff8aa8;background:rgba(40,8,24,.8);color:#ffe8ee;font:900 22px var(--jp);display:grid;place-items:center;cursor:pointer;touch-action:none;box-shadow:0 0 14px rgba(255,110,150,.35);overflow:hidden}
+  #mkDodge small{display:block;font-size:9px;opacity:.85;font-weight:700}#mkDodge kbd{position:absolute;left:50%;transform:translateX(-50%);bottom:2px;font:700 9px var(--en);color:#ffc8d6}
+  #mkDodge i{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);pointer-events:none}
+  #mkFlash{position:fixed;inset:0;z-index:20;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(140,240,255,0) 40%,rgba(140,240,255,.45) 100%)}
+  #mkFlash.on{animation:mkF .6s ease-out}@keyframes mkF{0%{opacity:1}100%{opacity:0}}
+  @media (max-aspect-ratio:1/1){ #mkDodge{right:84px;bottom:240px;width:60px;height:60px} }
+  @media (max-height:500px){ #mkDodge{right:296px;bottom:14px;width:56px;height:56px} }
+  `;
+  document.head.appendChild(st);
+  const h = document.createElement('div'); h.id = 'mkHud'; h.style.display = 'none'; document.body.appendChild(h);
+  const f = document.createElement('div'); f.id = 'mkFlash'; document.body.appendChild(f);
+  const b = document.createElement('button'); b.id = 'mkDodge'; b.setAttribute('aria-label', '回避'); b.innerHTML = '<div>避<small>回避</small></div><kbd>Space</kbd><i></i>';
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); mkDodge(); }); document.body.appendChild(b);
+  addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) mkDodge(); } });
+}
+function mkHud() {
+  const h = $('mkHud'); if (!h) return;
+  const R = MK.R, on = R && R.started;
+  h.style.display = on ? 'flex' : 'none';
+  if (on) h.innerHTML = `<span>WAVE <b>${Math.min(R.wave + 1, MK_WAVES.length)}</b>/${MK_WAVES.length}</span><span>被弾 <b>${MK.hits}</b></span><span class="pf">見切り <b>${MK.perfect}</b></span><span class="bf${MK.buffT > 0 ? ' on' : ''}">攻撃力UP ${MK.buffT.toFixed(1)}</span>`;
+  const b = $('mkDodge'); if (b) b.querySelector('i').style.height = (MK.dodgeCd / (MK_DODGE.dur + MK_DODGE.cd) * 100) + '%';
+}
+
+/* ---------- 毎フレーム（dTick から） ---------- */
+function mkFrame(dt, t) {
+  const R = MK.R; if (!R) return;
+  MK.clock += dt;
+  MK.slowT = Math.max(0, MK.slowT - dt); MK.ts = MK.slowT > 0 ? .25 : 1;
+  MK.buffT = Math.max(0, MK.buffT - dt); MK.hitLock = Math.max(0, MK.hitLock - dt);
+  mkDodgeTick(dt);
+  mkAtkTick(dt);
+  // 戦いが始まったら、壁ぎわ 1.2m には入れない（回避で壁に押しつけられて、カメラが壁の中に入らないように）
+  if (R.started && !MK.fenced && !MK.done) { const [x0, x1, z0, z1] = MK_ROOM; MK.fenced = DG.regions; DG.regions = [[x0 + .9, x1 - .9, z0 + .9, z1 - 1.3]]; }
+  if (MK.done && MK.fenced) { DG.regions = MK.fenced; MK.fenced = null; }
+  if (MK.dial) MK.dial.material.opacity = .3 + Math.sin(t * 1.4) * .08;
+  if (R.mkWait > 0) { R.mkWait -= dt; if (R.mkWait <= 0) { R.mkWait = 0; DG.spawnN = 0; R.enemies = mkSpawn(R.wave); R.cleared = false; } }
+  if (PV.downT > 0 && R.started && !MK.done) mkFail();
+  mkHud();
 }
 
 // ダンジョンのミニマップ
@@ -10725,7 +11173,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261208185515';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261208193137';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -10919,7 +11367,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208185515', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -11331,7 +11779,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208185515', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -11671,7 +12119,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208185515', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -13038,7 +13486,7 @@ function zCyberDoor() {
     g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = '700 34px "Zen Kaku Gothic New", sans-serif'; g.fillText('リキ兄の配信スタジオ ── ON AIR', w / 2, 206); });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: sg, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false })); sm.position.set(FX - .1, 4.35, DZ); sm.rotation.y = -Math.PI / 2; root.add(sm);
   const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(3, .4, .4), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); lamp.scale.setScalar(.9); lamp.position.set(FX - .2, 3.35, DZ); root.add(lamp);
-  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261208185515', 'セクター07', 'RIKINII STUDIO'), 1500); } });
+  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261208193137', 'セクター07', 'RIKINII STUDIO'), 1500); } });
   if (new URLSearchParams(location.search).get('from') === 'studio') { player.pos.set(YX + 4.2, 0, DZ); player.yaw = -Math.PI / 2; camYaw = Math.PI / 2; }   // 扉を背にして、通りのほうを向く
 }
 if (CYBER) zCyberDoor();
@@ -13399,7 +13847,7 @@ function aWaitInit() {
     <div class="sec"><b>CPU と戦う</b><div class="chips" id="aWCh"></div>
       <div class="lv">${[1, 2, 3].map(lv => `<button data-lv="${lv}">${A_LV[lv].name}<span id="aWRec${lv}"></span></button>`).join('')}</div></div>
     <div class="sec" id="aWFr"></div>
-    <div class="sec"><b>チーム戦（試作）</b><div class="row"><button class="sub" onclick="location.href='walk.html?area=rounds&v=20261208185515'">3対3 ラウンド</button><button class="sub" onclick="location.href='walk.html?area=royale&v=20261208185515'">バトロワ</button></div><small>味方 CPU 2人といっしょに、CPU のチームと戦います。友だちと遊ぶ時は、ロビーでパーティ（3人まで）を組んで出発</small></div>`;
+    <div class="sec"><b>チーム戦（試作）</b><div class="row"><button class="sub" onclick="location.href='walk.html?area=rounds&v=20261208193137'">3対3 ラウンド</button><button class="sub" onclick="location.href='walk.html?area=royale&v=20261208193137'">バトロワ</button></div><small>味方 CPU 2人といっしょに、CPU のチームと戦います。友だちと遊ぶ時は、ロビーでパーティ（3人まで）を組んで出発</small></div>`;
   document.body.appendChild(w);
   const ob = document.createElement('button'); ob.id = 'aWOpen'; ob.textContent = '対戦メニュー'; document.body.appendChild(ob);
   for (const e of [w, ob]) { e.addEventListener('pointerdown', ev => ev.stopPropagation()); e.addEventListener('keydown', ev => ev.stopPropagation()); }
@@ -13418,7 +13866,7 @@ function aWaitInit() {
     fr.innerHTML = `<b>友達と対戦（合言葉の部屋）</b><div class="row"><span class="code">${A_CODE}</span><button class="sub" id="aWCopy">コピー</button></div>
       <small>この合言葉を相手に伝えてね。同じ合言葉を入れた人とだけ戦えます</small><div class="row"><button class="sub" id="aWPub">合言葉の部屋を出る</button></div>`;
     $('aWCopy').addEventListener('click', () => { SFX.play('ui_tap', .7); navigator.clipboard?.writeText(A_CODE).then(() => netToast('合言葉をコピーしました', 1600), () => netToast(A_CODE, 2000)); });
-    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261208185515', '合言葉の部屋', 'ARCRAVE ARENA'); });
+    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261208193137', '合言葉の部屋', 'ARCRAVE ARENA'); });
   } else {
     fr.innerHTML = `<b>友達と対戦（合言葉）</b><div class="row"><button id="aWMake">合言葉を作る</button><input id="aWCode" placeholder="合言葉を入れる" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sub" id="aWJoin">入る</button></div>
       <small>同じ合言葉の人とだけ戦えます。ロビーの「フレンド」からも決闘を申し込めます</small>`;
@@ -13745,7 +14193,7 @@ function aTownGate() {
   const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(2.4, 1.3, .5), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); f.scale.setScalar(1.6); f.position.set(0, 4.6, -.4); root.add(f);
   interactables.push({ x: GX, z: TRAIN.z1 - .9, r: 1.8, label: '闘技場へ行く', act() {
     faceTo(GX, GZ + 1, 1.8); talking = 3; say(arL('gate'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 });
-    setTimeout(() => aDoor('walk.html?area=arena&v=20261208185515', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
+    setTimeout(() => aDoor('walk.html?area=arena&v=20261208193137', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
   } });
   if (new URLSearchParams(location.search).get('from') === 'arena') { player.pos.set(GX, 0, TRAIN.z1 - 2.2); player.yaw = Math.PI; camYaw = 0; }
 }
@@ -14196,8 +14644,8 @@ function sqResult(win, title, sub, rank) {
   const rw = sqReward(win, rank);
   box.innerHTML = `<p>${SQ_EN[SQS.mode]}（試作）${SQP ? '　パーティ' : ''}</p><div class="big" style="color:${win ? '#ffd678' : '#9aa4d8'}">${title}</div><p>${sub}　あなたの撃破 ${SQS.kills}</p>`
     + `<p style="color:#ffd678">報酬：プレイヤー経験値 +${rw.exp}　マスタリー +${rw.mq}</p>`
-    + (SQP ? `<a href="lobby.html?v=20261208185515">ロビーへ（パーティのまま）</a>`
-      : `<a href="${again}">もう一度</a><a href="walk.html?area=${SQS.mode === 'rounds' ? 'royale' : 'rounds'}">${SQS.mode === 'rounds' ? 'バトロワを試す' : '3対3を試す'}</a><a href="lobby.html?v=20261208185515">ロビーへ</a>`);
+    + (SQP ? `<a href="lobby.html?v=20261208193137">ロビーへ（パーティのまま）</a>`
+      : `<a href="${again}">もう一度</a><a href="walk.html?area=${SQS.mode === 'rounds' ? 'royale' : 'rounds'}">${SQS.mode === 'rounds' ? 'バトロワを試す' : '3対3を試す'}</a><a href="lobby.html?v=20261208193137">ロビーへ</a>`);
   setTimeout(() => $('sqRes').classList.add('on'), 1800);
   BGM.play(win ? 'explore' : 'explore');
   SFX.play(win ? 'ui_clear' : 'hurt_player', .9);
@@ -14624,7 +15072,7 @@ function sqApply(S) {
 function sqAbort(why) {
   if (SQS.phase === 'over') return;
   SQS.phase = 'over'; $('sqPick').classList.remove('on');
-  $('sqRes').querySelector('.box').innerHTML = `<p>${SQ_EN[SQS.mode]}（試作）　パーティ</p><div class="big" style="color:#9aa4d8;font-size:26px">中断</div><p>${why}</p><a href="lobby.html?v=20261208185515">ロビーへ（パーティのまま）</a>`;
+  $('sqRes').querySelector('.box').innerHTML = `<p>${SQ_EN[SQS.mode]}（試作）　パーティ</p><div class="big" style="color:#9aa4d8;font-size:26px">中断</div><p>${why}</p><a href="lobby.html?v=20261208193137">ロビーへ（パーティのまま）</a>`;
   $('sqRes').classList.add('on');
 }
 
@@ -15185,7 +15633,7 @@ function tick(dt) {
 window.__step = (n, w, h) => { if (w) { camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h); composer.setSize(w, h); } for (let i = 0; i < n; i++) tick(1 / 60); return renderer.domElement.toDataURL('image/jpeg', .8); };
 
 loop();
-window.__walk = { sq: () => SQS, sqc: () => SQC, sqIn: (x, z) => sqInside(x, z), sqPath: (a, b, c, d) => sqPath(a, b, c, d), sqHurt: (B, n) => sqHurt(B, n, {}, player), tw: () => TW, mq: () => MQ, mqDo: (id, n) => mq(id, n), s2: () => ({ ...S2, y: player.pos.y, on: STN2 }), stc: { clock: stClock, cfg: STATION_CFG, line: () => stLineState(STATION_CFG.lines[0]) }, hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
+window.__walk = { mk: () => MK, mkDodge: () => mkDodge(), sq: () => SQS, sqc: () => SQC, sqIn: (x, z) => sqInside(x, z), sqPath: (a, b, c, d) => sqPath(a, b, c, d), sqHurt: (B, n) => sqHurt(B, n, {}, player), tw: () => TW, mq: () => MQ, mqDo: (id, n) => mq(id, n), s2: () => ({ ...S2, y: player.pos.y, on: STN2 }), stc: { clock: stClock, cfg: STATION_CFG, line: () => stLineState(STATION_CFG.lines[0]) }, hit: (d, n) => hit(d, n, { raw: true }), shr: () => SHR, player, keys, wallet, chests, interact: () => interact(), near: () => near?.label, openShop, closeShop, SHOPS, step: s => { for (let i = 0; i < s * 60; i++) tick(1 / 60); }, cam: () => ({ camYaw, camPitch }), setCam: (y, p, d) => { camYaw = y; camPitch = p; camDist = d; camInit = false; }, lockCam: v => { camLock = v; }, CB, PV, dummies, golem, attack, useSkill, eila: { E, EACT, marks: () => dummies.map(d => d.eMark ? { n: d.eMark.n, t: +d.eMark.t.toFixed(2) } : null), fx: () => fx.length, hs: E_HS }, net: NET, remotes, dg: DG, dn: DN, soc: SOC, fakePeers: list => { NET.status = { available: true, connected: true }; NET.peers = list; syncRemotes(); updateNetUI(); if (CASINO) { SOC.peers = list; cRlCheck(); } }, vrm: () => vrm };
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); sizeBulbs(); });
 </script>
 </body>
