@@ -386,7 +386,7 @@
 <div id="net" class="panel"><i></i><span id="netText">つないでいます…</span></div>
 <div id="netToast"></div>
 <div id="bossHud"><small>BOSS</small><b>氷殻の守護者グラキエス</b><div class="bb"><i id="bossBar"></i></div><span id="bossNum"></span></div>
-<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261208193137">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261208193137">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
+<div id="dres"><div class="box"><small>DUNGEON CLEAR</small><b>氷晶の地下迷宮 踏破！</b><dl><dt>タイム</dt><dd id="dresTime">0:00</dd><dt>記録</dt><dd id="dresBest"></dd><dt>報酬</dt><dd id="dresCoin"></dd></dl><div class="btns"><a href="lobby.html?v=20261209221654">ロビーへ戻る</a><a href="walk.html?area=dungeon&v=20261209221654">もう一度</a><button type="button" id="dresClose">ここに残る</button></div></div></div>
 <div id="gain"><small>GET!</small><b id="gainV">+0</b></div>
 <div id="shop"><div class="box" style="position:relative">
   <header><div class="logo" id="shopLogo">夜</div><div class="nm"><b id="shopName">ヨルマート</b><small id="shopEn">YORU MART</small></div><button class="close tap" id="shopClose">✕ 店を出る</button></header>
@@ -3212,7 +3212,7 @@ if (!STN2) {
       netToast('観光案内所：' + tips[(stTipI++) % tips.length], 4600); } },
     { x: PH.x - .55, z: PH.z - 1.0, r: 1.5, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
     { x: PH.x + .6, z: PH.z + 1.3, r: 1.2, label: '顔はめパネルで記念撮影', act() { stPhoto(); } },
-    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261208193137', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
+    { x: 0, z: -95.4, r: 3.2, label: '聖夜号に乗る（セクター07行き）', act() { faceTo(0, -99.3, 2.2); talking = 4; say(stL('train'), { relaxed_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => stTravel('walk.html?area=cyber&v=20261209221654', 'ノエルベルク中央駅', 'セクター07駅'), 2600); } },
   ];
   function stPhoto() {
     const P = player.pos; P.x = PH.x - .55; P.z = PH.z - .48; player.yaw = 0; player.speed = 0; lookAt.set(P.x, 1.45, P.z + 4);
@@ -4490,7 +4490,7 @@ if (STN2) {
       if (e.k === 'open' && v > .5) SFX.play('station_door_open', .7);
       if (e.k === 'melody' && v > 0) SFX.play(melodyOf(), .75 * v);
       if (e.k === 'close' && v > 0) { if (v > .5) SFX.play('station_door_close', .7); announce('1番線、ドアが閉まります。ご注意ください', 3500); }
-      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261208193137', 'ノエルベルク中央駅', 'セクター07駅'); } }
+      if (e.k === 'depart') { if (v > 0) SFX.play('station_depart', .6 * v); if (RIDE.on) { RIDE.el.style.display = 'none'; stTravel('walk.html?area=cyber&v=20261209221654', 'ノエルベルク中央駅', 'セクター07駅'); } }
     }
     prevNow = now;
     // 乗車中
@@ -4522,7 +4522,7 @@ if (STN2) {
   // 手元（localhost）でサーバーが使えないときだけ、この端末の中だけのテスト用パスになる。
   const PASS = { until: 0, base: 0, perf: 0, price: 500, hours: 24, sale: true, mode: '', busy: false, open: false, ask: false, msg: '', el: null, loadT: 0 };
   const PASS_LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261208193137', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
+  const PASS_DEST = [{ id: 'cyber', name: 'セクター07', en: 'SECTOR 07', url: 'walk.html?area=cyber&v=20261209221654', to: 'セクター07駅' }, { id: 'soon', name: '新しい路線', en: 'COMING SOON', soon: 1 }];
   const passNow = () => PASS.base ? PASS.base + (performance.now() - PASS.perf) : Date.now();
   const passLeft = () => Math.max(0, PASS.until - passNow());
   const passHms = ms => { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sc = t % 60; return `${h}:${String(m).padStart(2, '0')}:${String(sc).padStart(2, '0')}`; };
@@ -4947,7 +4947,7 @@ function moveStick(e) {
 }
 let runToggle = false;
 $('runBtn').addEventListener('click', () => { runToggle = !runToggle; $('runBtn').classList.toggle('on', runToggle); });
-$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261208193137');
+$('back').addEventListener('click', () => location.href = 'lobby.html?v=20261209221654');
 $('prompt').addEventListener('click', interact);
 
 /* =====================================================================
@@ -10181,7 +10181,7 @@ function dBuild() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);     // 地上へ続く階段の壁
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 1.5, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '地上（ロビー）へ戻る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261209221654', 350); } });
   dCorridor(-18, -10);
   // 戦闘の部屋1
   dRoom(-9, 9, -36, -18, { n: true, s: true }); for (const [x, z] of [[-5, -23], [5, -23], [-5, -31], [5, -31]]) dPillar(x, z);
@@ -10453,7 +10453,7 @@ function dClear() {
   // 帰り道のポータル
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, .6), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '地上（ロビー）へ帰る', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261209221654', 350); } });
   dChest(0, -112, 5000, 'boss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -10542,7 +10542,7 @@ function twInit() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, .9, 2.4), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'select.html?v=20261208193137', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'select.html?v=20261209221654', 350); } });
   DG.spring = { material: { opacity: 0 } };          // 泉はない（dTick が触るので形だけ）
   dCorridor(-18, -10);
   const [x0, x1, z0, z1] = TW_ROOM;
@@ -10624,7 +10624,7 @@ function twClear() {
   const nx = TW.n < TOWER_FLOORS ? TW.n + 1 : null;
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.1, 2.4), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .05, -30); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -30, r: 1.8, label: nx ? `${nx}階へ登る` : '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = nx ? twUrl(nx) : 'select.html?v=20261208193137', 350); } });
+  interactables.push({ x: DX, z: -30, r: 1.8, label: nx ? `${nx}階へ登る` : '塔を出る（キャラ選択へ）', act() { SFX.play('portal'); setTimeout(() => location.href = nx ? twUrl(nx) : 'select.html?v=20261209221654', 350); } });
   setTimeout(() => twResult(true, r, fmt(sec)), 3000);
 }
 const twUrl = n => `walk.html?area=tower&ch=${TW.ch}&f=${n}`;
@@ -10644,7 +10644,7 @@ function twResult(win, r, time) {
   box.querySelector('dl').innerHTML = `<dt>タイム</dt><dd>${win ? time : '──'}</dd><dt>最高記録</dt><dd>${best} / ${TOWER_FLOORS}階</dd>`
     + `<dt>報酬</dt><dd>${win && r.xp ? `マスタリー +${r.xp}` : win ? 'なし（クリアずみの階）' : 'なし'}</dd>${r && r.title ? `<dt>称号</dt><dd>${r.title}</dd>` : ''}`;
   const nx = win && TW.n < TOWER_FLOORS ? TW.n + 1 : null;
-  box.querySelector('.btns').innerHTML = `<a href="select.html?v=20261208193137">キャラ選択へ</a>`
+  box.querySelector('.btns').innerHTML = `<a href="select.html?v=20261209221654">キャラ選択へ</a>`
     + (nx ? `<a href="${twUrl(nx)}">${nx}階へ</a>` : '') + `<a href="${twUrl(TW.n)}">${win ? 'この階をもう一度' : 'もう一度'}</a>`
     + (win ? '<button type="button" id="dresClose">ここに残る</button>' : '');
   const c = $('dresClose'); if (c) c.onclick = () => box.classList.remove('on');
@@ -10699,7 +10699,7 @@ function mkInit() {
   dWall(-1.75, 0, -1.75, 6.6); dWall(1.75, 0, 1.75, 6.6); dWall(-1.8, 6.6, 1.8, 6.6);
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), mkGlow([2, .6, 1.2], .8)); portal.material.side = THREE.DoubleSide;
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '回廊を出る（ロビーへ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '回廊を出る（ロビーへ）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261209221654', 350); } });
   DG.spring = { material: { opacity: 0 } };
   // 床の説明（入口の広間）
   const help = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.2), new THREE.MeshBasicMaterial({ map: canvasTex(860, 320, (c, W, H) => {
@@ -10807,7 +10807,7 @@ function mkResult(win, r = {}) {
     + `<dt>被弾</dt><dd>${MK.hits} 回</dd><dt>見切り</dt><dd>${MK.perfect} 回</dd>`
     + `<dt>最高ランク</dt><dd>${best || '──'}${r.better ? '　更新！' : ''}${win && !r.full ? '（途中からは記録なし）' : ''}</dd>`
     + (win ? `<dt>報酬</dt><dd>経験値 +${r.exp}${r.mqx ? `　マスタリー +${r.mqx}` : ''}</dd>` : '');
-  box.querySelector('.btns').innerHTML = `<a href="lobby.html?v=20261208193137">ロビーへ</a>`
+  box.querySelector('.btns').innerHTML = `<a href="lobby.html?v=20261209221654">ロビーへ</a>`
     + (win ? `<a href="${mkUrl(0)}">もう一度</a><button type="button" id="dresClose">ここに残る</button>`
       : (MK.R.wave ? `<a href="${mkUrl(MK.R.wave)}">WAVE ${MK.R.wave + 1} から</a>` : '') + `<a href="${mkUrl(0)}">最初から</a>`);
   const c = $('dresClose'); if (c) c.onclick = () => box.classList.remove('on');
@@ -11173,7 +11173,7 @@ function sInit() {
   document.querySelector('#loading .s').textContent = '月詠の社'; document.title = '月詠の社';
   document.querySelector('#dres b').textContent = '月詠の社 踏破！';
   document.querySelector('#bossHud b').textContent = '九尾・月詠';
-  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261208193137';
+  const again = document.querySelector('#dres a[href*="area=dungeon"]'); if (again) again.href = 'walk.html?area=shrine&v=20261209221654';
   warm.intensity = .25; snow.visible = false;      // 街の雪は降らせない
   SFX.loop('dungeon_amb', .12);
   foxLoad();
@@ -11367,7 +11367,7 @@ function sBuild() {
   for (let i = 0; i < 8; i++) { const st = new THREE.Mesh(new THREE.BoxGeometry(4.6, .3, .8), sStone); st.position.set(DX, -.15 - i * .3, 1 + i * .8); scene.add(st); }
   const portal = new THREE.Mesh(new THREE.RingGeometry(.6, 1.1, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   portal.rotation.x = -Math.PI / 2; portal.position.set(DX, .03, -1); scene.add(portal); DG.portalA = portal;
-  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); } });
+  interactables.push({ x: DX, z: -1, r: 1.6, label: '石段を下りる（ロビーへ戻る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261209221654', 350); } });
   sForest();
   // 柵：部屋のまわり（入口の広間は南も開ける）
   sFence(-5, 5, -10, 0, { s: true, n: true }); sFence(-9, 9, -36, -18, { s: true, n: true }); sFence(-10, 10, -64, -44, { s: true, n: true }); sFence(-6, 6, -84, -72, { s: true, n: true }); sFence(-13, 13, -120, -92, { n: true });
@@ -11779,7 +11779,7 @@ function sClear() {
   setTimeout(() => say('勝った……！ おつかれさま。いっしょに帰ろ。', { happy_eye: .6, brow_happy: .6, happy_mouth: .7 }), 1500);
   const p = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.2, 2.2), transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }));
   p.rotation.x = -Math.PI / 2; p.position.set(DX, .04, -104); scene.add(p); DG.portalB = p;
-  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); } });
+  interactables.push({ x: DX, z: -104, r: 1.8, label: '石段を下りる（ロビーへ帰る）', act() { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261209221654', 350); } });
   dChest(0, -112, 5000, 'sboss');
   setTimeout(() => {
     $('dresTime').textContent = fmt(sec); $('dresBest').textContent = nb ? 'ベスト更新！' : `ベスト ${fmt(best)}`; $('dresCoin').textContent = `+${reward.toLocaleString()}円`;
@@ -12119,7 +12119,7 @@ function cInit() {
   I('slot', 'スロット「ルーチェ・セブン」で遊ぶ', () => cOpenGame('slot'));
   I('hilo', 'ハイ＆ローで遊ぶ', () => cOpenGame('hilo'));
   I('shuffle', 'シャッフル・ゲームで遊ぶ（ディーラー：フォルトゥナ）', () => cOpenGame('shuffle'));
-  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261208193137', 350); });
+  I('exit', 'ロビーへ戻る', () => { SFX.play('portal'); setTimeout(() => location.href = 'lobby.html?v=20261209221654', 350); });
   $('cHud').classList.add('on'); cHud();
   cLoadNpc();
 }
@@ -13486,7 +13486,7 @@ function zCyberDoor() {
     g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = '700 34px "Zen Kaku Gothic New", sans-serif'; g.fillText('リキ兄の配信スタジオ ── ON AIR', w / 2, 206); });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.1), new THREE.MeshBasicMaterial({ map: sg, color: new THREE.Color(1.5, 1.5, 1.5), toneMapped: false })); sm.position.set(FX - .1, 4.35, DZ); sm.rotation.y = -Math.PI / 2; root.add(sm);
   const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(3, .4, .4), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); lamp.scale.setScalar(.9); lamp.position.set(FX - .2, 3.35, DZ); root.add(lamp);
-  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261208193137', 'セクター07', 'RIKINII STUDIO'), 1500); } });
+  interactables.push({ x: YX + 4.9, z: DZ, r: 2.1, label: 'リキ兄のスタジオに入る', act() { faceTo(YX + 6.5, DZ, 1.6); talking = 3; say(zL('door'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 }); setTimeout(() => zDoor('walk.html?area=studio&v=20261209221654', 'セクター07', 'RIKINII STUDIO'), 1500); } });
   if (new URLSearchParams(location.search).get('from') === 'studio') { player.pos.set(YX + 4.2, 0, DZ); player.yaw = -Math.PI / 2; camYaw = Math.PI / 2; }   // 扉を背にして、通りのほうを向く
 }
 if (CYBER) zCyberDoor();
@@ -13847,7 +13847,7 @@ function aWaitInit() {
     <div class="sec"><b>CPU と戦う</b><div class="chips" id="aWCh"></div>
       <div class="lv">${[1, 2, 3].map(lv => `<button data-lv="${lv}">${A_LV[lv].name}<span id="aWRec${lv}"></span></button>`).join('')}</div></div>
     <div class="sec" id="aWFr"></div>
-    <div class="sec"><b>チーム戦（試作）</b><div class="row"><button class="sub" onclick="location.href='walk.html?area=rounds&v=20261208193137'">3対3 ラウンド</button><button class="sub" onclick="location.href='walk.html?area=royale&v=20261208193137'">バトロワ</button></div><small>味方 CPU 2人といっしょに、CPU のチームと戦います。友だちと遊ぶ時は、ロビーでパーティ（3人まで）を組んで出発</small></div>`;
+    <div class="sec"><b>チーム戦（試作）</b><div class="row"><button class="sub" onclick="location.href='walk.html?area=rounds&v=20261209221654'">3対3 ラウンド</button><button class="sub" onclick="location.href='walk.html?area=royale&v=20261209221654'">バトロワ</button></div><small>味方 CPU 2人といっしょに、CPU のチームと戦います。友だちと遊ぶ時は、ロビーでパーティ（3人まで）を組んで出発</small></div>`;
   document.body.appendChild(w);
   const ob = document.createElement('button'); ob.id = 'aWOpen'; ob.textContent = '対戦メニュー'; document.body.appendChild(ob);
   for (const e of [w, ob]) { e.addEventListener('pointerdown', ev => ev.stopPropagation()); e.addEventListener('keydown', ev => ev.stopPropagation()); }
@@ -13866,7 +13866,7 @@ function aWaitInit() {
     fr.innerHTML = `<b>友達と対戦（合言葉の部屋）</b><div class="row"><span class="code">${A_CODE}</span><button class="sub" id="aWCopy">コピー</button></div>
       <small>この合言葉を相手に伝えてね。同じ合言葉を入れた人とだけ戦えます</small><div class="row"><button class="sub" id="aWPub">合言葉の部屋を出る</button></div>`;
     $('aWCopy').addEventListener('click', () => { SFX.play('ui_tap', .7); navigator.clipboard?.writeText(A_CODE).then(() => netToast('合言葉をコピーしました', 1600), () => netToast(A_CODE, 2000)); });
-    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261208193137', '合言葉の部屋', 'ARCRAVE ARENA'); });
+    $('aWPub').addEventListener('click', () => { SFX.play('ui_tap', .7); aDoor('walk.html?area=arena&v=20261209221654', '合言葉の部屋', 'ARCRAVE ARENA'); });
   } else {
     fr.innerHTML = `<b>友達と対戦（合言葉）</b><div class="row"><button id="aWMake">合言葉を作る</button><input id="aWCode" placeholder="合言葉を入れる" maxlength="8" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="sub" id="aWJoin">入る</button></div>
       <small>同じ合言葉の人とだけ戦えます。ロビーの「フレンド」からも決闘を申し込めます</small>`;
@@ -14193,7 +14193,7 @@ function aTownGate() {
   const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: new THREE.Color(2.4, 1.3, .5), toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); f.scale.setScalar(1.6); f.position.set(0, 4.6, -.4); root.add(f);
   interactables.push({ x: GX, z: TRAIN.z1 - .9, r: 1.8, label: '闘技場へ行く', act() {
     faceTo(GX, GZ + 1, 1.8); talking = 3; say(arL('gate'), { happy_eye: .3, brow_happy: .5, happy_mouth: .45 });
-    setTimeout(() => aDoor('walk.html?area=arena&v=20261208193137', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
+    setTimeout(() => aDoor('walk.html?area=arena&v=20261209221654', '第9隊 訓練場', 'ARCRAVE ARENA'), 1500);
   } });
   if (new URLSearchParams(location.search).get('from') === 'arena') { player.pos.set(GX, 0, TRAIN.z1 - 2.2); player.yaw = Math.PI; camYaw = 0; }
 }
@@ -14644,8 +14644,8 @@ function sqResult(win, title, sub, rank) {
   const rw = sqReward(win, rank);
   box.innerHTML = `<p>${SQ_EN[SQS.mode]}（試作）${SQP ? '　パーティ' : ''}</p><div class="big" style="color:${win ? '#ffd678' : '#9aa4d8'}">${title}</div><p>${sub}　あなたの撃破 ${SQS.kills}</p>`
     + `<p style="color:#ffd678">報酬：プレイヤー経験値 +${rw.exp}　マスタリー +${rw.mq}</p>`
-    + (SQP ? `<a href="lobby.html?v=20261208193137">ロビーへ（パーティのまま）</a>`
-      : `<a href="${again}">もう一度</a><a href="walk.html?area=${SQS.mode === 'rounds' ? 'royale' : 'rounds'}">${SQS.mode === 'rounds' ? 'バトロワを試す' : '3対3を試す'}</a><a href="lobby.html?v=20261208193137">ロビーへ</a>`);
+    + (SQP ? `<a href="lobby.html?v=20261209221654">ロビーへ（パーティのまま）</a>`
+      : `<a href="${again}">もう一度</a><a href="walk.html?area=${SQS.mode === 'rounds' ? 'royale' : 'rounds'}">${SQS.mode === 'rounds' ? 'バトロワを試す' : '3対3を試す'}</a><a href="lobby.html?v=20261209221654">ロビーへ</a>`);
   setTimeout(() => $('sqRes').classList.add('on'), 1800);
   BGM.play(win ? 'explore' : 'explore');
   SFX.play(win ? 'ui_clear' : 'hurt_player', .9);
@@ -15072,7 +15072,7 @@ function sqApply(S) {
 function sqAbort(why) {
   if (SQS.phase === 'over') return;
   SQS.phase = 'over'; $('sqPick').classList.remove('on');
-  $('sqRes').querySelector('.box').innerHTML = `<p>${SQ_EN[SQS.mode]}（試作）　パーティ</p><div class="big" style="color:#9aa4d8;font-size:26px">中断</div><p>${why}</p><a href="lobby.html?v=20261208193137">ロビーへ（パーティのまま）</a>`;
+  $('sqRes').querySelector('.box').innerHTML = `<p>${SQ_EN[SQS.mode]}（試作）　パーティ</p><div class="big" style="color:#9aa4d8;font-size:26px">中断</div><p>${why}</p><a href="lobby.html?v=20261209221654">ロビーへ（パーティのまま）</a>`;
   $('sqRes').classList.add('on');
 }
 
